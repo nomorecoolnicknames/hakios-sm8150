@@ -1,0 +1,105 @@
+/dts-v1/;
+
+// POCO X3 Pro (vayu, Xiaomi) on a Qualcomm SM8150-AC ("Snapdragon 860", msmnile): what the phone has, and where.
+//
+// Every value has its source after it (the phone's own drivers bsd/dev/vayu_*.c of the kernel trees, the port's
+// loader xnuloader/loader.c, or the phone's Android device tree). What was seen on the phone is in README.md; the
+// phone's drivers are in the kernel's repository, not here.
+//
+// The three features listed are the hardware this phone drives today through its own drivers -- the keys on the
+// PM8150, the OSM's frequency groups, and the memory bandwidth votes through RPMh -- and whose register layouts are
+// the ones this tree's drivers read (drivers/board/buttons.c, cpufreq_hw.h's "osm", ddr.c). They have not been
+// started on this phone from this tree: the port is still on the old layout (README.md, "State").
+/ {
+	name = "vayu";
+	description = "Xiaomi POCO X3 Pro";
+	soc = "sm8150";
+
+	features = "buttons-pmic", "cpufreq-epss", "ddr-rpmh";
+
+	// No MIPI DCS brightness: the panel's node says qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled" and the
+	// light is the PM8150L's WLED block (SPMI slave 5, control 0x5d8, sink 0x5d9, levels 1..4095, bsd/dev/vayu_wled.c
+	// of the kernel trees). No driver here drives that block, so the picture is darkened in software.
+	backlight {
+		type = "soft";
+	};
+
+	// None of the three keys is a pin of the SoC: power and volume down are KPDPWR_N and RESIN_N of the PM8150's
+	// power-on block, volume up is that PMIC's GPIO6 (registers 0xc500, peripheral 0xc5), all on SPMI slave 0
+	// (bsd/dev/vayu_buttons.c).
+	buttons {
+		pon = <0x008>;
+		pon-name = "the PM8150's power-on block";
+		volume-up = <0x0c5>;
+		volume-up-name = "GPIO6 of the PM8150";
+	};
+
+	// The port's own partition on the phone's storage: "darwin", entry 33 of the first unit (sda33, 24 GiB), with the
+	// GPT entry the phone's own partition table has (the loader's darwin_vayu, xnuloader/loader.c). The build's blocks
+	// end at 2097151 and var_store's two slots begin at 2097152, which is where a write may start.
+	storage {
+		type-guid = "7c3457ef-0000-11aa-aa11-00306543ecac";
+		unique-guid = "1c213492-90d4-4921-869e-98ec2fa0497c";
+		first-lba = <55871232>;
+		last-lba = <62162938>;
+		write-first = <2097152>;
+	};
+
+	// The loader knows the phone by the framebuffer its UEFI reports ("display 1080 x 2400 at 9c000000"), keeps its
+	// notes while a kernel starts on another core, and reads the battery through the firmware's charger protocols
+	// (platform_vayu in xnuloader/loader.c; uefi/README.md).
+	loader {
+		fb-base = <0x9C000000>;
+		log-other-cpu;
+		uefi-charger;
+	};
+
+	// Where Mu-Silicium's vayuPkg image runs (uefi/README.md).
+	uefi {
+		fd-base = <0x9FC00000>;
+		fd-size = <0x300000>;
+	};
+
+	// A plain run: the kernel starts on the last core with all eight, six processors copy frames to the panel, and
+	// this chip wires the arch timer's virtual interrupt to INTID 19 (pexpert/arm64/VAYU.h: CNTV 16 + 3). The
+	// per-driver vayu_* arguments are in README.md, "Boot arguments".
+	boot {
+		fastboot-product = "vayu";
+		cpus = <8>;
+		bootargs = "bootcpu=7", "cpus=8", "fb_threads=6", "vtimer_intid=19";
+	};
+
+	// The parts of the phone this file has no section for yet: the phone's own drivers read them, and the section
+	// each would need asks for a chip or a layout that is not this one. The numbers are here so the next person does
+	// not have to find them again.
+	//
+	// touch      Novatek NT36675 (the vendor's nt36672c driver) on qupv3 wrapper 2, serial engine 0: spi@c80000, wrapper
+	//            0xcc0000, GCC halt 0x1e144
+	//            with its RCG at 0x1e148, votes in 0x52014 (bits 1, 2 and 4), GPIO 55-58, interrupt GPIO 122, reset
+	//            GPIO 12, VDDIO switched by GPIO 100 (bsd/dev/vayu_qup_spi.c, bsd/dev/vayu_nvt.c). The touch features
+	//            of this tree are the Goodix and FocalTech drivers': none speaks Novatek, and [touch] asks for an RPMh
+	//            supply name, which this controller's VDDIO is not.
+	// haptic     the PM8150B's haptics block, SPMI slave 3 peripheral 0xc0 (bsd/dev/vayu_haptic.c): not an AW86927 on
+	//            two pins, so [haptic] does not fit.
+	// speaker    two TI amplifiers on qupv3 wrapper 0, serial engine 7: TAS2562 at 0x4c (SDZ GPIO 92, interrupt 91)
+	//            and TAS2564 at 0x4d, I2C on GPIO 98/99 (xnuloader/loader.c, bsd/dev/vayu_audio.c). speaker-aw88261 is
+	//            Awinic's part.
+	// bluetooth  WCN3998 as a UART HCI on qupv3 wrapper 2, serial engine 3 (0xc8c000), GPIO 43-46
+	//            (bsd/dev/vayu_bt.c). Three of its rails have names in RPMh (ldoa7 1800 mV, ldoc2 1304 mV,
+	//            ldoc11 3312 mV) but not the UART's own VDDIO, and there is no rf-clock: [bluetooth] wants both, and
+	//            five vote bits where this engine's word takes three.
+	// wifi       WCN3990 on the modem's DSP (bsd/dev/vayu_wifi.c): wifi-wcn6750 drives a radio on the SoC's own Wi-Fi
+	//            DSP. Its DSP stops at PC=0xb0193960 and FW_READY is never reached (README.md).
+	// camera     IMX582 on the main camera, S5K3T2 and OV8856 on the others (bsd/dev/vayu_camera.c); camera-sm7325
+	//            drives the SM7325's camcc/IFE/CSIPHY places and knows four other chips.
+	// audio      the ADSP with a WCD934x on SLIMbus, its reset GPIO 143 and the bus master on the DSP
+	//            (xnuloader/loader.c): mic-wcd938x is a WCD938x on SoundWire.
+	// gpu        Adreno 640: 3D core 0x02c00000, GMU 0x02c6a000, GPUCC 0x02c90000, SMMU 0x02ca0000, PDC 0x0b290000,
+	//            fuses 0x00780000, gmem 1 MB, primitive FIFO 0x00180000, six speed levels 257 to 675 MHz with 499.2
+	//            as the default, and a speed bin in bits 31:29 of the cell at 0x784130 and in the GCC's debug
+	//            multiplexer at 0x162 (bsd/dev/vayu_adreno.c). [gpu] reads an 8-bit speed bin and an A660's GMEM, and
+	//            the phone has no qcom,gpu-gaming-bin to give: not written here rather than written wrong.
+	// torch      the PM8150L's flash module, SPMI slave 5 peripheral 0xd3 (bsd/dev/vayu_wled.c); not seen working on
+	//            the hardware.
+	// imu        the sensor DSP's (SLPI), not the application processor's: no [imu].
+};

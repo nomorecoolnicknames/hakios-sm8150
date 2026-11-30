@@ -1,0 +1,25 @@
+# What a phone's repository never holds (firmware/vayu/README.md; Documentation/porting.md, steps 2 and 3).
+# The vendor's firmware and the UEFI build are made from your own phone: pull-firmware.sh and uefi/build.sh
+# put them in firmware/vayu/, which no clone gets. The README that says what they are is in git.
+/firmware/vayu/*
+!/firmware/vayu/README.md
+*.ipsw
+*.im4p
+DeviceTree*.bin
+identity.bin
+*.apfs
+*.dmg
+# the phone's own device tree, as Android has it (pull-soc.sh writes phone.dtb; the UEFI's copy is in firmware/)
+*.dtb
+*.dtbo
+/phone.dts
+/dts-android/
+# Mu-Silicium, cloned and built by uefi/build.sh, and its venv
+/Mu-Silicium/
+/venv/
+__pycache__/
+*.pyc
+# what the kernel's tools make, when run in here
+/build/
+/logs/
+*.payload

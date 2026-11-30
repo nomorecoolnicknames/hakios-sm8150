@@ -6,9 +6,9 @@ BootShim + SILICIUM_UEFI.fd + XNUP payload, with the vayu DTB appended after
 the gzip stream. Also checks the DTB contains cont_splash_region@9c000000.
 
 usage:
-  devices/poco-x3-pro/uefi/verify-bootimg.py xnu-usb.img \
-      --fd Mu-Silicium/Build/vayuPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd \
-      --dtb devices/poco-x3-pro/prebuilt/device-tree.dtb --platform vayu
+  uefi/verify-bootimg.py xnu-usb.img --platform vayu
+
+--fd and --dtb default to what uefi/build.sh leaves in firmware/vayu/uefi/.
 """
 import argparse
 import hashlib
@@ -33,10 +33,13 @@ def sha(data: bytes) -> str:
 
 
 def main() -> None:
+    firmware = Path(__file__).resolve().parent.parent / "firmware" / "vayu" / "uefi"
     ap = argparse.ArgumentParser()
     ap.add_argument("image", type=Path)
-    ap.add_argument("--fd", type=Path, required=True)
-    ap.add_argument("--dtb", type=Path, required=True)
+    ap.add_argument("--fd", type=Path, default=firmware / "SILICIUM_UEFI.fd",
+                    help="the phone's UEFI (default: firmware/vayu/uefi/SILICIUM_UEFI.fd)")
+    ap.add_argument("--dtb", type=Path, default=firmware / "device-tree.dtb",
+                    help="its device tree (default: firmware/vayu/uefi/device-tree.dtb)")
     ap.add_argument("--platform", default="", help="require the XNUP platform entry to be this device")
     ap.add_argument("--kernel", action="store_true", help="require a Mach-O kernel entry in the XNUP payload")
     ap.add_argument("--fb-node", default="cont_splash_region@9c000000")

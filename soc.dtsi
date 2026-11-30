@@ -1,0 +1,108 @@
+/dts-v1/;
+
+// Qualcomm SM8150-AC ("Snapdragon 860", msmnile), the chip of the POCO X3 Pro: where its blocks are.
+//
+// Each value has its source after it: the phone's own drivers bsd/dev/vayu_*.c of the kernel trees, the port's loader
+// xnuloader/loader.c, or the SoC's node in the phone's Android device tree (sm8150.dtsi: the mainline one and the
+// vendor's). A section a driver of this tree would need and this file has not, because the phone's value does not fit
+// that driver, is named at the foot of the file.
+/ {
+	name = "sm8150";
+	description = "Qualcomm SM8150-AC (Snapdragon 860, msmnile)";
+
+	// The machine as the loader tells it to the kernel (struct platform, platform_vayu in xnuloader/loader.c).
+	platform {
+		io-base = <0x00400000>;         // one window over the SoC's peripherals; never 0
+		io-size = <0x3FC00000>;
+		gic-dist = <0x17A00000>;        // interrupt-controller@17a00000 (arm,gic-v3): its first reg
+		gic-redist = <0x17A60000>;      // ... its second: eight frames in one 1 MB region
+		gic-redist-size = <0x100000>;   // GICR * 8
+		ufs = <0x01D84000>;             // ufshc@1d84000, reg "ufs_mem": the UFS host controller
+		cores = <8>;                    // cpu@0 ... cpu@700
+		core-shift = <8>;               // their reg is 0x000, 0x100 ...: MPIDR's second affinity field
+		small-cores = <0x0f>;           // cores 0-3 are the Cortex-A55s (capacity-dmips-mhz 488 against 1024)
+		psci = "smc";                   // psci's method: the loader calls the firmware with SMC
+	};
+
+	// The clock controllers. The display's own register offsets (gcc_disp_ahb_clk's halt register, the MDSS's GDSC
+	// and its AHB branch in dispcc) are in Linux's gcc-sm8150.c and dispcc-sm8150.c, which this port does not have:
+	// a "dcs" backlight and the display-scan driver wait for them. Until then the light is soft (board.dts).
+	clocks {
+		gcc = <0x00100000>;             // clock-controller@100000 (qcom,gcc-sm8150)
+		dispcc = <0x0AF00000>;          // clock-controller@af00000 (qcom,sm8150-dispcc)
+	};
+
+	display {
+		dsi0 = <0x0AE94000>;            // mdss_dsi0, reg "dsi_ctrl" (the second is at 0xae96000)
+		intf1 = <0x0AE6B800>;           // the MDP's interface 1: 0x0ae01000 + 0x6a800 (bsd/dev/vayu_mdp.c)
+	};
+
+	// The SoC's own pins. Not one window on this chip: the vendor's pinctrl takes 0x03000000 and holds four 1 MB
+	// tiles (WEST 0x03100000, EAST 0x03500000, NORTH 0x03900000, SOUTH 0x03d00000), and a pin's control register is
+	// at its tile + 0x1000 * the pin (xnuloader/loader.c; bsd/dev/vayu_qup_spi.c). The value here is the tile GPIO 0
+	// is in; a driver for this phone has to pick the pin's tile.
+	pins {
+		tlmm = <0x03100000>;            // pinctrl@3100000
+	};
+
+	// The PMIC arbiter, version 5: reads through one channel and writes through another (bsd/dev/vayu_wled.c).
+	spmi {
+		core = <0x0C440000>;            // qcom,spmi@c440000, reg "core"
+		cnfg = <0x0C40A000>;            // ... "cnfg"
+		observer = <0x0E600000>;        // ... "obsrvr"
+		channels = <0x0C600000>;        // ... "chnls"
+		ee = <0>;                       // qcom,ee: our system is the arbiter's first
+	};
+
+	// The SMMU between the SoC's devices and memory, and the streams the phone's parts come in on.
+	smmu {
+		apps = <0x15000000>;            // apps_smmu, iommu@15000000
+		audio-stream = <0x1B21 0x0>;    // qcom,msm-audio-ion's iommus (bsd/dev/vayu_audio.c)
+		wifi-stream = <0x640 0x1>;      // the Wi-Fi DSP's (bsd/dev/vayu_wifi.c)
+		camera-stream = <0x840 0x620>;  // msm_cam_smmu_ife's (bsd/dev/vayu_camera.c)
+	};
+
+	// The way to the SoC's other processors: the always-on one's mailbox, IPCC, and the shared memory with TCSR's
+	// third mutex as its lock (bsd/dev/vayu_pas.c).
+	ipc {
+		aoss = <0x0C300000>;            // qmp_aop (qcom,qmp-mbox)
+		ipcc = <0x00408000>;            // qcom,ipcc: what the processors ring each other through
+		smem = <0x86000000>;            // smem_mem: the memory they share
+		smem-size = <0x200000>;
+		smem-lock = <0x01F43000>;       // tcsr_mutex 0x1f40000 + 3 * 0x1000
+	};
+
+	// RPMh: the command database in the reserved memory, and the application processor's sequencer.
+	rpmh {
+		cmd-db = <0x85F20000>;          // aop_cmd_db: compatible "qcom,cmd-db"
+		cmd-db-size = <0x20000>;
+		rsc = <0x18220000>;             // apps_rsc, qcom,drv-id = <2>: reg "drv-2" at 0x18220d00
+		tcs-offset = <0xD00>;
+	};
+
+	// Two controllers of sixteen sensors each (bsd/dev/vayu_cpufreq.c, which reads them for the thermal governor).
+	thermal {
+		tsens = <0x0C263000 0x0C265000>;    // tsens0 and tsens1, reg "tsens_tm_physical"
+	};
+
+	// The cores' frequency hardware: this chip has the OSM's firmware, not EPSS -- three groups of 0x1400 bytes, a
+	// table of 40 rows of 32 bytes at 0x110 in each and the wanted row at 0x920 (bsd/dev/vayu_cpufreq.c). The system
+	// cache is a fourth group at 0x18321000 with no cores of its own.
+	cpufreq {
+		block = "osm";
+		epss = <0x18323000>;            // freq-domain0: the four small cores
+		epss-domain-size = <0x1400>;
+		domains = <0x18323000 0x18325800 0x18327800>;   // 4 + 3 + the prime core
+		domain-cores = <4 3 1>;
+	};
+
+	// Sections a phone of this family has and this file has not:
+	// adreno     the Adreno 640's blocks are known (board.dts) but [adreno] also asks for a "cx-misc" and an "rscc"
+	//            register, and this chip's node has neither; its speed bin is a 32-bit cell, not the 8-bit one the
+	//            driver reads.
+	// camera     the phone's camera places are in bsd/dev/vayu_camera.c (IFE-lite 0x0acc4000, CSID-lite 0x0acc8000,
+	//            CSIPHY at 0x0ac66000, camcc's top GDSCR 0xc1bc); [camera] asks for camcc's PLLs and clock offsets as
+	//            Linux's camcc-sm8150.c has them, which the port does not have.
+	// lpass      this phone's codec is a WCD934x on SLIMbus, not a WCD938x on SoundWire: [lpass] is the SoundWire
+	//            path's.
+};

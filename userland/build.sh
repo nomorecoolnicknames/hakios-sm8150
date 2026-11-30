@@ -1,12 +1,12 @@
-# The POCO X3 Pro's own programs for the user-space image. Not run by itself: userland/build.sh sources
-# it (in userland/, with $DYN, $LDID and obj/ set up) when DEVICE=vayu, and stages what it names:
+# The POCO X3 Pro's own programs for the user-space image. Not run by itself: the port's userland/build.sh
+# sources it (in its own directory, with $DYN, $LDID and obj/ set up) for this phone, and stages what it names:
 #   DEVICE_BIN   programs for /redwood/bin       DEVICE_LIB   libraries for /redwood/lib
 #   DEVICE_APPS  application bundles in obj/ for /Applications of the system image
 # Every program is signed ad hoc with ldid -Cadhoc: the code directory's CS_ADHOC flag (0x2) is what makes
 # the kernel's trust shim treat a program as a platform binary, and `ldid -S` alone leaves it 0 (launchd
 # panics on a non-platform binary run as the job com.apple.BlueTool). Without ldid the programs are
 # built unsigned, with a warning.
-V=../devices/$DEVICE/userland/src
+V=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/src
 sign() { # sign OBJ [ENTITLEMENTS]
 	if [ -n "$2" ]; then ${LDID:-ldid} -Cadhoc -S"$2" "$1" 2>/dev/null; else ${LDID:-ldid} -Cadhoc -S "$1" 2>/dev/null; fi ||
 		echo "build.sh: no ldid: $(basename "$1") is unsigned" >&2
