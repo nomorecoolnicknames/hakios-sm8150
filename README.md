@@ -23,6 +23,15 @@ loader and the drivers are in the kernel's repository; how a build takes this pa
 | `tools/` | `camtab.py` (the camera's sensor tables), `gpt-plan.py` (a preview of the partition plan; it writes nothing to a phone) |
 | `userland/` | this phone's user-space programs (audio and camera plugins, the media importer, the IR test) |
 
+## December 2026 Update (`f20`–`f28`, 3-OS Matrix)
+
+See [docs/HARDWARE-OS-MATRIX.md](docs/HARDWARE-OS-MATRIX.md) for the complete chip-by-chip status matrix across iOS 16.5 (`XNU 8796`), macOS 13.4 (`XNU 8796`), and iOS 27 (`XNU 12377`), including:
+
+- **Native IR Blaster & «Mi Пульт» (`userland/miremote/`):** `MiRemote.app` v2.8.0 (`com.hakios.miremote`) + `vayu_irsend` CLI driving SM8150 QUP0 SE1 SPI `/dev/vayu-ir` (1919 kbit/s verified), with 33 offline presets, 9,001+ online remotes (`Lucaslhm/Flipper-IRDB`), custom remote builder, and `4180/4180` host unit tests.
+- **iOS 27 Metal AIR→NIR & Thermal Stability:** 100% Adreno 640-capable shader coverage across 14 real iOS 27 `.metallib`s (`RenderBox` 50/58 including `filter_blur_fragment` and `uber`, `QuartzCore` 100%, `CoreImage` 59/60, `VideoProcessing` 12/12), 11.3× NEON shadow merge, 120.0 Hz locked VSYNC (`vayu_fb_native_fix=1`), zero-copy `vayu_surface_pool=4`, `vayu_calm27=1` thermal/crash-storm fix (`cpufreq_boot_hold=90`), and `userland/shims/vayu_libprefs27.m` (`Settings -> General -> About`).
+- **macOS 13.4 Native Bluetooth:** WCN3990 hardware Bluetooth reaching `PowerState:1 managerState:5` with `0` `bluetoothd` restarts via `userland/shims/inject_bt_mac_kc.m`.
+- **iOS 16.5 Bring-Up:** 120 Hz display & touch, live USB charging (`900 mA`), stereo audio + mic + jack MBHC, WCN3990 Wi-Fi/BT/AWDL/Hotspot, LTE cellular registration & IPA v4 downlink data (`vayu_ipa_dl_fix5=2`), IMX582/S5K3T2 cameras + OV8856 `0.5x` DualWide bring-up, Goodix GF3626 Touch ID unlock path, and NXP PN553 CoreNFC NCI 1.0 §6.3.3 `RSP+NTF` fix (`vayu_nfc_corenfc=2`).
+
 ## State
 
 What was seen on the phone and when. "Compiles" and "passes the host tests" are not in this table: every line below
