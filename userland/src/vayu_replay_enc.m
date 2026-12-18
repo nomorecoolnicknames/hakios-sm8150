@@ -1301,8 +1301,10 @@ vayu_compression_session_create_with_options(CFAllocatorRef allocator, int32_t w
 	vayu_log("session-opts: attempt 1 ('%s' sanitized) -> %d (sess=%p)",
 	    codec_text, (int)status, (void *)(session_out != NULL ? *session_out : NULL));
 
+	/* f35: when H.264 is requested, prioritize fast built-in SW avc1 (anon-1, ~20-30 FPS) before slow VCPHEVC hvc1 */
 	/* Attempt 2: built-in software avc1 (anon-1, hardware=no) + EnableHardware=false */
-	if (status != noErr && vayu_software_avc_id[0] != '\0' && specification != NULL) {
+	if (status != noErr && vayu_software_avc_id[0] != '\0' && specification != NULL &&
+	    codec_type == kCMVideoCodecType_H264) {
 		CFMutableDictionaryRef avc_spec = vayu_specification_for_retry(specification, vayu_software_avc_id);
 		if (avc_spec != NULL) {
 			OSStatus s2 = vayu_original_create_opts(allocator, width, height, kCMVideoCodecType_H264,
@@ -1313,6 +1315,18 @@ vayu_compression_session_create_with_options(CFAllocatorRef allocator, int32_t w
 			CFRelease(avc_spec);
 			if (s2 == noErr) { status = s2; codec_type = kCMVideoCodecType_H264; fell_back = 1; }
 		}
+	}
+
+	/* Attempt 2b: built-in software avc1 EncoderID-only + null src/opts (fast SW H.264 before VCPHEVC fallback) */
+	if (status != noErr && vayu_software_avc_id[0] != '\0' && codec_type == kCMVideoCodecType_H264) {
+		CFDictionaryRef id_spec = vayu_spec_id_only(vayu_software_avc_id);
+		OSStatus s2b = vayu_original_create_opts(allocator, width, height, kCMVideoCodecType_H264,
+		    id_spec, NULL, compressed_data_allocator, output_callback,
+		    output_callback_refcon, NULL, session_out);
+		vayu_log("session-opts: attempt 2b ('avc1' id-only='%s', null src/opts) -> %d (sess=%p)",
+		    vayu_software_avc_id, (int)s2b, (void *)(session_out != NULL ? *session_out : NULL));
+		if (id_spec != NULL) CFRelease(id_spec);
+		if (s2b == noErr) { status = s2b; codec_type = kCMVideoCodecType_H264; fell_back = 1; }
 	}
 
 	/* Attempt 3: VCPHEVC hvc1 EncoderID-only (no EnableHardware=false, because iOS 27 lists hardware=?) */
@@ -1327,7 +1341,7 @@ vayu_compression_session_create_with_options(CFAllocatorRef allocator, int32_t w
 		if (s3 == noErr) { status = s3; codec_type = VAYU_REPLAY_CODEC_HEVC; fell_back = 1; }
 	}
 
-	/* Attempt 4: built-in software avc1 EncoderID-only + null src/opts */
+	/* Attempt 4: built-in software avc1 EncoderID-only + null src/opts (fallback if hvc1 failed) */
 	if (status != noErr && vayu_software_avc_id[0] != '\0') {
 		CFDictionaryRef id_spec = vayu_spec_id_only(vayu_software_avc_id);
 		OSStatus s4 = vayu_original_create_opts(allocator, width, height, kCMVideoCodecType_H264,
