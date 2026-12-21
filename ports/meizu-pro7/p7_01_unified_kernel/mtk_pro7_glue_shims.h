@@ -53,6 +53,8 @@ typedef enum {
 	MTK_PRO7_SUBSYS_AUDIO_HAL   = (1u << 25),
 	MTK_PRO7_SUBSYS_VSYNC_PM    = (1u << 26),
 	MTK_PRO7_SUBSYS_A53_TUNE    = (1u << 27),
+	MTK_PRO7_SUBSYS_VDEC        = (1u << 28),
+	MTK_PRO7_SUBSYS_VENC        = (1u << 29),
 } mtk_pro7_subsys_bit_t;
 
 /* ---- Unified PRO 7 Registry (bsd/dev/mtk_pro7_registry.c) -------------- */
@@ -153,6 +155,12 @@ int  meizu_pro7_display_vsync_pm_init(uint64_t fb_phys, uint32_t width, uint32_t
 void meizu_pro7_display_vsync_pm_quiesce(void) __attribute__((weak));
 void meizu_pro7_a53_sched_jetsam_init(void) __attribute__((weak));
 void meizu_pro7_a53_sched_jetsam_quiesce(void) __attribute__((weak));
+
+/* ---- Wave-4 PRO 7 Hardware Video Codecs (P7W4-06/07) ------------------- */
+void mtk_pro7_vdec_init(void) __attribute__((weak));
+void mtk_pro7_vdec_quiesce(void) __attribute__((weak));
+void mtk_pro7_venc_init(void) __attribute__((weak));
+void mtk_pro7_venc_quiesce(void) __attribute__((weak));
 
 #ifdef __cplusplus
 }

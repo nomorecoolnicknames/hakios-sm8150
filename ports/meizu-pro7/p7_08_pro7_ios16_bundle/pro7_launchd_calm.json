@@ -603,6 +603,26 @@
         "backboardd"
       ],
       "requires_bootarg": "pro7_a53_fast_blur=1"
+    },
+    {
+      "library": "/redwood/lib/libpro7_sb_bridge.dylib",
+      "targets": [
+        "SpringBoard",
+        "backboardd",
+        "Preferences",
+        "PosterBoard"
+      ],
+      "requires_bootarg": "pro7_sb_bridge=1"
+    },
+    {
+      "library": "/redwood/lib/libpro7_vcodec_vt.dylib",
+      "targets": [
+        "mediaserverd",
+        "replayd",
+        "Camera",
+        "MobileSafari"
+      ],
+      "requires_bootarg": "meizu_vdec=1"
     }
   ]
 }

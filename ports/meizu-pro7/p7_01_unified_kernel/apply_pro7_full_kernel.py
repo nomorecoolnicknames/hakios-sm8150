@@ -55,6 +55,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_MZ_ROOT = Path("/home/vlad/brawl2/meizu-ios-work")
 DEFAULT_P7_ROOT = SCRIPT_DIR.parent
 DEFAULT_P7W3_ROOT = Path("/home/vlad/brawl2/meizu-pro7-wave3")
+DEFAULT_P7W4_ROOT = Path("/home/vlad/brawl2/meizu-pro7-wave4")
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -319,7 +320,9 @@ bsd/dev/mtk_pro7_bt_ios_bridge.c\tstandard
 bsd/dev/mtk_pro7_modem_ios_bridge.c\tstandard
 bsd/dev/mtk_pro7_audio_hal_bridge.c\tstandard
 bsd/dev/mtk_pro7_display_vsync_pm.c\tstandard
-bsd/dev/mtk_pro7_a53_sched_jetsam.c\tstandard"""
+bsd/dev/mtk_pro7_a53_sched_jetsam.c\tstandard
+bsd/dev/mtk_pro7_vdec.c\tstandard
+bsd/dev/mtk_pro7_venc.c\tstandard"""
 
 
 def patch_makeinc_board_macro(tree_root: Path, mode: str) -> str:
@@ -877,6 +880,17 @@ WAVE3_KERNEL_MODULES = [
     ("p7w3_10_a53_fluency_jetsam", "mtk_pro7_a53_sched_jetsam.c", "bsd/dev"),
 ]
 
+WAVE4_LOGIC_HEADERS = [
+    ("p7w4_05_vcodec_silicon_audit", "mtk_pro7_vcodec_hw_defs.h", "bsd/dev"),
+    ("p7w4_06_vdec_kernel", "mtk_pro7_vdec_logic.h", "bsd/dev"),
+    ("p7w4_07_venc_kernel", "mtk_pro7_venc_logic.h", "bsd/dev"),
+]
+
+WAVE4_KERNEL_MODULES = [
+    ("p7w4_06_vdec_kernel", "mtk_pro7_vdec.c", "bsd/dev"),
+    ("p7w4_07_venc_kernel", "mtk_pro7_venc.c", "bsd/dev"),
+]
+
 
 def patch_iokit_conf_files(tree_root: Path, mode: str) -> str:
     p = tree_root / "iokit/conf/files"
@@ -912,12 +926,15 @@ def patch_full_tree(
     mode: str,
     p7_root: Optional[Path] = None,
     p7w3_root: Optional[Path] = None,
+    p7w4_root: Optional[Path] = None,
 ) -> Dict[str, str]:
     results: Dict[str, str] = {}
     if p7_root is None:
         p7_root = DEFAULT_P7_ROOT
     if p7w3_root is None:
         p7w3_root = DEFAULT_P7W3_ROOT
+    if p7w4_root is None:
+        p7w4_root = DEFAULT_P7W4_ROOT
 
     # 1. Chain MZ02 core patcher
     mz02 = load_mz02_module(mz_root)
@@ -1014,7 +1031,25 @@ def patch_full_tree(
         )
     results["iokit/conf/files"] = patch_iokit_conf_files(tree_root, mode)
 
-    # 5. Register all 30 PRO 7 BSD .c modules in bsd/conf/files
+    # 4d. Install Wave 4 PRO 7 Hardware Video Codec modules (P7W4-05/06/07: VDEC + VENC)
+    for subdir, fname, dst_dir in WAVE4_LOGIC_HEADERS:
+        src = p7w4_root / subdir / fname
+        if not src.is_file():
+            raise RuntimeError(f"Missing Wave 4 logic header: {src}")
+        rel = f"{dst_dir}/{fname}"
+        results[rel] = install_text_file(
+            tree_root / rel, src.read_text(encoding="utf-8"), rel, mode, check_balance=True
+        )
+    for subdir, fname, dst_dir in WAVE4_KERNEL_MODULES:
+        src = p7w4_root / subdir / fname
+        if not src.is_file():
+            raise RuntimeError(f"Missing Wave 4 kernel module: {src}")
+        rel = f"{dst_dir}/{fname}"
+        results[rel] = install_text_file(
+            tree_root / rel, src.read_text(encoding="utf-8"), rel, mode, check_balance=True
+        )
+
+    # 5. Register all 32 PRO 7 BSD .c modules in bsd/conf/files
     p_files = tree_root / "bsd/conf/files"
     orig_files = p_files.read_text(encoding="utf-8")
     if mode == "check" and "bsd/dev/mtk_meizu_core.c\tstandard" not in orig_files:
@@ -1071,6 +1106,11 @@ def main() -> int:
         default=str(DEFAULT_P7W3_ROOT),
         help="Root directory containing Wave 3 p7w3_01..p7w3_10 directories",
     )
+    ap.add_argument(
+        "--p7w4-root",
+        default=str(DEFAULT_P7W4_ROOT),
+        help="Root directory containing Wave 4 p7w4_01..p7w4_10 directories",
+    )
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="Dry-run anchor & balance check")
     g.add_argument("--apply", action="store_true", help="Apply all patches idempotently")
@@ -1082,6 +1122,7 @@ def main() -> int:
     mz_root = Path(args.mz_root).resolve()
     p7_root = Path(args.p7_root).resolve()
     p7w3_root = Path(args.p7w3_root).resolve()
+    p7w4_root = Path(args.p7w4_root).resolve()
     if not tree_root.is_dir():
         print(f"ERROR: tree not found: {tree_root}", file=sys.stderr)
         return 2
@@ -1094,10 +1135,13 @@ def main() -> int:
     if not p7w3_root.is_dir():
         print(f"ERROR: p7w3-root not found: {p7w3_root}", file=sys.stderr)
         return 2
+    if not p7w4_root.is_dir():
+        print(f"ERROR: p7w4-root not found: {p7w4_root}", file=sys.stderr)
+        return 2
 
     mode = "check" if args.check else ("apply" if args.apply else "verify")
     try:
-        res = patch_full_tree(tree_root, mz_root, mode, p7_root=p7_root, p7w3_root=p7w3_root)
+        res = patch_full_tree(tree_root, mz_root, mode, p7_root=p7_root, p7w3_root=p7w3_root, p7w4_root=p7w4_root)
     except Exception as exc:
         print(f"ERROR ({mode}): {exc}", file=sys.stderr)
         return 1

@@ -93,6 +93,8 @@ typedef struct {
 	uint32_t meizu_fb_vsync;
 	uint32_t meizu_fb_pm;
 	uint32_t meizu_a53_tune;
+	uint32_t meizu_vdec;
+	uint32_t meizu_venc;
 	uint32_t active_mask;
 	bool     early_done;
 	bool     late_done;
@@ -169,6 +171,8 @@ mtk_pro7_registry_early_init(void)
 	g_pro7_reg.meizu_fb_vsync     = pro7_read_u32_arg("meizu_fb_vsync");
 	g_pro7_reg.meizu_fb_pm        = pro7_read_u32_arg("meizu_fb_pm");
 	g_pro7_reg.meizu_a53_tune     = pro7_read_u32_arg("meizu_a53_tune");
+	g_pro7_reg.meizu_vdec         = pro7_read_u32_arg("meizu_vdec");
+	g_pro7_reg.meizu_venc         = pro7_read_u32_arg("meizu_venc");
 
 	if (g_pro7_reg.meizu_mtk != 0u) {
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CORE;
@@ -210,13 +214,15 @@ mtk_pro7_registry_late_init(void)
 	    g_pro7_reg.meizu_clks_fix == 0u &&
 	    g_pro7_reg.meizu_fb_vsync == 0u &&
 	    g_pro7_reg.meizu_fb_pm == 0u &&
-	    g_pro7_reg.meizu_a53_tune == 0u) {
+	    g_pro7_reg.meizu_a53_tune == 0u &&
+	    g_pro7_reg.meizu_vdec == 0u &&
+	    g_pro7_reg.meizu_venc == 0u) {
 		return;
 	}
 
 	printf("meizu-pro7-reg: board=%u fb=%u rear=%u usb=%u emmc=%u touch=%u keys=%u "
 	       "batt=%u audio=%u(hifi=%u) mali=%u cam=%u torch=%u ccci=%u bt=%u wifi=%u "
-	       "wifi_g2=%u cpufreq=%u therm=%u sens=%u spi=%u mback=%u clks=%u a53=%u\n",
+	       "wifi_g2=%u cpufreq=%u therm=%u sens=%u spi=%u mback=%u clks=%u a53=%u vdec=%u venc=%u\n",
 	       g_pro7_reg.meizu_mtk, g_pro7_reg.meizu_fb, g_pro7_reg.meizu_rear_amoled,
 	       g_pro7_reg.meizu_usb, g_pro7_reg.meizu_emmc, g_pro7_reg.meizu_touch,
 	       g_pro7_reg.meizu_keys, g_pro7_reg.meizu_batt, g_pro7_reg.meizu_audio,
@@ -225,7 +231,8 @@ mtk_pro7_registry_late_init(void)
 	       g_pro7_reg.meizu_connsys_bt, g_pro7_reg.meizu_connsys_wifi,
 	       g_pro7_reg.meizu_wifi, g_pro7_reg.meizu_cpufreq, g_pro7_reg.meizu_thermal,
 	       g_pro7_reg.meizu_sensors, g_pro7_reg.meizu_spi, g_pro7_reg.meizu_mback_cap,
-	       g_pro7_reg.meizu_clks_fix, g_pro7_reg.meizu_a53_tune);
+	       g_pro7_reg.meizu_clks_fix, g_pro7_reg.meizu_a53_tune,
+	       g_pro7_reg.meizu_vdec, g_pro7_reg.meizu_venc);
 }
 STARTUP(EARLY_BOOT, STARTUP_RANK_LAST, mtk_pro7_registry_late_init);
 
@@ -344,6 +351,15 @@ mtk_pro7_registry_bsd_input_hook(void)
 		meizu_pro7_a53_sched_jetsam_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_A53_TUNE;
 	}
+	/* Wave-4 Hardware Video Codecs (MT6757CD register-driven VDEC & VENC, 0 FW!) */
+	if (g_pro7_reg.meizu_vdec != 0u && mtk_pro7_vdec_init != NULL) {
+		mtk_pro7_vdec_init();
+		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_VDEC;
+	}
+	if (g_pro7_reg.meizu_venc != 0u && mtk_pro7_venc_init != NULL) {
+		mtk_pro7_venc_init();
+		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_VENC;
+	}
 
 	/* Track eMMC/USB if already brought up earlier */
 	if (meizu_emmc_is_active()) {
@@ -397,6 +413,14 @@ mtk_pro7_quiesce_all(void)
 	}
 	g_pro7_reg.quiesced = true;
 
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_VENC) != 0u &&
+	    mtk_pro7_venc_quiesce != NULL) {
+		mtk_pro7_venc_quiesce();
+	}
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_VDEC) != 0u &&
+	    mtk_pro7_vdec_quiesce != NULL) {
+		mtk_pro7_vdec_quiesce();
+	}
 	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_A53_TUNE) != 0u &&
 	    meizu_pro7_a53_sched_jetsam_quiesce != NULL) {
 		meizu_pro7_a53_sched_jetsam_quiesce();
@@ -457,9 +481,9 @@ mtk_pro7_status_sysctl SYSCTL_HANDLER_ARGS
 	}
 
 	snprintf(buf, sizeof(buf),
-	    "board=%s mask=0x%07x core=%u fb=%u rear=%u usb=%u emmc=%u i2c=%u "
+	    "board=%s mask=0x%08x core=%u fb=%u rear=%u usb=%u emmc=%u i2c=%u "
 	    "touch=%u keys=%u batt=%u audio=%u mali=%u cam=%u torch=%u ccci=%u bt=%u wifi=%u "
-	    "wifi_g2=%u cpufreq=%u sens=%u spi=%u mback=%u clks=%u en0=%u bt_ios=%u pdp=%u ahal=%u a53=%u",
+	    "wifi_g2=%u cpufreq=%u sens=%u spi=%u mback=%u clks=%u en0=%u bt_ios=%u pdp=%u ahal=%u a53=%u vdec=%u venc=%u",
 	    board_str, mask,
 	    (mask & MTK_PRO7_SUBSYS_CORE) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_FB) ? 1u : 0u,
@@ -487,7 +511,9 @@ mtk_pro7_status_sysctl SYSCTL_HANDLER_ARGS
 	    (mask & MTK_PRO7_SUBSYS_BT_BRIDGE) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_MODEM_PDP) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_AUDIO_HAL) ? 1u : 0u,
-	    (mask & MTK_PRO7_SUBSYS_A53_TUNE) ? 1u : 0u);
+	    (mask & MTK_PRO7_SUBSYS_A53_TUNE) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_VDEC) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_VENC) ? 1u : 0u);
 	return SYSCTL_OUT(req, buf, strlen(buf) + 1u);
 }
 
