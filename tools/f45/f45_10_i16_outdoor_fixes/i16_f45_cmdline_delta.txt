@@ -1,0 +1,36 @@
+# i16-f45 Cmdline Audit & vayu_en2_isolate=1 Restoration (vayu, SM8150)
+#
+# Budget constraint:
+#   XNU BOOT_ARGS cap is 4095 B; bootloader appends 355 B runtime tokens.
+#   pack_i16_* enforces: len(payload_cmdline) + 355 <= 3950  (max raw payload = 3595 B).
+#
+# ------------------------------------------------------------------------------
+# 1. LIVE FLASHED IMAGE BASELINE (build:/mnt/rb3/hakios-spill/f43-probe/triboot-f43b-i16-daily-flash.img
+#    and build:/mnt/rb3/hakios-spill/f44-probe/triboot-f44-i16-daily-flash.img)
+# ------------------------------------------------------------------------------
+#   Current raw payload cmdline:      3539 B
+#   + 355 B bootloader suffix:        3894 B  (<= 3950 B cap, 56 B margin; 201 B under 4095 B XNU cap)
+#   vayu_en2_isolate=1:               MISSING!
+#
+#   Add vayu_en2_isolate=1 (+19 B, including leading space):
+#   New raw payload cmdline:          3558 B
+#   + 355 B bootloader suffix:        3913 B  (<= 3950 B cap, 37 B margin; 182 B under 4095 B XNU cap)
+#   Drops required on live f43b/f44:  NONE (0 B dropped)
+#
+# ------------------------------------------------------------------------------
+# 2. FULL-RESTORE i16_f43_cmdline_delta.txt VARIANT (f43_11_touchid_phantom_fix/i16_f43_cmdline_delta.txt:87)
+# ------------------------------------------------------------------------------
+#   f43_11 delta raw payload:         3589 B  (+ 355 B = 3944 B, only 6 B margin)
+#   vayu_en2_isolate=1:               MISSING!
+#   Adding vayu_en2_isolate=1 (+19 B) alone would reach 3608 B (+355 = 3963 B > 3950 B cap!).
+#   Compaction drop (documented in i16_f43_cmdline_delta.txt:81-83):
+#     - vayu_modem_listen=3600        (-23 B; vayu_modem_keep=1 disables the 24h timer per vayu_modem.c:70-72)
+#     + vayu_en2_isolate=1            (+19 B)
+#   Net delta:                        -  4 B
+#   New raw payload cmdline:          3585 B
+#   + 355 B bootloader suffix:        3940 B  (<= 3950 B cap, 10 B margin; 155 B under 4095 B XNU cap)
+#
+# ------------------------------------------------------------------------------
+# 3. RECOMMENDED LIVE i16-f45 PAYLOAD CMDLINE (based on flashed f43b/f44: 3558 B raw / 3913 B total)
+# ------------------------------------------------------------------------------
+ufs=2 root_apfs=ufs_darwin ufs_write=1 var_store=1 bootcpu=7 cpus=8 vtimer_intid=19 vayu_fp_f15=2 touchscreen=1 nvt_qup=1 gpu=1 vayu_gpu=1 vayu_cmd_db=0x85f20000 battery=1 buttons=1 cpufreq=1 cpufreq_vayu=1 vayu_wled=2 usb_handover=1 usbnet_static=1 usbnet_cmd=1 bcb_reboot=1 sweetd=1 stop_deadline=10 var_hfs=1 vayu_audio_mi2s=1 vayu_audio=4 vayu_jack=3 vayu_jack_pins=1 vayu_sound=5 vayu_audio_amp=1 vayu_audio_xnu_tlmm=1 vayu_sound_keep=1 cam=5 vayu_cam_f15=2 vayu_camera=6 vayu_camera_af=1 vayu_camera_fps=30 vayu_camera_xnu_tlmm=1 vayu_cam_pins=1 motion_orient=2 fb_120=1 fb_early=1 t120=1 t120_vel=1 touch_hz=240 vayu_ddr=1 vayu_vsync=2 msgbuf=1048576 wlan.debug.generate-mac vayu_bt_loader=2 vayu_bt=9 vayu_bt_keep=1 vayu_bt_wait=8 vayu_bt_vsc=2 vayu_modem=3 vayu_modem_listen=3600 vayu_modem_chan=1 vayu_wifi=2 vayu_rmtfs=2 vayu_cell_wait=60 vayu_cell_online=1 vayu_cell_provision=1 vayu_cell_register=1 vayu_wifi_qdss=1 vayu_wifi_wmi=8 vayu_wifi_mac=1 vayu_wifi_pmk_file=1 vayu_wifi_bdf_name=bd_j20s.bin vayu_sms=1 vayu_sms_routes=1 vayu_wifi_dhcp=2 vayu_nfc_pins=1 vayu_nfc_xnu_tlmm=1 vayu_nfc_ios=2 vayu_nfc_f15=1 ct_policy=1 vayu_cell_ntp=1 vayu_wifi_a80211=2 vayu_fp_gf_real=1 vayu_thermal_hot=80 vayu_cell_apn=internet vayu_bb=1 fw_part=1 vayu_modem_fw_wait=60 vayu_modem_keep=1 vayu_cam_uw=1 vayu_cam_uw_pin=1 cam_uw_dev=1 vayu_bt_vsc_dup=16 vayu_haptic=3 torch=3 torch_ma=125 var_fsck=1 vayu_hfs_clean_unmount=1 jb_prep=1 persona_lax=1 sapd=2 sapd_buy=1 appleid_compat=1 vayu_ui_f15=1 gnss_xtra=1 ufs_var_native=1 var_apfs=1 vayu_chg_enable=1 vayu_wifi_var_persist=1 vayu_ipa=1 vayu_ipa_qmi=4 vayu_ipa_seq=3 vayu_ipa_post_auth_ms=8000 vayu_ipa_data=1 vayu_wds=1 vayu_ipv4_only=1 vayu_ipa_qmi_vendor_acks=1 vayu_cell_start_retry=1 vayu_cell_start_timeout_ms=120000 vayu_ipa_filter_accept=1 vayu_ipa_excp_route=1 vayu_cell_wds_sub=1 vayu_ipa_ap_wan_route=1 vayu_ipa_dl_fix5=2 vayu_wds_default=1 vayu_call=2 vayu_call_dial=2 vayu_call_type=1 vayu_call_bind_sub=1 vayu_call_audio=1 vayu_voice_real=1 vayu_sms_real=1 vayu_fp_real=2 vayu_fp_tz_only=1 vayu_fp_bio_ta=1 vayu_cell_configd=1 vayu_fps_fix2=1 t120_scroll=3 ct_lte=1 vayu_cell_mg=1 vayu_ctshim=1 vayu_cell_data_ctl=1 vayu_bio_mg=1 vayu_bio=1 vayu_fp_biometrickit=2 fb_rf=1 vayu_fp_pwr=1 vayu_fp_rst=2 vayu_passcode=1 fb_strip=1 vayu_cell_lte_pref=1 cam_beauty=2 cam_nr=1 cam_still_settle=1 vayu_cam_rec_fix=1 vayu_mic=1 vayu_fp_gf_op_id=1 cam_merge=1 fb_off_quiet=1 fb_surface_wait_ms=12 fb_surface_wait_l0=1 vayu_bio_unlock=1 ct_rat_fix=1 vayu_bt_ble_pay=1 vayu_bt_dt=1 vayu_pay_dblclick=1 vayu_cam_photo_jpeg=1 fb_queue=3 vayu_l3_hyst=1 icons_fix=1 vayu_cam_rec_audio=1 vayu_modem_delay=15 vayu_cam_look=1 vayu_cam_05x=1 vayu_usb_recover=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 vayu_replay_enc=1 vayu_fbstream=1 vayu_memfloor=128 vayu_gpu_fair_ms=30 t120_link=2 fb_threads=4 fb_120_idle=1 cpu_suspend=2 vayu_usb_stable=1 vayu_chg_sdp_cap=1 boot_menu=1 boot_menu_efi=1 boot_menu_multi=1 boot_menu29=1 vayu_store_f38=1 vayu_cam_05x_harden=1 vayu_gcam_hdrplus=1 vayu_replay_local_mux=2 vayu_replay_dcim_mirror=1 vayu_replay_fb_feed=1 vayu_sdp_below=10 vayu_f37=1 vayu_f38=1 vayu_f39_hw=1 vayu_f41_conn=1 vayu_bt_airpods=1 vayu_usb_mux=1 vayu_usb_apple_vid=1 vayu_lockdown_f39=1 vayu_fb_cap_sid=1 vayu_cam_05x_f41=1 vayu_cam_05x_f42=1 vayu_bio_unlock_f41=1 vayu_wifi_linkloss=1 vayu_cell_failover=1 vayu_voice_f41=1 vayu_i16_power_save=1 vayu_ruca_scoped=2 usbnet_log=1 vayu_f43=1 vayu_f20=1 vayu_fp_ta_no_assign=1 vayu_cam_flash=1 vayu_torch_fix=2 vayu_cam_torch_sync=1 vayu_en2_isolate=1

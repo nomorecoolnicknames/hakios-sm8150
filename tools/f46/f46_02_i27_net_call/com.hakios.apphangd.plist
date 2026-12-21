@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.hakios.apphangd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/private/bootstrap/bin/apphangd</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.apple.telephonyutilities.callservicesdaemon.callcapabilities</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.callstatecontroller</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.callprovidermanager</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.conversationmanager</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.callhistorymanager</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.callhistorycontroller</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.momentscontroller</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.reportingcontroller</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.usernotificationprovider</key>
+		<true/>
+		<key>com.apple.telephonyutilities.callservicesdaemon.neighborhood-activities</key>
+		<true/>
+	</dict>
+	<key>LimitLoadToSessionType</key>
+	<string>System</string>
+	<key>UserName</key>
+	<string>root</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<key>StandardOutPath</key>
+	<string>/dev/console</string>
+	<key>StandardErrorPath</key>
+	<string>/dev/console</string>
+	<key>AbandonProcessGroup</key>
+	<true/>
+</dict>
+</plist>
