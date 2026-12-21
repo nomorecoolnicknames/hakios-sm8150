@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  iOS 27 (24A446, arm64e -fno-ptrauth-returns) Touch ID entitlements for
+	  vayu_biod.f43.i27 and passcoded.f43.i27 (POCO X3 Pro / vayu, Goodix GF3626).
+	-->
+	<key>AppleBiometricServicesUserClient</key>
+	<true/>
+	<key>com.apple.keystore.sik.access</key>
+	<true/>
+	<key>com.apple.private.applemesa.allow</key>
+	<true/>
+	<key>com.apple.private.MobileKeyBag.unlock</key>
+	<true/>
+</dict>
+</plist>

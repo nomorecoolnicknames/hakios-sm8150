@@ -1,0 +1,87 @@
+# i16-f43 Cmdline Restoration & Compaction Audit (vayu, SM8150)
+#
+# Baseline inspected:
+#   - f40: build:/mnt/rb3/hakios-spill/f40-probe/triboot-f40-i16-daily-flash.img
+#          raw len = 3573 B  (+355 B loader suffix = 3928 B / 3950 B cap)
+#   - f41: build:/mnt/rb3/hakios-spill/f41-probe/triboot-f41-i16-daily-flash.img
+#          raw len = 3588 B  (+355 B loader suffix = 3943 B / 3950 B cap)
+#   - f42: build:/mnt/rb3/hakios-spill/f42-probe/triboot-f42-i16-daily-flash.img
+#          raw len = 3438 B  (+355 B loader suffix = 3793 B / 3950 B cap)
+#
+# Budget constraint:
+#   XNU BOOT_ARGS cap is 4095 B; bootloader appends ~355 B runtime tokens.
+#   pack_i16_* enforces: len(payload_cmdline) + 355 <= 3950  (max raw payload = 3595 B).
+#
+# ------------------------------------------------------------------------------
+# 1. ROOT CAUSE OF f42 REGRESSIONS (Dropped between f40 -> f41 -> f42)
+# ------------------------------------------------------------------------------
+# Dropped in f41/f42 from f40:
+#   - vayu_f20=1                  (10 B) -> DROPPED TA defaults (ta_scm, ta_region, ta_start,
+#                                           ta_cmnlib, ta_gpfile=2, ta_gf_raw_errno, ta_no_assign),
+#                                           plus cpufreq/NFC/NVT/Stockholm f20 presets!
+#   - vayu_fp_ta_no_assign=1      (21 B) -> DROPPED HLOS-direct TA pages in f42!
+#   - vayu_cell_lte=1             (15 B) -> DROPPED LTE WDS control-plane trigger
+#   - vayu_ipa_dl_rules=1         (19 B) -> DROPPED IPA DL rule inspection/fix
+#   - vayu_ipa_dl_rules_relbase=1 (27 B) -> DROPPED IPA DL local table relbase
+#   - vayu_wifi_ap=1              (14 B) -> SoftAP ap1 (implied by vayu_f38=1 + vayu_f41_conn=1)
+#   - vayu_wifi_awdl=1            (16 B) -> AWDL (implied by vayu_airdrop_f38=1 + vayu_f41_conn=1)
+#   - vayu_hotspot=1              (14 B) -> Hotspot (implied by vayu_f38=1 + vayu_f41_conn=1)
+#   - vayu_blastdoor=1            (16 B) -> DROPPED BlastDoor sandbox handler (kern_minimac.c)
+#   - vayu_airdrop_f38=1          (18 B) -> DROPPED BT ADV bridge (vayu_bt.c:7898) + AWDL f38
+#
+# ------------------------------------------------------------------------------
+# 2. EXACT i16-f43 RESTORE / ADD LIST (vs f42 baseline = 3438 B)
+# ------------------------------------------------------------------------------
+# [ADD — Required explicitly (not implied by flags already in f42)]
++ vayu_f20=1                   (+11 B)  # Touch ID TA + cpufreq + NFC + NVT + Stockholm f20 umbrella
++ vayu_f43=1                   (+11 B)  # Round F43 umbrella (also arms F43-11 Touch ID TA defaults)
++ vayu_cell_lte=1              (+16 B)  # LTE WDS control plane (vayu_cell.c:1441, vayu_cell_data.c:1836)
++ vayu_ipa_dl_rules=1          (+20 B)  # IPA DL rules (vayu_ipa_data.c:2430)
++ vayu_ipa_dl_rules_relbase=1  (+28 B)  # IPA DL relbase (vayu_ipa_data.c:2428)
++ vayu_blastdoor=1             (+17 B)  # BlastDoor sandbox support (kern_minimac.c:99)
++ vayu_airdrop_f38=1           (+19 B)  # BT ADV bridge (vayu_bt.c:7898) + AWDL TX/AirDrop f38
++ vayu_cam_flash=1             (+17 B)  # F43-01 native PM8150L flash/torch + AVFlashlight=YES
++ vayu_torch_fix=2             (+17 B)  # PM8150L torch LED channel fallback + state dump (hakios.torch.c)
++ vayu_cam_torch_sync=1        (+22 B)  # HAKIOS_TORCH_SYNC timed flash/movie light ioctl (hakios.torch.c)
+# Subtotal required adds: +178 B
+#
+# [ALREADY IN f42 — Keep as-is (+0 B)]
+= vayu_cam_05x_f42=1           (+0 B)   # Already in f42; also implies vayu_cam_05x_zoomctl=1 in F43-01
+= vayu_bio_unlock_f41=1        (+0 B)   # Already in f42; also implies Touch ID TA defaults in F43-11
+= vayu_f38=1                   (+0 B)   # Already in f42
+= vayu_f41_conn=1              (+0 B)   # Already in f42
+#
+# [COMPACTED — 100% Umbrella-Implied in i16-f43 kernel+userland (0 functional loss, saves 92 B)]
+#   vayu_fp_ta_no_assign=1     (22 B)  -> Implied by F43-11 (vayu_f20=1 || vayu_bio_unlock_f41=1 || vayu_f43=1 || (vayu_fp_gf_real=1 && vayu_bio=1))
+#                                         in BOTH bsd/dev/vayu_fp_ta.c:ta_no_assign_allowed() AND bsd/dev/vayu_fp.c:fp_ta_start().
+#   vayu_wifi_ap=1             (15 B)  -> Implied by vayu_f38=1 + vayu_f41_conn=1 (vayu_wifi.c:5156-5164, vayu_wifi_ap.c:1803-1814).
+#   vayu_hotspot=1             (15 B)  -> Implied by vayu_f38=1 + vayu_f41_conn=1 (init.c:3633-3637, ctshimd.m:4450-4456, vayu_wifi_ap.c:1803-1814).
+#   vayu_wifi_awdl=1           (17 B)  -> Implied by vayu_airdrop_f38=1 + vayu_f41_conn=1 (vayu_wifi_awdl.c:115-126,261-275).
+#   vayu_cam_05x_zoomctl=1     (23 B)  -> Implied by vayu_cam_05x_f42=1 (cam_flash_f43_logic.h:17,74,126).
+#
+# [DROP from f42 — Safe compaction to stay <= 3950 B with +355 B loader suffix (-27 B)]
+- vayu_f39_hw=1                (-14 B)  # 100% redundant with vayu_f38=1 across ALL 7 consumers:
+                                        #   vayu_i16_hw_f39_logic.h:99,114, vayu_gnss.c:1480, vayu_nfc.c:4880,
+                                        #   vayu_ssc.c:3517, vayu_fastrpc.c:193-194, passcoded.m:384.
+- usbnet_log=1                 (-13 B)  # Optional TCP 5140 live kernel-log daemon (vayu_usbnet_ecm.c:2103);
+                                        #   re-enable on diagnostic probe boots if needed.
+#
+# ------------------------------------------------------------------------------
+# 3. EXACT BYTE ACCOUNTING
+# ------------------------------------------------------------------------------
+#   f42 raw payload cmdline:          3438 B
+#   Compaction drops (-27 B):        -  27 B   (vayu_f39_hw=1, usbnet_log=1)
+#   Required f43 restores (+178 B):  + 178 B   (10 tokens above)
+#   ----------------------------------------
+#   i16-f43 raw payload cmdline:      3589 B   (<= 3595 B max raw cap, 6 B margin)
+#   + 355 B bootloader suffix:        3944 B   (<= 3950 B strict pack_probe cap, 6 B margin;
+#                                               151 B margin under 4095 B XNU BOOT_ARGS limit!)
+#
+#   NOTE: If an explicit defense-in-depth copy of vayu_fp_ta_no_assign=1 (+22 B) is ever desired
+#   on a boot without F43-11 kernel, also drop vayu_modem_listen=3600 (-23 B; vayu_modem_keep=1
+#   disables the 24h timer per vayu_modem.c:70-72, leaving only default 20s WLFW wait).
+#
+# ------------------------------------------------------------------------------
+# 4. COMPLETE RECOMMENDED i16-f43 PAYLOAD CMDLINE (3589 B raw / 3944 B total)
+# ------------------------------------------------------------------------------
+ufs=2 root_apfs=ufs_darwin ufs_write=1 var_store=1 bootcpu=7 cpus=8 vtimer_intid=19 vayu_fp_f15=2 touchscreen=1 nvt_qup=1 gpu=1 vayu_gpu=1 vayu_cmd_db=0x85f20000 battery=1 buttons=1 cpufreq=1 cpufreq_vayu=1 vayu_wled=2 usb_handover=1 usbnet_static=1 usbnet_cmd=1 bcb_reboot=1 sweetd=1 stop_deadline=10 var_hfs=1 vayu_audio_mi2s=1 vayu_audio=4 vayu_jack=3 vayu_jack_pins=1 vayu_sound=5 vayu_audio_amp=1 vayu_audio_xnu_tlmm=1 vayu_sound_keep=1 cam=5 vayu_cam_f15=2 vayu_camera=6 vayu_camera_af=1 vayu_camera_fps=30 vayu_camera_xnu_tlmm=1 vayu_cam_pins=1 motion_orient=2 fb_120=1 fb_early=1 t120=1 t120_vel=1 touch_hz=240 vayu_ddr=1 vayu_vsync=2 msgbuf=1048576 wlan.debug.generate-mac vayu_bt_loader=2 vayu_bt=9 vayu_bt_keep=1 vayu_bt_wait=8 vayu_bt_vsc=2 vayu_modem=3 vayu_modem_listen=3600 vayu_modem_chan=1 vayu_wifi=2 vayu_rmtfs=2 vayu_cell_wait=60 vayu_cell_online=1 vayu_cell_provision=1 vayu_cell_register=1 vayu_wifi_qdss=1 vayu_wifi_wmi=8 vayu_wifi_mac=1 vayu_wifi_pmk_file=1 vayu_wifi_bdf_name=bd_j20s.bin vayu_sms=1 vayu_sms_routes=1 vayu_wifi_dhcp=2 vayu_nfc_pins=1 vayu_nfc_xnu_tlmm=1 vayu_nfc_ios=2 vayu_nfc_f15=1 ct_policy=1 vayu_cell_ntp=1 vayu_wifi_a80211=2 vayu_fp_gf_real=1 vayu_thermal_hot=80 vayu_cell_apn=internet vayu_bb=1 fw_part=1 vayu_modem_fw_wait=60 vayu_modem_keep=1 vayu_cam_uw=1 vayu_cam_uw_pin=1 cam_uw_dev=1 vayu_bt_vsc_dup=16 vayu_haptic=3 torch=3 torch_ma=125 var_fsck=1 vayu_hfs_clean_unmount=1 jb_prep=1 persona_lax=1 sapd=2 sapd_buy=1 appleid_compat=1 vayu_ui_f15=1 gnss_xtra=1 ufs_var_native=1 var_apfs=1 vayu_chg_enable=1 vayu_wifi_var_persist=1 vayu_ipa=1 vayu_ipa_qmi=4 vayu_ipa_seq=3 vayu_ipa_post_auth_ms=8000 vayu_ipa_data=1 vayu_wds=1 vayu_ipv4_only=1 vayu_ipa_qmi_vendor_acks=1 vayu_cell_start_retry=1 vayu_cell_start_timeout_ms=120000 vayu_ipa_filter_accept=1 vayu_ipa_excp_route=1 vayu_cell_wds_sub=1 vayu_ipa_ap_wan_route=1 vayu_ipa_dl_fix5=2 vayu_wds_default=1 vayu_call=2 vayu_call_dial=2 vayu_call_type=1 vayu_call_bind_sub=1 vayu_call_audio=1 vayu_voice_real=1 vayu_sms_real=1 vayu_fp_real=2 vayu_fp_tz_only=1 vayu_fp_bio_ta=1 vayu_cell_configd=1 vayu_fps_fix2=1 t120_scroll=3 ct_lte=1 vayu_cell_mg=1 vayu_ctshim=1 vayu_cell_data_ctl=1 vayu_bio_mg=1 vayu_bio=1 vayu_fp_biometrickit=2 fb_rf=1 vayu_fp_pwr=1 vayu_fp_rst=2 vayu_passcode=1 fb_strip=1 vayu_cell_lte_pref=1 cam_beauty=2 cam_nr=1 cam_still_settle=1 vayu_cam_rec_fix=1 vayu_mic=1 vayu_fp_gf_op_id=1 cam_merge=1 fb_off_quiet=1 fb_surface_wait_ms=12 fb_surface_wait_l0=1 vayu_bio_unlock=1 ct_rat_fix=1 vayu_bt_ble_pay=1 vayu_bt_dt=1 vayu_pay_dblclick=1 vayu_cam_photo_jpeg=1 fb_queue=3 vayu_l3_hyst=1 icons_fix=1 vayu_cam_rec_audio=1 vayu_modem_delay=15 vayu_cam_look=1 vayu_cam_05x=1 vayu_usb_recover=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 vayu_replay_enc=1 vayu_fbstream=1 vayu_memfloor=128 vayu_gpu_fair_ms=30 t120_link=2 fb_threads=4 fb_120_idle=1 cpu_suspend=2 vayu_usb_stable=1 vayu_chg_sdp_cap=1 boot_menu=1 boot_menu_efi=1 boot_menu_multi=1 boot_menu29=1 vayu_store_f38=1 vayu_cam_05x_harden=1 vayu_gcam_hdrplus=1 vayu_replay_local_mux=2 vayu_replay_dcim_mirror=1 vayu_replay_fb_feed=1 vayu_sdp_below=10 vayu_f37=1 vayu_f38=1 vayu_f41_conn=1 vayu_bt_airpods=1 vayu_usb_mux=1 vayu_usb_apple_vid=1 vayu_lockdown_f39=1 vayu_fb_cap_sid=1 vayu_cam_05x_f41=1 vayu_cam_05x_f42=1 vayu_bio_unlock_f41=1 vayu_wifi_linkloss=1 vayu_cell_failover=1 vayu_voice_f41=1 vayu_i16_power_save=1 vayu_ruca_scoped=2 vayu_f20=1 vayu_f43=1 vayu_cell_lte=1 vayu_ipa_dl_rules=1 vayu_ipa_dl_rules_relbase=1 vayu_blastdoor=1 vayu_airdrop_f38=1 vayu_cam_flash=1 vayu_torch_fix=2 vayu_cam_torch_sync=1
