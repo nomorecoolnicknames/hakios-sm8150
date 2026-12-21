@@ -587,6 +587,22 @@
         "nsurlsessiond"
       ],
       "requires_bootarg": "vayu_ruca_scoped=2"
+    },
+    {
+      "library": "/redwood/lib/libmeizu_rear_inject.dylib",
+      "targets": [
+        "SpringBoard",
+        "Camera"
+      ],
+      "requires_bootarg": "meizu_rear_amoled=1"
+    },
+    {
+      "library": "/redwood/lib/libpro7_a53_boost.dylib",
+      "targets": [
+        "SpringBoard",
+        "backboardd"
+      ],
+      "requires_bootarg": "pro7_a53_fast_blur=1"
     }
   ]
 }

@@ -46,6 +46,13 @@ typedef enum {
 	MTK_PRO7_SUBSYS_SENSORS     = (1u << 18),
 	MTK_PRO7_SUBSYS_SPI0        = (1u << 19),
 	MTK_PRO7_SUBSYS_MBACK_CAP   = (1u << 20),
+	MTK_PRO7_SUBSYS_POWER_CLK   = (1u << 21),
+	MTK_PRO7_SUBSYS_WIFI_EN0    = (1u << 22),
+	MTK_PRO7_SUBSYS_BT_BRIDGE   = (1u << 23),
+	MTK_PRO7_SUBSYS_MODEM_PDP   = (1u << 24),
+	MTK_PRO7_SUBSYS_AUDIO_HAL   = (1u << 25),
+	MTK_PRO7_SUBSYS_VSYNC_PM    = (1u << 26),
+	MTK_PRO7_SUBSYS_A53_TUNE    = (1u << 27),
 } mtk_pro7_subsys_bit_t;
 
 /* ---- Unified PRO 7 Registry (bsd/dev/mtk_pro7_registry.c) -------------- */
@@ -126,6 +133,26 @@ int  mtk_pro7_sensors_init(void) __attribute__((weak));
 void mtk_pro7_sensors_quiesce(void) __attribute__((weak));
 void mtk_pro7_spi0_init(void) __attribute__((weak));
 void mtk_pro7_mback_goodix_init(void) __attribute__((weak));
+
+/* ---- Wave-3 PRO 7 Drivers (P7W3-01/02/03/04/05/07/08/10) --------------- */
+int  mtk_pro7_clk_init(void) __attribute__((weak));
+int  mtk_pro7_clk_enable_i2c_bus(uint32_t bus_id) __attribute__((weak));
+int  mtk_pro7_clk_enable_ssusb(void) __attribute__((weak));
+int  mtk_pro7_clk_enable_audio(void) __attribute__((weak));
+int  mtk_pro7_clk_enable_camera(void) __attribute__((weak));
+int  mtk_pro7_clk_enable_consys(void) __attribute__((weak));
+void mtk_pro7_clk_quiesce(void) __attribute__((weak));
+void mtk_pro7_wifi_en0_bridge_init(void) __attribute__((weak));
+void mtk_pro7_bt_ios_bridge_init(void) __attribute__((weak));
+void mtk_pro7_bt_ios_bridge_quiesce(void) __attribute__((weak));
+void mtk_pro7_modem_ios_bridge_init(void) __attribute__((weak));
+void mtk_pro7_audio_hal_bridge_init(void) __attribute__((weak));
+void mtk_pro7_audio_hal_bridge_quiesce(void) __attribute__((weak));
+int  meizu_pro7_display_vsync_pm_init(uint64_t fb_phys, uint32_t width, uint32_t height,
+                                      uint32_t row_bytes, uint64_t vram_size) __attribute__((weak));
+void meizu_pro7_display_vsync_pm_quiesce(void) __attribute__((weak));
+void meizu_pro7_a53_sched_jetsam_init(void) __attribute__((weak));
+void meizu_pro7_a53_sched_jetsam_quiesce(void) __attribute__((weak));
 
 #ifdef __cplusplus
 }

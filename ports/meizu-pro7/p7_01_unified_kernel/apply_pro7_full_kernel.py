@@ -54,6 +54,7 @@ from typing import Dict, List, Optional, Tuple
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_MZ_ROOT = Path("/home/vlad/brawl2/meizu-ios-work")
 DEFAULT_P7_ROOT = SCRIPT_DIR.parent
+DEFAULT_P7W3_ROOT = Path("/home/vlad/brawl2/meizu-pro7-wave3")
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -310,7 +311,15 @@ bsd/dev/mtk_pro7_wifi.c\tstandard
 bsd/dev/mtk_pro7_cpufreq_thermal.c\tstandard
 bsd/dev/mtk_pro7_sensors.c\tstandard
 bsd/dev/mtk_pro7_spi.c\tstandard
-bsd/dev/mtk_pro7_mback_goodix.c\tstandard"""
+bsd/dev/mtk_pro7_mback_goodix.c\tstandard
+bsd/dev/mtk_pro7_power_clk.c\tstandard
+bsd/dev/mtk_mali_t880_iokit_glue.c\tstandard
+bsd/dev/mtk_pro7_wifi_en0_bridge.c\tstandard
+bsd/dev/mtk_pro7_bt_ios_bridge.c\tstandard
+bsd/dev/mtk_pro7_modem_ios_bridge.c\tstandard
+bsd/dev/mtk_pro7_audio_hal_bridge.c\tstandard
+bsd/dev/mtk_pro7_display_vsync_pm.c\tstandard
+bsd/dev/mtk_pro7_a53_sched_jetsam.c\tstandard"""
 
 
 def patch_makeinc_board_macro(tree_root: Path, mode: str) -> str:
@@ -844,6 +853,47 @@ WAVE2_KERNEL_C_MODULES = [
     ("p7_06_pro7_spi_mback_tee", "mtk_pro7_mback_goodix.c", adapt_wave2_sysctl_node),
 ]
 
+WAVE3_LOGIC_HEADERS = [
+    ("p7w3_01_power_clk_fix", "mtk_pro7_power_clk_logic.h", "bsd/dev"),
+    ("p7w3_02_redwood_mali_iokit", "mtk_mali_t880_iokit_glue.h", "bsd/dev"),
+    ("p7w3_02_redwood_mali_iokit", "mtk_mali_t880_iokit_glue.h", "iokit/Kernel"),
+    ("p7w3_03_wifi_en0_bridge", "mtk_pro7_wifi_en0_bridge_logic.h", "bsd/dev"),
+    ("p7w3_04_bt_airdrop_bridge", "mtk_pro7_bt_ios_bridge_logic.h", "bsd/dev"),
+    ("p7w3_05_modem_calls_lte", "mtk_pro7_modem_ios_bridge_logic.h", "bsd/dev"),
+    ("p7w3_07_audio_hal_cs43130", "mtk_pro7_audio_hal_bridge_logic.h", "bsd/dev"),
+    ("p7w3_08_display_vsync_pm", "mtk_pro7_display_vsync_pm_logic.h", "bsd/dev"),
+    ("p7w3_10_a53_fluency_jetsam", "mtk_pro7_a53_sched_jetsam_logic.h", "bsd/dev"),
+]
+
+WAVE3_KERNEL_MODULES = [
+    ("p7w3_01_power_clk_fix", "mtk_pro7_power_clk.c", "bsd/dev"),
+    ("p7w3_02_redwood_mali_iokit", "mtk_mali_t880_iokit_glue.c", "bsd/dev"),
+    ("p7w3_02_redwood_mali_iokit", "RedwoodMali.cpp", "iokit/Kernel"),
+    ("p7w3_03_wifi_en0_bridge", "mtk_pro7_wifi_en0_bridge.c", "bsd/dev"),
+    ("p7w3_04_bt_airdrop_bridge", "mtk_pro7_bt_ios_bridge.c", "bsd/dev"),
+    ("p7w3_05_modem_calls_lte", "mtk_pro7_modem_ios_bridge.c", "bsd/dev"),
+    ("p7w3_07_audio_hal_cs43130", "mtk_pro7_audio_hal_bridge.c", "bsd/dev"),
+    ("p7w3_08_display_vsync_pm", "mtk_pro7_display_vsync_pm.c", "bsd/dev"),
+    ("p7w3_10_a53_fluency_jetsam", "mtk_pro7_a53_sched_jetsam.c", "bsd/dev"),
+]
+
+
+def patch_iokit_conf_files(tree_root: Path, mode: str) -> str:
+    p = tree_root / "iokit/conf/files"
+    orig = p.read_text(encoding="utf-8")
+    marker = "iokit/Kernel/RedwoodMali.cpp"
+    if marker in orig:
+        return "already"
+    m = re.search(r"^iokit/Kernel/MiniAppleBiometric\.cpp[^\n]*$", orig, re.M)
+    if not m:
+        raise RuntimeError("iokit/conf/files: anchor MiniAppleBiometric.cpp missing")
+    cur = orig[: m.end()] + "\niokit/Kernel/RedwoodMali.cpp\t\t\t\toptional iokitcpp" + orig[m.end() :]
+    if mode == "apply":
+        p.write_text(cur, encoding="utf-8")
+    elif mode == "verify":
+        raise RuntimeError("iokit/conf/files: RedwoodMali.cpp not registered")
+    return "patched"
+
 
 def load_mz02_module(mz_root: Path):
     mz02_script = mz_root / "mz02_xnu_armv80_core" / "apply_mz02_xnu_armv80.py"
@@ -856,10 +906,18 @@ def load_mz02_module(mz_root: Path):
     return mod
 
 
-def patch_full_tree(tree_root: Path, mz_root: Path, mode: str, p7_root: Optional[Path] = None) -> Dict[str, str]:
+def patch_full_tree(
+    tree_root: Path,
+    mz_root: Path,
+    mode: str,
+    p7_root: Optional[Path] = None,
+    p7w3_root: Optional[Path] = None,
+) -> Dict[str, str]:
     results: Dict[str, str] = {}
     if p7_root is None:
         p7_root = DEFAULT_P7_ROOT
+    if p7w3_root is None:
+        p7w3_root = DEFAULT_P7W3_ROOT
 
     # 1. Chain MZ02 core patcher
     mz02 = load_mz02_module(mz_root)
@@ -937,7 +995,26 @@ def patch_full_tree(tree_root: Path, mz_root: Path, mode: str, p7_root: Optional
             tree_root / rel, content, rel, mode, check_balance=True
         )
 
-    # 5. Register all 23 PRO 7 .c modules in bsd/conf/files
+    # 4c. Install Wave 3 PRO 7 logic headers & kernel modules (P7W3-01/02/03/04/05/07/08/10 + RedwoodMali.cpp)
+    for subdir, fname, dst_dir in WAVE3_LOGIC_HEADERS:
+        src = p7w3_root / subdir / fname
+        if not src.is_file():
+            raise RuntimeError(f"Missing Wave 3 logic header: {src}")
+        rel = f"{dst_dir}/{fname}"
+        results[rel] = install_text_file(
+            tree_root / rel, src.read_text(encoding="utf-8"), rel, mode, check_balance=True
+        )
+    for subdir, fname, dst_dir in WAVE3_KERNEL_MODULES:
+        src = p7w3_root / subdir / fname
+        if not src.is_file():
+            raise RuntimeError(f"Missing Wave 3 kernel module: {src}")
+        rel = f"{dst_dir}/{fname}"
+        results[rel] = install_text_file(
+            tree_root / rel, src.read_text(encoding="utf-8"), rel, mode, check_balance=True
+        )
+    results["iokit/conf/files"] = patch_iokit_conf_files(tree_root, mode)
+
+    # 5. Register all 30 PRO 7 BSD .c modules in bsd/conf/files
     p_files = tree_root / "bsd/conf/files"
     orig_files = p_files.read_text(encoding="utf-8")
     if mode == "check" and "bsd/dev/mtk_meizu_core.c\tstandard" not in orig_files:
@@ -989,6 +1066,11 @@ def main() -> int:
         default=str(DEFAULT_P7_ROOT),
         help="Root directory containing Wave 2 p7_02..p7_10 directories",
     )
+    ap.add_argument(
+        "--p7w3-root",
+        default=str(DEFAULT_P7W3_ROOT),
+        help="Root directory containing Wave 3 p7w3_01..p7w3_10 directories",
+    )
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="Dry-run anchor & balance check")
     g.add_argument("--apply", action="store_true", help="Apply all patches idempotently")
@@ -999,6 +1081,7 @@ def main() -> int:
     tree_root = Path(args.tree).resolve()
     mz_root = Path(args.mz_root).resolve()
     p7_root = Path(args.p7_root).resolve()
+    p7w3_root = Path(args.p7w3_root).resolve()
     if not tree_root.is_dir():
         print(f"ERROR: tree not found: {tree_root}", file=sys.stderr)
         return 2
@@ -1008,10 +1091,13 @@ def main() -> int:
     if not p7_root.is_dir():
         print(f"ERROR: p7-root not found: {p7_root}", file=sys.stderr)
         return 2
+    if not p7w3_root.is_dir():
+        print(f"ERROR: p7w3-root not found: {p7w3_root}", file=sys.stderr)
+        return 2
 
     mode = "check" if args.check else ("apply" if args.apply else "verify")
     try:
-        res = patch_full_tree(tree_root, mz_root, mode, p7_root=p7_root)
+        res = patch_full_tree(tree_root, mz_root, mode, p7_root=p7_root, p7w3_root=p7w3_root)
     except Exception as exc:
         print(f"ERROR ({mode}): {exc}", file=sys.stderr)
         return 1

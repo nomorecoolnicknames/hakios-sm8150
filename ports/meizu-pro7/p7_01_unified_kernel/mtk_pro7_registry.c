@@ -55,6 +55,13 @@ RedwoodMaliStart(void)
 	printf("meizu-pro7-reg: Mali-T880 kernel backend online (IOKit user-client deferred)\n");
 }
 
+__attribute__((weak)) int
+mtk_pro7_rear_set_power(uint32_t power_state)
+{
+	(void)power_state;
+	return 0;
+}
+
 /* =========================================================================
  * Registry State (One-Variable-Per-Run Boot-Arg Snapshot)
  * ========================================================================= */
@@ -82,6 +89,10 @@ typedef struct {
 	uint32_t meizu_sensors;
 	uint32_t meizu_spi;
 	uint32_t meizu_mback_cap;
+	uint32_t meizu_clks_fix;
+	uint32_t meizu_fb_vsync;
+	uint32_t meizu_fb_pm;
+	uint32_t meizu_a53_tune;
 	uint32_t active_mask;
 	bool     early_done;
 	bool     late_done;
@@ -154,6 +165,10 @@ mtk_pro7_registry_early_init(void)
 	g_pro7_reg.meizu_sensors      = pro7_read_u32_arg("meizu_sensors");
 	g_pro7_reg.meizu_spi          = pro7_read_u32_arg("meizu_spi");
 	g_pro7_reg.meizu_mback_cap    = pro7_read_u32_arg("meizu_mback_cap");
+	g_pro7_reg.meizu_clks_fix     = pro7_read_u32_arg("meizu_clks_fix");
+	g_pro7_reg.meizu_fb_vsync     = pro7_read_u32_arg("meizu_fb_vsync");
+	g_pro7_reg.meizu_fb_pm        = pro7_read_u32_arg("meizu_fb_pm");
+	g_pro7_reg.meizu_a53_tune     = pro7_read_u32_arg("meizu_a53_tune");
 
 	if (g_pro7_reg.meizu_mtk != 0u) {
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CORE;
@@ -191,13 +206,17 @@ mtk_pro7_registry_late_init(void)
 	    g_pro7_reg.meizu_thermal == 0u &&
 	    g_pro7_reg.meizu_sensors == 0u &&
 	    g_pro7_reg.meizu_spi == 0u &&
-	    g_pro7_reg.meizu_mback_cap == 0u) {
+	    g_pro7_reg.meizu_mback_cap == 0u &&
+	    g_pro7_reg.meizu_clks_fix == 0u &&
+	    g_pro7_reg.meizu_fb_vsync == 0u &&
+	    g_pro7_reg.meizu_fb_pm == 0u &&
+	    g_pro7_reg.meizu_a53_tune == 0u) {
 		return;
 	}
 
 	printf("meizu-pro7-reg: board=%u fb=%u rear=%u usb=%u emmc=%u touch=%u keys=%u "
 	       "batt=%u audio=%u(hifi=%u) mali=%u cam=%u torch=%u ccci=%u bt=%u wifi=%u "
-	       "wifi_g2=%u cpufreq=%u therm=%u sens=%u spi=%u mback=%u\n",
+	       "wifi_g2=%u cpufreq=%u therm=%u sens=%u spi=%u mback=%u clks=%u a53=%u\n",
 	       g_pro7_reg.meizu_mtk, g_pro7_reg.meizu_fb, g_pro7_reg.meizu_rear_amoled,
 	       g_pro7_reg.meizu_usb, g_pro7_reg.meizu_emmc, g_pro7_reg.meizu_touch,
 	       g_pro7_reg.meizu_keys, g_pro7_reg.meizu_batt, g_pro7_reg.meizu_audio,
@@ -205,7 +224,8 @@ mtk_pro7_registry_late_init(void)
 	       g_pro7_reg.meizu_torch, g_pro7_reg.meizu_ccci,
 	       g_pro7_reg.meizu_connsys_bt, g_pro7_reg.meizu_connsys_wifi,
 	       g_pro7_reg.meizu_wifi, g_pro7_reg.meizu_cpufreq, g_pro7_reg.meizu_thermal,
-	       g_pro7_reg.meizu_sensors, g_pro7_reg.meizu_spi, g_pro7_reg.meizu_mback_cap);
+	       g_pro7_reg.meizu_sensors, g_pro7_reg.meizu_spi, g_pro7_reg.meizu_mback_cap,
+	       g_pro7_reg.meizu_clks_fix, g_pro7_reg.meizu_a53_tune);
 }
 STARTUP(EARLY_BOOT, STARTUP_RANK_LAST, mtk_pro7_registry_late_init);
 
@@ -216,8 +236,21 @@ STARTUP(EARLY_BOOT, STARTUP_RANK_LAST, mtk_pro7_registry_late_init);
 void
 mtk_pro7_registry_bsd_input_hook(void)
 {
+	/* Wave-3 Pre-Flight Clock/MTCMOS Controller (strictly opt-in via meizu_clks_fix=1 or meizu_mtk=1) */
+	if ((g_pro7_reg.meizu_clks_fix != 0u || g_pro7_reg.meizu_mtk != 0u) &&
+	    mtk_pro7_clk_init != NULL) {
+		if (mtk_pro7_clk_init() == 0) {
+			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_POWER_CLK;
+		}
+	}
+
 	/* I2C + Touch + Keys + Battery (each strictly gated on its own boot-arg) */
 	if (g_pro7_reg.meizu_touch != 0u || g_pro7_reg.meizu_batt != 0u || g_pro7_reg.meizu_keys != 0u) {
+		if (g_pro7_reg.meizu_clks_fix != 0u && mtk_pro7_clk_enable_i2c_bus != NULL) {
+			for (uint32_t b = 0u; b < 6u; b++) {
+				(void)mtk_pro7_clk_enable_i2c_bus(b);
+			}
+		}
 		mtk_meizu_i2c_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_I2C;
 	}
@@ -246,27 +279,45 @@ mtk_pro7_registry_bsd_input_hook(void)
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_MALI;
 	}
 
-	/* Modem ECCCI/CLDMA — strictly gated on meizu_ccci=1|2 */
+	/* Modem ECCCI/CLDMA + Wave-3 pdp_ip0 / /dev/mtk-at / /dev/meizu-voice bridge */
 	if (g_pro7_reg.meizu_ccci != 0u) {
 		mtk_meizu_ccci_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CCCI;
+		if (mtk_pro7_modem_ios_bridge_init != NULL) {
+			mtk_pro7_modem_ios_bridge_init();
+			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_MODEM_PDP;
+		}
 	}
 
-	/* CONNSYS BTIF/STP/WMT Bluetooth & Wi-Fi — strictly gated on own boot-args */
+	/* CONNSYS BTIF/STP/WMT Bluetooth & Wi-Fi + Wave-3 bluetoothd/AirDrop bridge */
 	if (g_pro7_reg.meizu_connsys_bt != 0u || g_pro7_reg.meizu_connsys_wifi != 0u) {
+		if (g_pro7_reg.meizu_clks_fix != 0u && mtk_pro7_clk_enable_consys != NULL) {
+			(void)mtk_pro7_clk_enable_consys();
+		}
 		mtk_meizu_btif_connsys_init();
 		if (g_pro7_reg.meizu_connsys_bt != 0u) {
 			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CONNSYS_BT;
+			if (mtk_pro7_bt_ios_bridge_init != NULL) {
+				mtk_pro7_bt_ios_bridge_init();
+				g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_BT_BRIDGE;
+			}
 		}
 		if (g_pro7_reg.meizu_connsys_wifi != 0u) {
 			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CONNSYS_WF;
 		}
 	}
 
-	/* Wave-2 PRO 7 drivers (P7-02/03/04/06) — strictly opt-in behind own boot-args */
+	/* Wave-2 PRO 7 drivers (P7-02/03/04/06) + Wave-3 Wi-Fi en0 / A53 tuner */
 	if (g_pro7_reg.meizu_wifi != 0u && mtk_pro7_wifi_init != NULL) {
+		if (g_pro7_reg.meizu_clks_fix != 0u && mtk_pro7_clk_enable_consys != NULL) {
+			(void)mtk_pro7_clk_enable_consys();
+		}
 		mtk_pro7_wifi_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_WIFI_GEN2;
+		if (mtk_pro7_wifi_en0_bridge_init != NULL) {
+			mtk_pro7_wifi_en0_bridge_init();
+			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_WIFI_EN0;
+		}
 	}
 	if ((g_pro7_reg.meizu_cpufreq != 0u || g_pro7_reg.meizu_thermal != 0u) &&
 	    meizu_pro7_cpufreq_init != NULL) {
@@ -289,6 +340,10 @@ mtk_pro7_registry_bsd_input_hook(void)
 		mtk_pro7_mback_goodix_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_MBACK_CAP;
 	}
+	if (g_pro7_reg.meizu_a53_tune != 0u && meizu_pro7_a53_sched_jetsam_init != NULL) {
+		meizu_pro7_a53_sched_jetsam_init();
+		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_A53_TUNE;
+	}
 
 	/* Track eMMC/USB if already brought up earlier */
 	if (meizu_emmc_is_active()) {
@@ -303,14 +358,24 @@ void
 mtk_pro7_registry_bsd_audio_hook(void)
 {
 	if (g_pro7_reg.meizu_audio != 0u) {
+		if (g_pro7_reg.meizu_clks_fix != 0u && mtk_pro7_clk_enable_audio != NULL) {
+			(void)mtk_pro7_clk_enable_audio();
+		}
 		mtk_meizu_afe_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_AUDIO;
+		if (mtk_pro7_audio_hal_bridge_init != NULL) {
+			mtk_pro7_audio_hal_bridge_init();
+			g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_AUDIO_HAL;
+		}
 	}
 	if (g_pro7_reg.meizu_torch != 0u) {
 		mtk_meizu_torch_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_TORCH;
 	}
 	if (g_pro7_reg.meizu_cam != 0u) {
+		if (g_pro7_reg.meizu_clks_fix != 0u && mtk_pro7_clk_enable_camera != NULL) {
+			(void)mtk_pro7_clk_enable_camera();
+		}
 		mtk_meizu_camera_init();
 		g_pro7_reg.active_mask |= MTK_PRO7_SUBSYS_CAMERA;
 	}
@@ -332,6 +397,22 @@ mtk_pro7_quiesce_all(void)
 	}
 	g_pro7_reg.quiesced = true;
 
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_A53_TUNE) != 0u &&
+	    meizu_pro7_a53_sched_jetsam_quiesce != NULL) {
+		meizu_pro7_a53_sched_jetsam_quiesce();
+	}
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_VSYNC_PM) != 0u &&
+	    meizu_pro7_display_vsync_pm_quiesce != NULL) {
+		meizu_pro7_display_vsync_pm_quiesce();
+	}
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_BT_BRIDGE) != 0u &&
+	    mtk_pro7_bt_ios_bridge_quiesce != NULL) {
+		mtk_pro7_bt_ios_bridge_quiesce();
+	}
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_AUDIO_HAL) != 0u &&
+	    mtk_pro7_audio_hal_bridge_quiesce != NULL) {
+		mtk_pro7_audio_hal_bridge_quiesce();
+	}
 	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_CPUFREQ) != 0u &&
 	    meizu_pro7_cpufreq_quiesce != NULL) {
 		meizu_pro7_cpufreq_quiesce();
@@ -345,6 +426,10 @@ mtk_pro7_quiesce_all(void)
 	}
 	if (mtk_usbnet_is_active()) {
 		mtk_usbnet_quiesce();
+	}
+	if ((g_pro7_reg.active_mask & MTK_PRO7_SUBSYS_POWER_CLK) != 0u &&
+	    mtk_pro7_clk_quiesce != NULL) {
+		mtk_pro7_clk_quiesce();
 	}
 	if (g_pro7_reg.meizu_mtk != 0u) {
 		mtk_meizu_loader_return_quiesce();
@@ -372,9 +457,9 @@ mtk_pro7_status_sysctl SYSCTL_HANDLER_ARGS
 	}
 
 	snprintf(buf, sizeof(buf),
-	    "board=%s mask=0x%06x core=%u fb=%u rear=%u usb=%u emmc=%u i2c=%u "
+	    "board=%s mask=0x%07x core=%u fb=%u rear=%u usb=%u emmc=%u i2c=%u "
 	    "touch=%u keys=%u batt=%u audio=%u mali=%u cam=%u torch=%u ccci=%u bt=%u wifi=%u "
-	    "wifi_g2=%u cpufreq=%u sens=%u spi=%u mback=%u",
+	    "wifi_g2=%u cpufreq=%u sens=%u spi=%u mback=%u clks=%u en0=%u bt_ios=%u pdp=%u ahal=%u a53=%u",
 	    board_str, mask,
 	    (mask & MTK_PRO7_SUBSYS_CORE) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_FB) ? 1u : 0u,
@@ -396,7 +481,13 @@ mtk_pro7_status_sysctl SYSCTL_HANDLER_ARGS
 	    (mask & MTK_PRO7_SUBSYS_CPUFREQ) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_SENSORS) ? 1u : 0u,
 	    (mask & MTK_PRO7_SUBSYS_SPI0) ? 1u : 0u,
-	    (mask & MTK_PRO7_SUBSYS_MBACK_CAP) ? 1u : 0u);
+	    (mask & MTK_PRO7_SUBSYS_MBACK_CAP) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_POWER_CLK) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_WIFI_EN0) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_BT_BRIDGE) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_MODEM_PDP) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_AUDIO_HAL) ? 1u : 0u,
+	    (mask & MTK_PRO7_SUBSYS_A53_TUNE) ? 1u : 0u);
 	return SYSCTL_OUT(req, buf, strlen(buf) + 1u);
 }
 
