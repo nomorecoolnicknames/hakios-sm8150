@@ -1,0 +1,592 @@
+{
+  "schema_version": "p7_08.launchd_calm.v1",
+  "target": "pro7s",
+  "device_model": "Meizu PRO 7 Standard (M1792L)",
+  "soc": "MT6757CD (Helio P25, 8x Cortex-A53, ARMv8.0-A)",
+  "ios_version": "16.5",
+  "ram_mb": 4096,
+  "a53_tuning_notes": [
+    "8x Cortex-A53 (4x1.638 GHz + 4x2.340 GHz) has modest single-thread IPC; background ML/indexing/telemetry daemons saturate all cores if left enabled.",
+    "CRITICAL (upstream x6826b-emmc.md runs 324-330): com.apple.mediaremoted MUST stay enabled whenever mediaserverd runs; without it SpringBoard spins at ~220% CPU in MediaRemote XPC.",
+    "Disabling background hogs strips all 5 launchd respawn triggers (KeepAlive, MachServices, RunAtLoad, LaunchEvents, EnableTransactions) and sets ThrottleInterval=300.",
+    "No LaunchDaemon plist ever sets DYLD_INSERT_LIBRARIES; dylib injection uses /redwood/etc/inject.conf -> sysctl kern.exec_inject."
+  ],
+  "disable_strip_keys": [
+    "KeepAlive",
+    "MachServices",
+    "RunAtLoad",
+    "LaunchEvents",
+    "EnableTransactions"
+  ],
+  "disable_throttle_interval_sec": 300,
+  "disabled_daemons": [
+    {
+      "label": "com.apple.fileindexerd",
+      "category": "indexing",
+      "reason": "Continuous filesystem indexing hog on A53"
+    },
+    {
+      "label": "com.apple.corespotlightd",
+      "category": "indexing",
+      "reason": "Spotlight index writer high CPU/IO on eMMC"
+    },
+    {
+      "label": "com.apple.searchd",
+      "category": "indexing",
+      "reason": "Spotlight search index daemon"
+    },
+    {
+      "label": "com.apple.spotlightknowledged",
+      "category": "indexing",
+      "reason": "Spotlight knowledge graph indexing"
+    },
+    {
+      "label": "com.apple.linkd",
+      "category": "indexing",
+      "reason": "App Intents metadata indexer crash-looper"
+    },
+    {
+      "label": "com.apple.photoanalysisd",
+      "category": "ml_analysis",
+      "reason": "Heavy ML vision/face/scene analysis (no ANE)"
+    },
+    {
+      "label": "com.apple.mediaanalysisd",
+      "category": "ml_analysis",
+      "reason": "Heavy background video/image ML analysis"
+    },
+    {
+      "label": "com.apple.aned",
+      "category": "ml_analysis",
+      "reason": "Apple Neural Engine daemon (absent on MT6757CD)"
+    },
+    {
+      "label": "com.apple.intelligenceplatformd",
+      "category": "ml_analysis",
+      "reason": "On-device ML intelligence graph"
+    },
+    {
+      "label": "com.apple.modelmanagerd",
+      "category": "ml_analysis",
+      "reason": "On-device foundation model manager"
+    },
+    {
+      "label": "com.apple.cloudd",
+      "category": "cloud_telemetry",
+      "reason": "Background CloudKit sync (distinct from App Store)"
+    },
+    {
+      "label": "com.apple.icloudmailagent",
+      "category": "cloud_telemetry",
+      "reason": "Background iCloud Mail agent"
+    },
+    {
+      "label": "com.apple.parsec-fbf",
+      "category": "cloud_telemetry",
+      "reason": "Siri/Spotlight feedback telemetry uploader"
+    },
+    {
+      "label": "com.apple.osanalytics.osanalyticshelper",
+      "category": "cloud_telemetry",
+      "reason": "Crash/diagnostic analytics uploader"
+    },
+    {
+      "label": "com.apple.osanalytics.osanalyticshelper.agent",
+      "category": "cloud_telemetry",
+      "reason": "User-session analytics telemetry agent"
+    },
+    {
+      "label": "com.apple.awdd",
+      "category": "cloud_telemetry",
+      "reason": "Apple Wireless Diagnostics telemetry"
+    },
+    {
+      "label": "com.apple.symptomsd",
+      "category": "cloud_telemetry",
+      "reason": "Network/power symptom heuristics overhead"
+    },
+    {
+      "label": "com.apple.ReportCrash",
+      "category": "crash_looper",
+      "reason": "Symbolication CPU spike during early bring-up"
+    },
+    {
+      "label": "com.apple.ReportCrash.Root",
+      "category": "crash_looper",
+      "reason": "Root crash report symbolication spike"
+    },
+    {
+      "label": "com.apple.ReportCrashService",
+      "category": "crash_looper",
+      "reason": "Crash report XPC service spike"
+    },
+    {
+      "label": "com.apple.assistantd",
+      "category": "siri_proactive",
+      "reason": "Siri voice assistant background daemon"
+    },
+    {
+      "label": "com.apple.siriknowledged",
+      "category": "siri_proactive",
+      "reason": "Siri knowledge store daemon"
+    },
+    {
+      "label": "com.apple.suggestd",
+      "category": "siri_proactive",
+      "reason": "Siri proactive suggestions scanner"
+    },
+    {
+      "label": "com.apple.proactived",
+      "category": "siri_proactive",
+      "reason": "Proactive predictions background daemon"
+    },
+    {
+      "label": "com.apple.proactiveeventtrackerd",
+      "category": "siri_proactive",
+      "reason": "Proactive event telemetry tracker"
+    },
+    {
+      "label": "com.apple.triald",
+      "category": "siri_proactive",
+      "reason": "Apple A/B experiment rollout daemon"
+    },
+    {
+      "label": "com.apple.tipsd",
+      "category": "siri_proactive",
+      "reason": "Tips app background content daemon"
+    },
+    {
+      "label": "com.apple.duetexpertd",
+      "category": "duet_biome",
+      "reason": "Duet ML expert CPU hog"
+    },
+    {
+      "label": "com.apple.coreduetd",
+      "category": "duet_biome",
+      "reason": "CoreDuet background scheduling/telemetry"
+    },
+    {
+      "label": "com.apple.biomed",
+      "category": "duet_biome",
+      "reason": "Biome ML event stream (NOT Touch ID biometrickitd)"
+    },
+    {
+      "label": "com.apple.biomeagent",
+      "category": "duet_biome",
+      "reason": "Biome user event stream agent"
+    },
+    {
+      "label": "com.apple.routined",
+      "category": "duet_biome",
+      "reason": "Significant locations ML clustering"
+    },
+    {
+      "label": "com.apple.fitcored",
+      "category": "fitness_watch_homekit",
+      "reason": "Fitness+ / workout telemetry daemon"
+    },
+    {
+      "label": "com.apple.nanoregistryd",
+      "category": "fitness_watch_homekit",
+      "reason": "Apple Watch pairing registry (unneeded)"
+    },
+    {
+      "label": "com.apple.nanoprefsyncd",
+      "category": "fitness_watch_homekit",
+      "reason": "Apple Watch preference sync (unneeded)"
+    },
+    {
+      "label": "com.apple.pairedsyncd",
+      "category": "fitness_watch_homekit",
+      "reason": "Watch paired sync coordinator (unneeded)"
+    },
+    {
+      "label": "com.apple.homed",
+      "category": "fitness_watch_homekit",
+      "reason": "HomeKit smart-home daemon (unneeded)"
+    },
+    {
+      "label": "com.apple.audioaccessoryd",
+      "category": "accessory_ota",
+      "reason": "AirPods/Beats companion (core audio uses mediaserverd; core BT uses bluetoothd)"
+    },
+    {
+      "label": "com.apple.terminusd",
+      "category": "accessory_ota",
+      "reason": "Companion terminus proxy daemon"
+    },
+    {
+      "label": "com.apple.aonsensed",
+      "category": "accessory_ota",
+      "reason": "Always-on sensor hub (absent on MT6757CD)"
+    },
+    {
+      "label": "com.apple.deviceaccessd",
+      "category": "accessory_ota",
+      "reason": "Accessory discovery crash-looper"
+    },
+    {
+      "label": "com.apple.IOMFB_FDR_Loader",
+      "category": "accessory_ota",
+      "reason": "Apple factory calibration loader (absent on MTK)"
+    },
+    {
+      "label": "com.apple.prngseedd",
+      "category": "accessory_ota",
+      "reason": "Background PRNG seeder loop"
+    },
+    {
+      "label": "com.apple.accessibility.axassetsd",
+      "category": "accessory_ota",
+      "reason": "Accessibility asset downloader"
+    },
+    {
+      "label": "com.apple.mobile.softwareupdated",
+      "category": "ota",
+      "reason": "iOS OTA updater (must not run on HakiOS)"
+    },
+    {
+      "label": "com.apple.softwareupdateservicesd",
+      "category": "ota",
+      "reason": "iOS OTA update service"
+    },
+    {
+      "label": "com.apple.OTATaskingAgent",
+      "category": "ota",
+      "reason": "Apple OTA diagnostic tasking"
+    },
+    {
+      "label": "com.apple.OTACrashCopier",
+      "category": "ota",
+      "reason": "OTA crash copier"
+    },
+    {
+      "label": "com.apple.watchdogd",
+      "category": "ota",
+      "reason": "Apple userspace hardware watchdog (MTK TOPRGU managed by loader/XNU)"
+    }
+  ],
+  "protected_daemons": [
+    "launchd",
+    "SpringBoard",
+    "backboardd",
+    "mediaserverd",
+    "mediaremoted",
+    "bluetoothd",
+    "mDNSResponder",
+    "mDNSResponder.reloaded",
+    "mDNSResponderHelper",
+    "sharingd",
+    "rapportd",
+    "sapd",
+    "sapd.real",
+    "akd",
+    "fairplayd",
+    "fairplayd.H2",
+    "mobileactivationd",
+    "sweetd",
+    "vayu_lockdown_bridge",
+    "ctshimd",
+    "apphangd",
+    "net_test",
+    "meizu_rear_iosd",
+    "MiRemote",
+    "cfprefsd",
+    "notifyd",
+    "logd",
+    "syslogd",
+    "distnoted",
+    "containermanagerd",
+    "containermanagerd_system",
+    "runningboardd",
+    "assertiond",
+    "usernoted",
+    "securityd",
+    "keybagd",
+    "trustd",
+    "lsd",
+    "installd",
+    "mobileassetd",
+    "nsurlsessiond",
+    "wifid",
+    "configd",
+    "bootpd",
+    "MobileInternetSharing",
+    "lockdownd",
+    "afcd",
+    "usbmuxd",
+    "CommCenter",
+    "AppStore",
+    "appstored",
+    "itunesstored",
+    "amsaccountsd",
+    "storekitd",
+    "audiomxd",
+    "coreaudiod",
+    "cameracaptured",
+    "assetsd",
+    "photolibraryd",
+    "replayd",
+    "biometrickitd",
+    "vayu_biod",
+    "passcoded",
+    "Preferences",
+    "MobileSafari",
+    "PosterBoard",
+    "PaperBoard"
+  ],
+  "protected_libraries": [
+    "libhakios.ruca.dylib",
+    "libhakios.dylib",
+    "libhakios.sb.dylib",
+    "libhakios.media.dylib",
+    "libhakios.gl.dylib",
+    "libhakios.app.dylib",
+    "libhakios.bio.dylib",
+    "libhakios.fairplay.dylib",
+    "libhakios.store.dylib",
+    "libhakios-activation.dylib",
+    "libhakios-appleid.dylib",
+    "libOSMesa.8.dylib"
+  ],
+  "undisable_labels": [
+    "com.apple.SpringBoard",
+    "com.apple.backboardd",
+    "com.apple.mediaserverd",
+    "com.apple.mediaremoted",
+    "com.apple.bluetoothd",
+    "com.apple.mDNSResponder",
+    "com.apple.mDNSResponder.reloaded",
+    "com.apple.sharingd",
+    "com.apple.rapportd",
+    "com.apple.sapd",
+    "com.apple.akd",
+    "com.apple.fairplayd.H2",
+    "com.apple.mobileactivationd",
+    "com.apple.replayd",
+    "com.apple.bootpd",
+    "com.apple.MobileInternetSharing"
+  ],
+  "ios_base_jobs": [
+    "com.apple.notifyd",
+    "com.apple.cfprefsd.xpc.daemon",
+    "com.apple.cfprefsd.xpc.daemon.system",
+    "com.apple.logd",
+    "com.apple.syslogd",
+    "com.apple.distnoted.xpc.daemon",
+    "com.apple.diagnosticd",
+    "com.apple.fseventsd",
+    "com.apple.containermanagerd",
+    "com.apple.containermanagerd.system",
+    "com.apple.runningboardd",
+    "com.apple.backboardd",
+    "com.apple.mobile.usermanagerd",
+    "com.apple.mobilegestalt.xpc",
+    "com.apple.lsd",
+    "com.apple.powerd",
+    "com.apple.logd_helper",
+    "com.apple.iconservices.iconservicesagent",
+    "com.apple.pluginkit.pkd",
+    "com.apple.SpringBoard",
+    "com.apple.sleepd",
+    "com.apple.mediaserverd",
+    "com.apple.mediaremoted",
+    "com.apple.wifid",
+    "com.apple.configd",
+    "com.apple.mDNSResponder",
+    "com.apple.mDNSResponderHelper",
+    "com.apple.trustd",
+    "com.apple.securityd",
+    "com.apple.keybagd",
+    "com.apple.nsurlsessiond",
+    "com.apple.cfnetwork.cfnetworkagent",
+    "com.apple.bluetoothd",
+    "com.apple.sharingd",
+    "com.apple.rapportd",
+    "com.apple.sapd",
+    "com.apple.akd",
+    "com.apple.fairplayd.H2",
+    "com.apple.mobileactivationd"
+  ],
+  "optional_drop_jobs": [
+    {
+      "label": "com.apple.chronod",
+      "reason": "Optional A53 CPU/RAM savings if lock-screen/home-screen widgets are not desired"
+    }
+  ],
+  "ruca_policy": {
+    "dylib": "/redwood/lib/libhakios.ruca.dylib",
+    "boot_arg": "vayu_ruca_scoped=2",
+    "mode": 2,
+    "mode_description": "Strict Russian banking/gov/NSPK/Mir domain allowlist ONLY; NEVER installed into global iOS TrustStore; Apple trust always evaluated first.",
+    "root_ca_sha256_pin": "d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31",
+    "inject_targets": [
+      "@apps",
+      "MobileSafari",
+      "trustd",
+      "nsurlsessiond"
+    ]
+  },
+  "custom_launchdaemons": [
+    {
+      "label": "com.meizu.sweetd",
+      "program": "/redwood/bin/sweetd",
+      "args": [],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 5,
+      "optional": false,
+      "description": "HakiOS SSH/remote control daemon"
+    },
+    {
+      "label": "com.meizu.vayu-lockdown-bridge",
+      "program": "/redwood/bin/vayu_lockdown_bridge",
+      "args": [],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 5,
+      "optional": false,
+      "description": "USB lockdown/usbmuxd host pairing & Xcode/idevice bridge"
+    },
+    {
+      "label": "com.meizu.ctshimd",
+      "program": "/redwood/bin/ctshimd",
+      "args": [],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 5,
+      "optional": false,
+      "description": "CoreTelephony shim daemon for CommCenter / AT / cellular state"
+    },
+    {
+      "label": "com.meizu.apphangd",
+      "program": "/redwood/bin/apphangd",
+      "args": [],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 10,
+      "optional": false,
+      "description": "App-hang watchdog preventing A53 UI deadlocks"
+    },
+    {
+      "label": "com.meizu.vayu-biod",
+      "program": "/redwood/bin/vayu_biod",
+      "args": [],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 10,
+      "optional": true,
+      "description": "Biometric/mBack Touch ID daemon bridge"
+    },
+    {
+      "label": "com.meizu.rear-iosd",
+      "program": "/redwood/bin/meizu_rear_iosd",
+      "args": [
+        "--device",
+        "/dev/meizu-rear-fb",
+        "--standby"
+      ],
+      "run_at_load": true,
+      "keep_alive": true,
+      "throttle_interval": 10,
+      "optional": true,
+      "gated_by_bootarg": "meizu_rear_amoled=1",
+      "description": "Meizu PRO 7 rear 1.91-inch RM67162 AMOLED StandBy / Dynamic Island / Selfie daemon"
+    },
+    {
+      "label": "com.meizu.net-test",
+      "program": "/redwood/bin/net_test",
+      "args": [],
+      "run_at_load": false,
+      "keep_alive": false,
+      "throttle_interval": 30,
+      "optional": true,
+      "description": "On-demand network/DNS/TLS diagnostic utility"
+    }
+  ],
+  "optional_apps": [
+    {
+      "name": "MiRemote",
+      "bundle_path": "/redwood/Applications/MiRemote.app",
+      "optional": true,
+      "notes": "Optional IR/remote app; retained when staged in userland Applications/"
+    }
+  ],
+  "inject_conf_rules": [
+    {
+      "library": "/redwood/lib/libhakios.dylib",
+      "targets": [
+        "backboardd",
+        "containermanagerd",
+        "containermanagerd_system"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.gl.dylib",
+      "targets": [
+        "backboardd"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.sb.dylib",
+      "targets": [
+        "SpringBoard"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.media.dylib",
+      "targets": [
+        "mediaserverd"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.fairplay.dylib",
+      "targets": [
+        "fairplayd.H2",
+        "mobileactivationd"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.store.dylib",
+      "targets": [
+        "appstored",
+        "itunesstored",
+        "AppStore"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.bio.dylib",
+      "targets": [
+        "Preferences",
+        "SpringBoard",
+        "backboardd",
+        "MobileSafari"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.app.dylib",
+      "targets": [
+        "Preferences",
+        "MobileSafari",
+        "AppStore",
+        "Music",
+        "Files",
+        "MobileSlideShow",
+        "MobileNotes",
+        "MobileSMS",
+        "MobileMail",
+        "MobilePhone"
+      ]
+    },
+    {
+      "library": "/redwood/lib/libhakios.ruca.dylib",
+      "targets": [
+        "@apps",
+        "MobileSafari",
+        "trustd",
+        "nsurlsessiond"
+      ],
+      "requires_bootarg": "vayu_ruca_scoped=2"
+    }
+  ]
+}

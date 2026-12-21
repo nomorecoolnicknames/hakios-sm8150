@@ -1,0 +1,177 @@
+Meizu PRO 7 (MT6757CD, Mali-T880 MP2, Midgard v5, GPU_PROD_ID=0x0880) Mesa 25.0.7 fixes.
+
+Applies cleanly on top of pristine Mesa 25.0.7 + upstream HakiOS tools/mesa/*.patch
+(with MZ09 Midgard v5 adaptation via apply_mz09_panfrost_midgard.py --arches 5).
+
+Fixes two real Midgard v5 + Metal AIR (src/compiler/air/air_to_nir.c) 16-bit hazards:
+1. PIPE_SHADER_CAP_FP16_DERIVATIVES is false on Midgard (pan_screen.c:199, arch < 6) and
+   midgard_emit_derivatives() (midgard_derivatives.c:103) hardcodes 32-bit float32 texture
+   pipe ops (.in_reg_full = 1, .out_full = 1), whereas air_intrinsics.c emits 16-bit
+   nir_ddx/nir_ddy directly for Metal half shaders (air.dfdx.f16 / air.dfdy.f16 / fwidth).
+   midgard_lower_fp16_derivatives() promotes 16-bit derivative intrinsics to f32 -> ddx/ddy
+   -> f16 inside optimise_nir() before nir_convert_from_ssa().
+2. PIPE_SHADER_CAP_FP16_CONST_BUFFERS is false on Midgard (pan_screen.c:200, arch < 6) and
+   emit_ubo_read() -> mir_set_intr_mask() (midgard_compile.c:1053) forces 32-bit dest_type
+   and 32-bit-per-component bytemasks even on 8/16-bit load_ubo, mismatching packed 16-bit
+   Metal half/half4 constant-buffer loads emitted by air_to_nir.c across VS/FS/CS.
+   midgard_widen_subdword_ubo() widens 8/16-bit load_ubo (constant and dynamic offsets)
+   into aligned 32-bit load_ubo + shift/truncate (disableable with boot-arg widen16=0 for
+   A/B testing), matching Bifrost's redwood_widen_ubo16 and letting mir_promote_uniforms()
+   push 16-byte-aligned Metal user-buffer UBOs into Midgard uniform registers.
+
+--- a/src/panfrost/midgard/midgard_compile.c
++++ b/src/panfrost/midgard/midgard_compile.c
+@@ -27,6 +27,10 @@
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
++#ifdef __APPLE__
++#include <sys/sysctl.h>
++#endif
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+@@ -469,6 +473,110 @@
+    NIR_PASS(_, nir, nir_lower_var_copies);
+ }
+ 
++/* Midgard texture-pipe derivative instructions only accept/produce 32-bit
++ * float registers (PIPE_SHADER_CAP_FP16_DERIVATIVES == false, arch < 6).
++ * Metal AIR shaders (air_intrinsics.c) bypass GLSL and can emit 16-bit
++ * ddx/ddy directly; promote them to float32 before MIR emission.
++ */
++static bool
++midgard_lower_fp16_derivatives(nir_builder *b, nir_intrinsic_instr *intr,
++                               void *data)
++{
++   (void)data;
++   if (intr->def.bit_size != 16)
++      return false;
++
++   nir_def *(*emit_fn)(nir_builder *, nir_def *);
++   switch (intr->intrinsic) {
++   case nir_intrinsic_ddx:
++      emit_fn = nir_ddx;
++      break;
++   case nir_intrinsic_ddy:
++      emit_fn = nir_ddy;
++      break;
++   case nir_intrinsic_ddx_fine:
++      emit_fn = nir_ddx_fine;
++      break;
++   case nir_intrinsic_ddy_fine:
++      emit_fn = nir_ddy_fine;
++      break;
++   case nir_intrinsic_ddx_coarse:
++      emit_fn = nir_ddx_coarse;
++      break;
++   case nir_intrinsic_ddy_coarse:
++      emit_fn = nir_ddy_coarse;
++      break;
++   default:
++      return false;
++   }
++
++   b->cursor = nir_before_instr(&intr->instr);
++   nir_def *src32 = nir_f2f32(b, intr->src[0].ssa);
++   nir_def *res32 = emit_fn(b, src32);
++   nir_def_replace(&intr->def, nir_f2f16(b, res32));
++   return true;
++}
++
++#ifdef __APPLE__
++/* Midgard exposes PIPE_SHADER_CAP_FP16_CONST_BUFFERS == false and
++ * mir_set_intr_mask() widens load_ubo destinations to 32-bit lanes, while
++ * Metal AIR (air_to_nir.c) emits native 8/16-bit load_ubo for constant half
++ * / half4 uniforms. Widen sub-dword UBO loads to aligned 32-bit load_ubo +
++ * shift/truncate so 16-bit packed consumers get exact lanes and 16-byte-aligned
++ * loads remain eligible for mir_promote_uniforms() register pushing.
++ */
++static bool
++midgard_widen_subdword_ubo(nir_builder *b, nir_intrinsic_instr *intr,
++                           void *data)
++{
++   (void)data;
++   unsigned bit_size = intr->def.bit_size;
++   if (intr->intrinsic != nir_intrinsic_load_ubo ||
++       (bit_size != 16 && bit_size != 8))
++      return false;
++
++   unsigned comps = intr->def.num_components;
++   unsigned elem_bytes = bit_size / 8;
++   b->cursor = nir_before_instr(&intr->instr);
++
++   if (nir_src_is_const(intr->src[1])) {
++      uint32_t at = nir_src_as_uint(intr->src[1]);
++      uint32_t first = at & ~3u;
++      unsigned words = ((at & 3u) + elem_bytes * comps + 3) / 4;
++      if (words <= 4) {
++         nir_def *w = nir_load_ubo(b, words, 32, intr->src[0].ssa,
++                                   nir_imm_int(b, first), .align_mul = 4,
++                                   .align_offset = 0, .range_base = first,
++                                   .range = words * 4);
++         nir_def *elems[NIR_MAX_VEC_COMPONENTS];
++         for (unsigned i = 0; i < comps; i++) {
++            unsigned byte = (at & 3u) + elem_bytes * i;
++            nir_def *word = nir_channel(b, w, byte / 4);
++            unsigned shift = (byte & 3u) * 8;
++            nir_def *shifted = shift ? nir_ushr_imm(b, word, shift) : word;
++            elems[i] = nir_u2uN(b, shifted, bit_size);
++         }
++         nir_def_replace(&intr->def, nir_vec(b, elems, comps));
++         return true;
++      }
++   }
++
++   nir_def *off = intr->src[1].ssa;
++   nir_def *elems[NIR_MAX_VEC_COMPONENTS];
++   for (unsigned i = 0; i < comps; i++) {
++      nir_def *byte_off = i ? nir_iadd_imm(b, off, elem_bytes * i) : off;
++      nir_def *aligned = nir_iand_imm(b, byte_off, ~3u);
++      nir_def *shift = nir_ishl_imm(b, nir_iand_imm(b, byte_off, 3u), 3);
++      nir_def *word = nir_load_ubo(b, 1, 32, intr->src[0].ssa, aligned,
++                                   .align_mul = 4, .align_offset = 0,
++                                   .range_base = 0, .range = ~0u);
++      elems[i] = nir_u2uN(b, nir_ushr(b, word, shift), bit_size);
++   }
++   nir_def_replace(&intr->def, nir_vec(b, elems, comps));
++   return true;
++}
++#endif
++
+ static void
+ optimise_nir(nir_shader *nir, unsigned quirks, bool is_blend)
+ {
+@@ -511,6 +619,31 @@
+       NIR_PASS(progress, nir, nir_copy_prop);
+    } while (progress);
+ 
++   NIR_PASS(_, nir, nir_shader_intrinsics_pass, midgard_lower_fp16_derivatives,
++            nir_metadata_control_flow, NULL);
++
++#ifdef __APPLE__
++   {
++      static int no_widen = -1;
++      if (no_widen < 0) {
++         char args[1024] = "";
++         size_t n = sizeof(args) - 1;
++         no_widen = sysctlbyname("kern.bootargs", args, &n, NULL, 0) == 0 &&
++                    strstr(args, "widen16=0") != NULL;
++      }
++      if (!no_widen) {
++         bool widened = false;
++         NIR_PASS(widened, nir, nir_shader_intrinsics_pass,
++                  midgard_widen_subdword_ubo, nir_metadata_control_flow, NULL);
++         if (widened) {
++            NIR_PASS(_, nir, nir_opt_cse);
++            NIR_PASS(_, nir, nir_opt_dce);
++            NIR_PASS(_, nir, nir_opt_constant_folding);
++         }
++      }
++   }
++#endif
++
+    NIR_PASS(progress, nir, nir_opt_algebraic_late);
+    NIR_PASS(progress, nir, nir_opt_algebraic_distribute_src_mods);
+ 
