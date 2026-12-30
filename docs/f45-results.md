@@ -1,5 +1,7 @@
 # HakiOS / POCO X3 Pro (`vayu`, SM8150) — Итоги раундов `f44` + `f45` + `f46` (100% Gemini, прорыв Venus VPU5 LIVE, 3 камеры + 6ч51м macOS 13.4, фикс Touch ID и уличных багов iOS 16.5/27, Meizu iOS Stage-1)
 
+> Рабочая запись того раунда. «LIVE» и «PASS» здесь — тогдашние проверки, а не нынешние статусы. Что работает сейчас: [HARDWARE-OS-MATRIX.md](HARDWARE-OS-MATRIX.md).
+
 - **Дата:** 2026-12-21
 - **Устройство:** POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 - **Состав воркеров (строго 100% Gemini — 0 Codex, 0 DualSense/gamepad, 0 секретов):**

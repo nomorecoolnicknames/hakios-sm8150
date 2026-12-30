@@ -4,7 +4,7 @@
 | --- | --- |
 | Device | Xiaomi POCO X3 Pro (`vayu`; the bootloader answers `vayu` to `fastboot getvar product`) |
 | SoC | Qualcomm SM8150-AC, "Snapdragon 860" (`msmnile`); `soc.dtsi` |
-| State | Three Darwin lines run on this phone, and each reaches its own desktop: iOS 16.5 and macOS 13.4 from RAM, iOS 27 with its root read off the phone's own storage and copied on write into RAM. SpringBoard comes up on both iOS lines; the macOS line brings up WindowServer, the Dock, Terminal and Firefox. The last runs were on 30 November 2026: iOS 27's longest was 22 minutes with no panic, and three of iOS 27's four runs in the evening queue ended without one. Nothing of the kernel's current tree has been started on it yet, so `board.dts` and `soc.dtsi` describe the hardware and list only what the phone's own drivers have already driven. |
+| State | iOS 16.5, iOS 27 and macOS 13.4 start from the phone's own storage, one at a time, from a boot menu. What works in each is in [State](#state). Not fit for daily use as a telephone |
 
 This repository is the phone: `board.dts` (what it has and where), `soc.dtsi` (where its chip's blocks are), and what
 belongs to it alone — its UEFI platform, its firmware and partition scripts, its user-space programs. The kernel, the
@@ -23,19 +23,36 @@ loader and the drivers are in the kernel's repository; how a build takes this pa
 | `tools/` | `camtab.py` (the camera's sensor tables), `gpt-plan.py` (a preview of the partition plan; it writes nothing to a phone) |
 | `userland/` | this phone's user-space programs (audio and camera plugins, the media importer, the IR test) |
 
-## December 2026 Update (`f20`–`f28`, 3-OS Matrix)
-
-See [docs/HARDWARE-OS-MATRIX.md](docs/HARDWARE-OS-MATRIX.md) for the complete chip-by-chip status matrix across iOS 16.5 (`XNU 8796`), macOS 13.4 (`XNU 8796`), and iOS 27 (`XNU 12377`), including:
-
-- **Native IR Blaster & «Mi Пульт» (`userland/miremote/`):** `MiRemote.app` v2.8.0 (`com.hakios.miremote`) + `vayu_irsend` CLI driving SM8150 QUP0 SE1 SPI `/dev/vayu-ir` (1919 kbit/s verified), with 33 offline presets, 9,001+ online remotes (`Lucaslhm/Flipper-IRDB`), custom remote builder, and `4180/4180` host unit tests.
-- **iOS 27 Metal AIR→NIR & Thermal Stability:** 100% Adreno 640-capable shader coverage across 14 real iOS 27 `.metallib`s (`RenderBox` 50/58 including `filter_blur_fragment` and `uber`, `QuartzCore` 100%, `CoreImage` 59/60, `VideoProcessing` 12/12), 11.3× NEON shadow merge, 120.0 Hz locked VSYNC (`vayu_fb_native_fix=1`), zero-copy `vayu_surface_pool=4`, `vayu_calm27=1` thermal/crash-storm fix (`cpufreq_boot_hold=90`), and `userland/shims/vayu_libprefs27.m` (`Settings -> General -> About`).
-- **macOS 13.4 Native Bluetooth:** WCN3990 hardware Bluetooth reaching `PowerState:1 managerState:5` with `0` `bluetoothd` restarts via `userland/shims/inject_bt_mac_kc.m`.
-- **iOS 16.5 Bring-Up:** 120 Hz display & touch, live USB charging (`900 mA`), stereo audio + mic + jack MBHC, WCN3990 Wi-Fi/BT/AWDL/Hotspot, LTE cellular registration & IPA v4 downlink data (`vayu_ipa_dl_fix5=2`), IMX582/S5K3T2 cameras + OV8856 `0.5x` DualWide bring-up, Goodix GF3626 Touch ID unlock path, and NXP PN553 CoreNFC NCI 1.0 §6.3.3 `RSP+NTF` fix (`vayu_nfc_corenfc=2`).
-
 ## State
 
-What was seen on the phone and when. "Compiles" and "passes the host tests" are not in this table: every line below
-was a run on the phone, from RAM unless it says otherwise.
+29 December 2026. **Works** means seen on the phone. **Not confirmed** means it is built and nobody has seen it work on the phone. Part by
+part, in Russian: [docs/HARDWARE-OS-MATRIX.md](docs/HARDWARE-OS-MATRIX.md); in English: `docs/devices/vayu.md` of the kernel's repository.
+
+| | iOS 16.5 | macOS 13.4 | iOS 27 |
+| --- | --- | --- | --- |
+| Starts to its home screen or desktop | works, about 82 s | works, about 61 s | works, about 68 s |
+| Picture and GPU | works, 120 Hz | works | partly: the wallpaper has holes |
+| Data after a restart | kept | kept | **lost** |
+| Wi-Fi | works | partly: internet not confirmed | partly: joining not confirmed |
+| Bluetooth | partly: scan | partly: the controller is up | partly: the controller answers |
+| Camera | works: 1x and front. 0.5x and the new night photos: **not confirmed** | partly: rear camera | the Camera app crashes |
+| Mobile network | partly: LTE registration. Mobile data: **not confirmed** | none | not working |
+| Calls, SMS | **not confirmed** | none | not working |
+| AirDrop, personal hotspot | **not confirmed** | **not confirmed** | **not confirmed** |
+| GPS, rotation, NFC tags | not working | not working | not working |
+
+**Known open problem:** now and then the phone resets by itself at about the 18th second of an iOS 16.5 boot (4 of 17 starts on
+29 December), with no panic in the log. The next try usually goes through. The cause is not proven.
+
+**Not supported:** activation, Apple ID, iCloud, the App Store and FairPlay. The code that dealt with activation and the App Store has been
+removed from this repository.
+
+The Meizu directories (`ports/meizu-*`, `research/meizu-ios`) hold sources and checks made on a computer; none of it has been started on a
+Meizu phone. The `docs/f*-results.md` files are working notes of their time, not a list of what works.
+
+## Older runs, November 2026
+
+Kept as a record of what each part did in the builds of that month, from RAM unless a line says otherwise. The table above is the current one.
 
 ### iOS 16.5 (XNU 8796, the iOS 16.5 line)
 
@@ -57,8 +74,7 @@ Last runs: 30 November 2026, 12:07–12:38 and 15:03–19:28 UTC (battery 85–9
 | GNSS (the modem's LOC service) | a session starts (`LOC_START: session 0, minimum interval 1000 ms`); no fix line in a short indoor run |
 | Sensors (SLPI) | the image loads and GLINK talks to it; the SSC answers no service lookup, so nothing is published yet |
 | Mobile data | **does not work**: the modem counts the uplink (4 pings, 144 B) and the IPA's downlink consumer never delivers a frame (`wds rx_ok=0`) |
-| SMS, calls | not confirmed |
-| App Store, `mobileactivationd` | hangs; 40 SIGTRAPs in `mobileactivationd`, an HFSX volume reported inconsistent |
+| SMS, calls | **not confirmed** |
 | Long runs | frames stall with less than 50 % charge (SDP hold) |
 
 ### macOS 13.4 (Darwin 22.5, `22F66`, the macOS 13.4 line)

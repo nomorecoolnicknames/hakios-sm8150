@@ -1,80 +1,79 @@
-# HakiOS / POCO X3 Pro (`vayu`, SM8150) — Полная сводная матрица статусов всех чипов, модулей, компонентов и функций на 3 ОС
+# POCO X3 Pro (`vayu`, SM8150): что работает на трёх системах
 
-- **Актуально на:** 2026-12-23 (**полный 3-ОС релиз `f47` ПРОШИТ во все 3 слота на `<serial>` с 100% SHA-256 readback MATCH и холодным стартом из `sde49`!**)
-- **Устройство:** POCO X3 Pro (`vayu`, Qualcomm SM8150 / Snapdragon 860, 6/8 ГБ RAM, UFS 3.1, серийный `<serial>`)
-- **Прошитые образы `f47` на `<serial>` (100% SHA-256 readback MATCH + свежие бэкапы в `phone-host:~/vayu-claude/part4/backups/pre-f47-flash/`, `sda35@3686399` НЕ ТРОНУТ `dc7795f38b48f1e6…`, `/dev/ufs_var` НЕ ТРОНУТ и смонтирован RW):**
-  - **iOS 16.5 (`i16-f47`, `boot`/`sde49`):** `triboot-f47-i16-daily-flash.img` (`c335bed046e3e262…`, `RAM + FLASH + COLD-BOOT PASS`) — **`F47-05` `com.apple.nfcd` `0` рестартов** (парковка через `atexit`, PN553 DL заблокирован; было 22 смерти/4 мин), **`F47-02/03/04` AirDrop BLE `0xfd48..0xfd4e -> 0x2005 status 0 (ok=4, err=0)` + `sharingd` `idswake` `0 EPERM` + AWDL 5 ГГц ch `149` + `vayu_airdrop_probe`**, **`F47-10` `RequestStreams` `1 194 -> 2` (-99.8%)**, `vayu_cam_flash_settle=1` + EXIF, постоянный RW `/dev/ufs_var` (`45` фото `/DCIM/100APPLE` по Apple USB `05ac:12a8`), жёсткий RUCA v3 **`10/10 PASS`**, `thermal level 0` (`i16_f47_screen.png`).
-  - **iOS 27 (`i27-f47`, `sda34@6275072`):** `hkboot-ios27-f47-daily.slot` (`60b4212cd7acfcc2…`, `12 828/16 384 × 4K`, `RAM + FLASH PASS`) — **`F47-03` AWDL 5 ГГц ch `149` `tx_ok=8 tx_fail=0 last_st=0 dwell=8/8`** (было `0/53`), **`F47-09` полноцветный Home Screen Liquid Glass `172 КБ`** (`i27_f47_lock_woken.png`), **`F47-06` `/dev/vayu-ir` ready + PID-1-safe `vayu_lsreg`**, **`F47-07` `libvayu-cam05x-i27.dylib` (arm64e `pac=0`) в `cameracaptured`**, **`F47-01` Venus `mvs0` SW `PWR_ON=1` (`0xf8226000`), `LOAD_RESOURCES=0`, `START=0`, `0` SMMU-фолтов + `TIMEOUT_DIAG` вскрыл `mmcc0=0x2/0x1` для `f48`**, `RUCA 10/10 PASS`, `05ac:12a8` USB LIVE.
-  - **macOS 13.4 (`mac13-f47`, `sda35@3670016`):** `hkboot-macos-f47.slot` (`7366b1b0df16f7fe…`, `15 070/16 383 × 4K`, `< 3686399`, `RAM + FLASH PASS`) — **`F47-08` `ControlCenter` `0` краш-лупов** (`MPDisplay` `1 210 -> 1`), **`F47-02` `tty` `leinit` (`0` рестартов `bluetoothd reason=718`, `0x200c -> status 0`, PID `339` `0.0%` CPU)**, **`F47-03` AWDL 5 ГГц ch `149` `tx_ok=55 tx_fail=0 dwell=55/55`**, **полноцветные обои Ventura `100.0% non-black`** (`mac13_f47_195s_upright.png`), **реальный EXIF 2.31 (`FF E1` `POCO / vayu HakiOS`) + ровный AWB на фото со вспышкой** (`mac13_f47_rear_flash.jpg`).
-- **Подробный отчёт релиза `f47`:** [`reports/f47-results.md`](f47-results.md) (предыдущий: [`reports/f46-results.md`](f46-results.md))
+Состояние на 29 декабря 2026 года. Прошиты iOS 16.5 (сборка F56b), iOS 27 и macOS 13.4 (обе F53).
 
-### Легенда честности (строго по факту)
-- **`✅ LIVE`** — доказано на реальном `<serial>` (живые логи `5140`/`5143`, Apple USB `05ac:12a8`, проверенные глазами фото/скриншоты или холодный старт из флеша).
-- **`⚠️ PARTIAL`** — работает частично, либо есть конкретный остаточный микро-хвост / нужен полевой тест в руках (указан прямо в строке).
-- **`🔧 IN KERNEL`** — драйвер/код в образе или слоте, выключен по умолчанию (opt-in `=0`).
-- **`❌ BLOCKED`** — не реализовано либо аппаратно/криптографически невозможно на этом железе.
+- **работает** — это видели на самом телефоне;
+- **частично** — видели на телефоне, но не всё; чего не хватает, написано рядом;
+- **не подтверждено** — собрано, но на телефоне никто не видел, что это работает;
+- **не работает** — нет или проверено и не работает.
 
----
+Сборка без ошибок, проход тестов на компьютере и строка «OK» в журнале ядра работой не считаются.
 
-## 1. SoC, CPU, Память, Питание, Термо и Хранилище
+## Известная открытая проблема
 
-| Чип / Подсистема | Драйвер / Компонент | iOS 16.5 (`i16-f46`, **FLASHED + COLD-BOOT**) | macOS 13.4 (`mac13-f46`, **FLASHED**) | iOS 27 (`i27-f46`, **FLASHED**) | Сверка по факту (`f46`) |
-|---|---|---|---|---|---|
-| **Qualcomm SM8150 Kryo 485** | 8 ядер SMP + `cpu_suspend=2` | `✅ LIVE` (8 ядер, PSCI power-collapse) | `✅ LIVE` (8 ядер, `cpu_suspend=2`, `6ч51м` soak) | `✅ LIVE` (7 ядер `vayu_smp=1`) | Стабильно на 3/3 ОС |
-| **CPUfreq + L3 + Thermal + Сон + `launchd` CPU** | `vayu_cpufreq.c`, `vayu_launchd_merge.f44`, `vayu_i27_power_save=1`, `F46-13` | `✅ LIVE` (`vayu_nvt_idle_hz=60`, GPU `257 MHz`, `L3 -> 300 MHz`) | `✅ LIVE` (`thermal level 0`, `vayu_nvt_idle_hz=60`, `cpufreq_busy_floor=1500`) | **`✅ LIVE` температура снижена `82.2 -> 55.3 °C` (`level 0`, `-26.9 °C`!)**, `disabled=32/41` `launchd` | Кардинальное снижение нагрева на i27 и mac13 |
-| **Зарядка PM8150B + Fuel Gauge** | `vayu_battery.c` (`vayu_chg_sdp_cap=1`, SDP ICL lift) | `✅ LIVE` (`vayu_chg_sdp_cap=1`, `900 mA`) | `✅ LIVE` (`vayu_chg_sdp_cap=1` `F46-14`, зарядка `80–100%`) | `✅ LIVE` (`vayu_battery27_pack=1` + SDP ICL lift) | Паритет на 3/3 ОС |
-| **UFS 3.1 + APFS/HFSX + `/dev/ufs_var` + Tri-Boot 2.9 + BCB** | `vayu_ufs.c`, `vayu_hfs_clean_unmount=1`, `repair_ufs_var_safe.py` (`F46-17`) | **`✅ LIVE` постоянный RW `/dev/ufs_var` (`12Gi`, `2.4Gi` занято, `25 229` inodes, `0` ошибок, холодный старт из `sde49`!)** | `✅ LIVE` (`sda35@3670016`, `15 059/16 383`, `5141 recovery` -> TWRP) | `✅ LIVE` (`sda34@6275072`, `12 819/16 384`, BCB OK) | Все 3 слота `f46` + `/dev/ufs_var` проверены SHA-256 readback; `sda35@3686399` не тронут |
-| **TrustZone / QSEECOM / PIL** | `vayu_scm.c`, `vayu_pas.c`, `vayu_fp_ta.c`, `QCOM_SCM_MP_VIDEO_VAR` `(0x0c,0x08)` | `✅ LIVE` (`adsp`, `modem`, `zap`, `cmnlib`, `gfvayu` `app 0x3`) | `✅ LIVE` (`adsp`, `modem`, `zap`) | `✅ LIVE` (**Venus PAS ID 9 + `SCM(0x0c,0x08)=0` + `gfvayu` TA `F46-03`!**) | Полный паритет TZ на 3/3 ОС |
+**Телефон изредка сам сбрасывается примерно на 18-й секунде загрузки iOS 16.5.** 29 декабря так оборвались 4 запуска из 17. Паники в журнале нет;
+обычно следующая попытка проходит. В этот момент включается камера и запускается программа отпечатка в TrustZone. Причина не доказана.
 
----
+## Системы целиком
 
-## 2. Дисплей, Тачскрин, Обои, Графика (Adreno 640 / Metal) и Видеокодек SM8150 Venus
+| | iOS 16.5 (XNU 8796) | macOS 13.4 (XNU 8796) | iOS 27 (XNU 12377) |
+|---|---|---|---|
+| Запуск из памяти телефона | работает, домашний экран примерно через 82 с; см. сброс выше | работает, рабочий стол примерно через 61 с | работает, домашний экран примерно через 68 с |
+| Данные после перезагрузки | сохраняются, запись медленная (около 4 МБ/с) | сохраняются | **теряются**: изменения живут только в памяти |
+| Программы | свои программы Apple открываются | Finder, Настройки, Терминал, Photo Booth | Настройки и Часы открываются; Камера и `chronod` падают, Погода не работает |
 
-| Чип / Подсистема | Драйвер / Компонент | iOS 16.5 (`i16-f46`, **FLASHED + COLD-BOOT**) | macOS 13.4 (`mac13-f46`, **FLASHED**) | iOS 27 (`i27-f46`, **FLASHED**) | Сверка по факту (`f46`) |
-|---|---|---|---|---|---|
-| **Панель NT36672C 120 Гц + VSYNC + WLED** | `vayu_vsync.c`, `vayu_wled.c`, `vayu_mdp.c`, `F45-05` | `✅ LIVE` (`120 Гц`, `600/600`, `0` late) | `✅ LIVE` (`120 Гц`, `1080×2400`, HiDPI) | `✅ LIVE` (`120 Гц`, `vayu_fluency27=1`) | Плавно на 3/3 ОС |
-| **Тачскрин 240 Гц (idle 60 Гц) + Trackpad** | `vayu_nvt.c` (`vayu_nvt_idle_hz=60`), `VayuTouchPointer.cpp` | `✅ LIVE` (`240 -> 120 -> 60 Hz`, мгновенное пробуждение) | `✅ LIVE` ядро (`vayu_nvt_idle_hz=60`, `vayu_mac_trackpad=1`) · `⚠️ PARTIAL` проверить жесты пальцем в руках | `✅ LIVE` (мгновенный touch poke) | Экономия энергии и плавность на 3/3 ОС |
-| **Adreno 640 + `HakiosMetal` + macOS Aqua + Обои** | `vayu_adreno.c`, `HakiosMetal`, `F46-07`, `F46-13` | `✅ LIVE` (Pro NEON blur, `257 MHz` idle) | **`✅ LIVE` впервые полноцветные обои macOS Ventura (`metal_cc=220`, `0` `given 64`, `11` ресурсов / `0` scratch, `mac13_f46_shot1_upright.png`)!** | **`✅ LIVE` `metal_cc=3` (`backboardd` `199/205` кэш-попаданий за `0.24–3.38 ms`, `cameracaptured` `82/84`, `32 presents`, Zero-PAC)** | Закрыты оба главных Metal-блокера (`mac13` чёрные обои и `i27` 58s промах)! |
-| **Системный скринкаст `◉` (`replayd` → `DCIM`) + Apple USB** | `libhakios-replay`, `vayu_screenrec`, `VCPHEVC`, AFC | `✅ LIVE` (`i16_f41_cc_usb.mp4`, `7.3 МБ/с`) | `❌ BLOCKED` | `✅ LIVE` (`i27_f41b_cc_usb.mp4` + `VCPHEVC` HEVC MP4) | Работает на обеих iOS |
-| **Аппаратный видеокодек SM8150 Venus (`VPU5`, `0x5010002f`)** | `vayu_venus.c` (`VPU5` + `F46-08` + `F47-01` `vayu_venus_f47=1`) | `🔧 IN KERNEL` (`F47-01` в ядре, opt-in) | `🔧 IN KERNEL` (`F47-01` в ядре, opt-in) | **`✅ LIVE` M1+M2 (`mvs0` SW `PWR_ON=1` `0xf8226000`, `LOAD_RESOURCES=0`, `START=0`, `0` SMMU-фолтов, `cmdq=270/270`)** · `⚠️ PARTIAL` кадр 0 `ARM9_BUSY_STALL` (`mmcc0=0x2/0x1` изоляция VCODEC0 — точный фикс на `f48`) -> чистый SW fallback (`40 690 B` HEVC MP4) | `F47-01` `TIMEOUT_DIAG` вскрыл причину кадра 0 (`mmcc0`) |
+## Части телефона
 
----
+| Часть | iOS 16.5 | macOS 13.4 | iOS 27 |
+|---|---|---|---|
+| Процессор | работает, 8 ядер | работает | работает, 7 ядер |
+| Экран 120 Гц | работает | работает | работает |
+| Графика (Adreno 640, Metal) | работает, игра в 3D шла | работает: рабочий стол, обои | частично: в обоях дыры; исправление видели только в пробном образе, он не прошит |
+| Сенсорный экран | работает | не подтверждено пальцем | частично: пальцем проверяли 22 ноября |
+| Кнопки | работает | не подтверждено | не подтверждено |
+| Батарея и зарядка | частично: уровень верный, от компьютера заряжается слабо | частично: уровень | частично: уровень |
+| Нагрев | частично: датчики читаются; с открытой камерой телефон горячий | частично | частично |
+| Динамик и микрофон | частично: микрофон пишет в видео; звук динамика на слух не записан | не подтверждено | не подтверждено |
+| Разъём 3,5 мм | не подтверждено на слух | не подтверждено | не подтверждено |
+| Вибрация | частично: работала в ноябре, на нынешней сборке не проверена | нет | не подтверждено |
+| Камера 1x и передняя | работает: фото и видео | частично: Photo Booth показывает заднюю камеру | не работает: приложение падает |
+| Камера 0,5x | **не подтверждено**: переключается, качество и файлы не проверены | не подтверждено | не подтверждено |
+| Новая ночная съёмка | **не подтверждено** | нет | нет |
+| Вспышка и фонарик | не подтверждено на нынешней сборке | не подтверждено | не подтверждено |
+| Запись экрана | не подтверждено на нынешней сборке | нет | не подтверждено |
+| Аппаратный видеокодек Venus | не работает, кодирует процессор | не работает | не работает: первый кадр не выходит |
+| Отпечаток пальца | частично: датчик отвечает, палец не записан | не работает | не подтверждено |
+| GPS, поворот, компас | не работает | не работает | не работает |
+| NFC | не работает: ни одна метка не прочитана | не работает | не подтверждено |
+| ИК-пульт | не подтверждено с настоящей техникой | нет | не подтверждено |
 
-## 3. Связь: USB (Отладка + Apple iTunes Sync), Wi-Fi, Bluetooth, AirDrop, Hotspot, Модем LTE/Звонки/SMS
+## Связь
 
-| Чип / Подсистема | Драйвер / Компонент | iOS 16.5 (`i16-f46`, **FLASHED + COLD-BOOT**) | macOS 13.4 (`mac13-f46`, **FLASHED**) | iOS 27 (`i27-f46`, **FLASHED**) | Сверка по факту (`f46`) |
-|---|---|---|---|---|---|
-| **USB отладка `CDC-ECM` (`en2`, `5140/5141/5143`)** | `vayu_usbnet.c` (`vayu_usb_stable=1`, `vayu_en2_isolate=1`) | `✅ LIVE` (`vayu_en2_isolate=1`, `0` rewinds) | `✅ LIVE` (**`vayu_en2_isolate=1` `F46-14`**, `0` rewinds) | `✅ LIVE` (**`vayu_en2_isolate=1` `F46-13`**, `0` default route via `en2`) | Изоляция `en2` активна на 3/3 ОС |
-| **Apple USB iTunes Sync (`05ac:12a8` + USBMux + AFC)** | `vayu_usbnet_mux.c`, `vayu_lockdown_bridge` | **`✅ LIVE` на холодном старте (`--list /DCIM/100APPLE` 45 файлов, `rc=0`)** | `✅ LIVE` (`05ac:12a8` mux) | `✅ LIVE` (`--list /` 7 кат., `rc=0`) | Полный Apple USB Sync на обеих iOS |
-| **Wi-Fi WCN3990 (`en0`) + уличный link-loss + persistence** | `vayu_wifi*.c`, `F45-10`, `F45-09`, `F46-04` | `✅ LIVE` (fail-CLOSED `kern.vayu_wifi_sta` + чистка `configd`) · `⚠️ PARTIAL` проверить уход с Wi-Fi на улице | **`✅ LIVE` (`F46-04` `vayu_wifi_persist=1` активен, снят 1-часовой обрыв `en0`+`awdl0`!)** | `✅ LIVE` (`48 beacons / 34 BSSIDs`, `vayu_wifi_linkloss=1`) | Закрыт 1-часовой отвал на macOS; на i16/i27 ждёт уличного теста |
-| **Bluetooth WCN3990 (`bluetoothd` + BLE)** | `vayu_bt.c` (`F47-02` `0xfd48..0xfd4e` + `tty` `leinit`), `libbt_mac_kc` | **`✅ LIVE` (`F47-02`: 4 инстанса `0xfd48` + `0xfd4e` → `0x2005 status 0 ok=4 err=0`)** | **`✅ LIVE` (`F47-02`: `tty` `leinit`, `0` рестартов `reason=718`, `0x200c -> status 0`, PID `339` `0.0%` CPU!)** | **`✅ LIVE` (`F47-02` `mode 3` активен)** | 3/3 ОС с полностью стабильным `bluetoothd` + BLE Multi-Adv |
-| **AirDrop (`awdl0` + BLE Continuity + `sharingd` + `rapportd`)** | `vayu_wifi_awdl.c` (`F47-03` 5 ГГц ch `149`/`44`), `F47-04` `vayu_airdrop_probe` | **`✅ LIVE` ядро (`0` `sharingd` `idswake EPERM`, BLE `0xfd48->0x2005`, `awdl0` ch `149`)** · `⚠️ PARTIAL` тест с MacBook после разблокировки | **`✅ LIVE` ядро (`awdl0` ch `149` `tx_ok=55 tx_fail=0 dwell=55/55`, `hb=on`)** · `⚠️ PARTIAL` парный тест с Mac/iPhone | **`✅ LIVE` ядро (`awdl0` ch `149` `tx_ok=8 tx_fail=0 dwell=8/8`, `vayu_airdrop_probe` OK)** · `⚠️ PARTIAL` парный тест | Прорыв `F47-02/03/04`: 100% реальный TX AWDL 5 ГГц на всех 3 ОС! |
-| **Режим модема / Personal Hotspot (`ap1`)** | `vayu_wifi_ap.c`, `ctshimd`, `bootpd` | `⚠️ PARTIAL` (проверить с клиентом) | `⚠️ PARTIAL` | `⚠️ PARTIAL` (Zero-PAC `ctshimd.f46` в образе; авто-регистрация в `launchd` вынесена отдельно для стабильности PID 1) | Включено на i16; ждёт теста с клиентом |
-| **Модем LTE (`pdp_ip0`, WDA, IPA `flt_lift`)** | `vayu_modem.c`, `vayu_ipa_data.c`, `F46-13` | `✅ LIVE` `250-02` + `wda_dl_agg=0` · `⚠️ PARTIAL` уличный тест на улице | `🔧 IN KERNEL` | `✅ LIVE` `pdp_ip0` + `vayu_ipa_fw_f46=1` (`F46-13`) · `⚠️ PARTIAL` уличный тест | Готово к полевому тесту вне Wi-Fi |
-| **Звонки (`q6voice` / `apphangd`) + SMS** | `vayu_voice.c`, `apphangd`, `F45-10`, `F46-02` | `⚠️ PARTIAL` (нативный `callstatecontroller` XPC прошит; проверить реальный звонок) | `—` | `⚠️ PARTIAL` (Zero-PAC `apphangd.f46` в образе; ждёт безопасного XPC-моста и теста звонка) | Готово к полевому тесту на i16 |
+| Часть | iOS 16.5 | macOS 13.4 | iOS 27 |
+|---|---|---|---|
+| Сеть по USB | работает | работает | работает |
+| Wi-Fi | работает: поиск, вход в сеть, интернет | частично: поиск сетей; интернет не подтверждён | частично: список сетей; вход не подтверждён |
+| Bluetooth | частично: поиск; сопряжение не подтверждено | частично: контроллер включается | частично: контроллер отвечает |
+| Мобильная сеть | частично: SIM читается, регистрация в LTE есть | нет | не работает |
+| Мобильный интернет | **не подтверждено** | нет | не работает |
+| Звонки | **не подтверждено** | нет | не работает |
+| SMS | **не подтверждено** | нет | не работает |
+| AirDrop | **не подтверждено**: радио передаёт, файл не передавали | **не подтверждено** | **не подтверждено** |
+| Точка доступа | **не подтверждено** | **не подтверждено** | **не подтверждено** |
 
----
+## Чего здесь нет и не будет
 
-## 4. Камеры, Вспышка, Аудио, Биометрия, Датчики, NFC, ИК-пульт, Настройки и Приложения
+**Активация, Apple ID, iCloud, App Store и FairPlay не поддерживаются.** Код, который касался активации и App Store, из репозитория убран.
+Apple Pay не работает.
 
-| Чип / Подсистема | Драйвер / Компонент | iOS 16.5 (`i16-f46`, **FLASHED + COLD-BOOT**) | macOS 13.4 (`mac13-f46`, **FLASHED**) | iOS 27 (`i27-f46`, **FLASHED**) | Сверка по факту (`f46`) |
-|---|---|---|---|---|---|
-| **Вспышка / Фонарик PM8150L (`qpnp-flash-v2`)** | `vayu_torch.c`, `F43-01` `AVFlashlight`, `F45-04` | `✅ LIVE` (`AVFlashlight YES`, кнопка на Lock Screen + фото со вспышкой) | `✅ LIVE` (`mac13_f46_rear_flash.jpg`, `flash_verified=true`) | `✅ LIVE` (`/dev/hakios-torch` + фото со вспышкой) | Оптически проверено на 3/3 ОС |
-| **Камеры Wide 1x (IMX582) + Front (S5K3T2) + UW 0.5x (OV8856) + CMIO DAL** | `vayu_camera.c`, `F46-09`/`F47-05`/`F47-07` `[0.5x\|1x]`, `F47-08` EXIF 2.31 | **`✅ LIVE` 3 камеры + пилюля `[0,5 \| 1×]` + `vayu_cam_flash_settle=1` + `RequestStreams` `1 194 -> 2`!** · `⚠️ PARTIAL` проверить в руках | **`✅ LIVE` 3 камеры + вспышка + реальный EXIF 2.31 (`FF E1` `POCO / vayu HakiOS`) + ровный AWB (`mac13_f47_rear_flash.jpg`)!** | **`✅ LIVE` 3 камеры + `libvayu-cam05x-i27.dylib` (`pac=0`) инжектирован в `cameracaptured`** · `⚠️ PARTIAL` проверить `[0.5x\|1x]` в руках | 3/3 ОС со всеми 3 камерами + вспышкой + EXIF |
-| **Макро 2 МП / Глубина 2 МП** | Вспомогательные сенсоры | `❌ BLOCKED` | `❌ BLOCKED` | `❌ BLOCKED` | Не используются в iOS `CMCapture` |
-| **Аудио стерео + 3.5 мм + Микрофон + Вибро + ИК-пульт (`MiRemote`)** | `vayu_audio`, `HakiosAudio.cpp`, `vayu_ir`, `MiRemote`, `F47-06` | `✅ LIVE` (`MiRemote.app`, `/dev/vayu-ir`) | `✅ LIVE` (CoreAudio HAL + ядро) | **`✅ LIVE` (`/dev/hakios-mic`, `/dev/vayu-ir` `0666` ready с `vayu_ir_pins=1 vayu_ir=1`, `vayu_irsend`, `MiRemote.app` ATS=false)** · `⚠️ PARTIAL` иконка `MiRemote` на Home (`lsd` iOS 27) | Звук, мик и `/dev/vayu-ir` live на 3/3 ОС |
-| **Touch ID Goodix GF3626 (`gfvayu` / `vayu_biod`)** | `vayu_fp.c`, `vayu_fp_ta.c`, `vayu_biod`, `F46-15`, `F46-03` | **`✅ LIVE` (`F46-15` + постоянный RW `/dev/ufs_var`)** · `⚠️ PARTIAL` перерегистрировать палец и проверить после перезагрузки | `🔧 IN KERNEL` | **`✅ LIVE` ядро (`gfvayu` TA + `/dev/vayu-fp 0666` + `vayu_fp_f45=1`)** · `⚠️ PARTIAL` проверить регистрацию пальца в руках | Проверить пальцем в руках |
-| **Датчики SLPI / SSC + GNSS / GPS** | `vayu_slpi.c`, `vayu_fastrpc.c`, `vayu_gnss.c` | `⚠️ PARTIAL` (проверить на улице) | `🔧 IN KERNEL` | `🔧 IN KERNEL` | Готово к полевому тесту |
-| **NFC NXP PN553 + Оплаты РФ (BLE «Вжух» / СБП / жёсткий RUCA v3)** | `vayu_nfc.c`, `libnfcrestore.f47` (`F47-05`), `libhakios.ruca` | **`✅ LIVE` `RUCA 10/10 PASS` + `F47-05` `nfcd` `0` рестартов (парковка `atexit`, PN553 DL заблокирован!)** · `❌ BLOCKED` Apple Pay SE / Mir Pay HCE | `❌ BLOCKED` | **`✅ LIVE` `RUCA 10/10 PASS` (Минцифры строго на РФ, `0` записей TrustStore!)** | Полный паритет RUCA v3 + `0` рестартов `nfcd`! |
-| **Настройки / Dynamic Island / App Store / Keychain / ControlCenter** | `Preferences`, `libprefs27`, `sapd`, `macos_f47_polish=1` (`F47-08`) | `✅ LIVE` (`sapd.real`, `Sileo`, `MiRemote`, `jbreg`) | **`✅ LIVE` (`F47-08` `ControlCenter` `0` краш-лупов, `0` модалок Keychain, `0` `Missing executable`)** | **`✅ LIVE` (полноцветный Home `172 КБ`, Settings + `libprefs27`, Dynamic Island, `sapd=2`)** | Паритет и чистота логов на 3/3 ОС |
+## Телефоны Meizu
 
----
+Порт на Meizu PRO 7, MX6 и 16th — это исходники, разборы и проверки на компьютере и в QEMU (`ports/meizu-*`, `research/meizu-ios`).
+**Ни на одном телефоне Meizu он не запускался**, поэтому статусов «работает» для них нет.
+У Meizu 16th закрыт загрузчик, для PRO 7 Plus нет открытого драйвера графики.
 
-## 5. Расширение: порт iOS 16.5 (XNU-8796) на линейку Meizu (`MZ01..MZ12` + `P7-01..P7-10` + `P7W3` + `P7W4`)
+## Откуда это
 
-| Устройство | SoC / GPU / Память | Статус загрузчика / Железа | Оценка | Готовые артефакты и следующий шаг |
-|---|---|---|---|---|
-| **Meizu PRO 7 Standard (`M1792L` / `pro7s`)** | `MT6757CD` (8×A53 `2.34/1.64 ГГц`) / **`Mali-T880 MP2` (`0x0880`, IOKit `RedwoodMali` + Panfrost Midgard v5)** + **HW `VDEC`/`VENC` (0 FW!)** / 4 ГБ / eMMC + **задний 1.91" AMOLED `RM67162`** + **`CS43130` Hi-Fi DAC** | `unlocked: yes, secure: no` (Orange State), полный бэкап + K6.18.54 на `lab-host` (**НЕ трогался**) | **`9.3 / 10`** (**33-МОДУЛЬНЫЙ СТЕК `v5` ГОТОВ К ЖИВОМУ ТЕСТУ!**) | **33-модульное ядро `mach.development.pro7s` (`19.60 МБ`, `0` PAN, QEMU `-cpu cortex-a53` PASS)** + **12 нативных PRO 7 iOS 16.5 бинарников (`traps=0`)** + `pro7_xnusys_overlay.apfs` + 4 `pro7-unified-v5` образа ([`reports/meizu-pro7-wave4.md`](meizu-pro7-wave4.md)) |
-| **Meizu MX6 (`m95` / `M685`)** | `MT6797` (Helio X20, **2×A72 `2.29 ГГц`** + 8×A53) / **`Mali-T880 MP4`** (`0x0880`, Panfrost Midgard v5) / 3 ГБ / eMMC | `Kaeru`-patched LK (`16 MiB` `boot`), mainline `mt6797.dtsi` (`GICv3`), в парке | **`8.5 / 10`** (**#1 MTK по CPU/GPU**) | **QEMU `-cpu cortex-a72` PASS** + `mx6-m1-xnu-hello-ramboot.img` (`7.22/16 MiB`) + общий драйверный стек `MZ01..MZ12` + реальный Panfrost Midgard v5 `libOSMesa.8.dylib` |
-| **Meizu 16th (`m1882`)** | Qualcomm `SDM845` (4×A75 + 4×A55) / **Adreno 630** / 6 ГБ / UFS 2.1 / `WCN3990` | `<serial>` (заблокирован BL + EDL auth; **НЕ трогать**) | **`9.0 / 10`** *(после анлока)* | [`MEIZU_16TH_SDM845_PLAN.md`](../ports/meizu-ios/mz12_armv80_rootfs_and_16th/MEIZU_16TH_SDM845_PLAN.md) (`edk2-sdm845 --device m1882`, 85–90% кода `vayu`) |
-| **Meizu PRO 7 Plus (`MT6799`)** | `MT6799` (Helio X30) / `PowerVR 7XTP-MT4` | Нет в парке, 0 исходников, SLA/DA lock | **`2.0 / 10` (`❌ BLOCKED`)** | Тупик по GPU (`pvrsrvkm` без Panfrost/Mesa Vulkan) |
+Отчёты `f38`–`f47` в этом каталоге — рабочие записи своего времени. Слова «LIVE» и «PASS» в них значат, что прошла тогдашняя проверка,
+часто по журналу, а не что частью можно пользоваться. Если отчёт и эта таблица расходятся, верна таблица.
+Та же таблица по-английски — в репозитории ядра, `docs/devices/vayu.md`.

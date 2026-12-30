@@ -1,5 +1,7 @@
 # HakiOS / POCO X3 Pro (`vayu`, SM8150) — Итоги полного 3-ОС релиза `f46` (100% Gemini, полноцветные обои macOS 13.4, Venus VPU5 `SESSION_OPEN[0] OK`, RUCA v3 `10/10` на i16+i27, `-26.9 °C` на iOS 27, хирургическое восстановление `/dev/ufs_var` и холодный старт из флеша)
 
+> Рабочая запись того раунда. «LIVE» и «PASS» здесь — тогдашние проверки, а не нынешние статусы. Что работает сейчас: [HARDWARE-OS-MATRIX.md](HARDWARE-OS-MATRIX.md).
+
 - **Дата:** 2026-12-23
 - **Устройство:** POCO X3 Pro (`vayu`, Qualcomm SM8150 / Snapdragon 860, серийный `<serial>` — другие телефоны не трогались)
 - **Состав воркеров (строго 100% Gemini — 0 Codex, 0 DualSense/gamepad, 0 секретов):**

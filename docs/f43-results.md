@@ -1,5 +1,7 @@
 # HakiOS / POCO X3 Pro (`vayu`, SM8150) — Итоги раунда `f43` (100% Gemini, 3 ОС, фикс Touch ID, фото со вспышкой на iOS 16.5 и iOS 27, Aqua WindowServer/Dock/Finder на macOS 13.4)
 
+> Рабочая запись того раунда. «LIVE» и «PASS» здесь — тогдашние проверки, а не нынешние статусы. Что работает сейчас: [HARDWARE-OS-MATRIX.md](HARDWARE-OS-MATRIX.md).
+
 - **Дата:** 2026-12-21
 - **Устройство:** POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 - **Состав воркеров:** 7 исследователей `Gemini Helium (High)` (`R43-01..R43-07`) + 11 кодеров `Gemini Neon (High)` (`F43-01..F43-11`, **22 600+ host ASan/UBSan проверок PASS / `0` FAIL**). Ноль Codex, ноль DualSense/gamepad, ноль секретов.
