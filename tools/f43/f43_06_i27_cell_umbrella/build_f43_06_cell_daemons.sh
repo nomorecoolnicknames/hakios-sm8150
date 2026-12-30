@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build_f43_06_cell_daemons.sh — Build arm64e iOS 27 cellular daemons
-# (`ctshimd.f43.i27` and `apphangd.f43.i27`) on macbuild from the f42-03-patched
+# (`ctshimd.f43.i27` and `apphangd.f43.i27`) on mac-host from the f42-03-patched
 # `i16-f12/ul/userland/src/{ctshimd.m,apphangd.m}` sources with:
 #   1. iOS 27 XNU 12377 ABI headers (`vayu-shared/bsd/sys/{vayu_sms.h,vayu_voice.h}`),
 #      matching `VAYU_VOICE_RECORD_VERSION == 1` and `VAYU_SMS_VERSION == 2` ioctl structs.
@@ -18,7 +18,7 @@
 # applies the i27 SDK/umbrella shims there, builds, verifies Mach-O arm64e + libs,
 # and writes outputs to OUT_DIR.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   SRC_DIR=/path/to/i16-ul-src \
 #   VAYU_SHARED=~/hakios-build/vayu-shared \
 #   OUT_DIR=~/hakios-build/f43-work/out \
@@ -35,7 +35,7 @@ OUT_DIR="${OUT_DIR:-$PWD/out_f43_06}"
 MIN_IOS="${MIN_IOS:-16.0}"
 PULL_FROM_BUILD="${PULL_FROM_BUILD:-0}"
 BUILD_HOST="${BUILD_HOST:-build}"
-BUILD_UL_SRC="${BUILD_UL_SRC:-/mnt/rb3/hakios-spill/i16-f12/ul/userland/src}"
+BUILD_UL_SRC="${BUILD_UL_SRC:-/work/spill/i16-f12/ul/userland/src}"
 
 SDK="${SDK:-$(xcrun --sdk iphoneos --show-sdk-path)}"
 CLANG="${CLANG:-$(xcrun --sdk iphoneos -f clang)}"

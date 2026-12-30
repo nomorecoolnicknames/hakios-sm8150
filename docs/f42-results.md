@@ -1,14 +1,14 @@
-# Раунд `f42` — добитие всех хвостов 3 ОС, прошивка Tri-Boot (`f42`) и холодный старт на `11cc4e72`
+# Раунд `f42` — добитие всех хвостов 3 ОС, прошивка Tri-Boot (`f42`) и холодный старт на `<serial>`
 
 **Дата:** 2026-12-20 UTC  
 **Исполнители:** 4 исследователя `Gemini Helium (High)` (`R42-01..04`) + 10 кодеров `Gemini Neon (High)` (`F42-01..F42-10`) + оркестратор Antigravity (**без Codex**, **без DualSense/геймпада**, **без секретов**).  
 **Хост-тесты ASan/UBSan (`C11`/`C++17` + live E2E):** **`111 984` проверок PASS, `0` FAIL**.  
 **QEMU 9.2 smoke:** `i16-f42` **`PASS`**, `mac13-f42b` **`PASS`**, `i27-f42b` (`XNU-12377`) **`make rc=0` + `mkboot_slot verify OK`**.  
-**Прошивка и холодный старт:** все 3 ОС (`iOS 16.5`, `iOS 27`, `macOS 13.4`) сначала прошли живые RAM-пробы на `11cc4e72`, затем после свежих бэкапов прошиты в TWRP с **100% побитовым SHA-256 readback** и проверены холодным стартом прямо из UFS-флеша.
+**Прошивка и холодный старт:** все 3 ОС (`iOS 16.5`, `iOS 27`, `macOS 13.4`) сначала прошли живые RAM-пробы на `<serial>`, затем после свежих бэкапов прошиты в TWRP с **100% побитовым SHA-256 readback** и проверены холодным стартом прямо из UFS-флеша.
 
 ---
 
-## 1. Итоговая сводка по 3 ОС (RAM-проба + TWRP-прошивка + холодный старт на `11cc4e72`)
+## 1. Итоговая сводка по 3 ОС (RAM-проба + TWRP-прошивка + холодный старт на `<serial>`)
 
 | ОС | Образ / слот (`f42`) | Раздел / LBA | Точный SHA-256 (readback 100% MATCH) | Статус | Главные подтверждённые прорывы `f42` |
 |---|---|---|---|---|---|
@@ -34,13 +34,13 @@
    - `jbreg`: сравнение через `cmp -s` автоматически обновило `/private/preboot/jb-rw/Applications/MiRemote.app/MiRemote` до свежего `MiRemote.f41` (`253 168 B`, 16K `CS_ADHOC`).
 4. **`F42-04` — Снижение CPU `launchd` PID 1 на iOS 27 (`2 191/2 191 PASS`, `✅ LIVE`):**
    - `vayu_launchd_merge.f42.c` отключает 16 crash-looper'ов (`terminusd`, `aonsensed`, `deviceaccessd`, `IOMFB_FDR_Loader`, `ReportCrash*` и др., убраны несуществующие `.appex`, вычищаются все 5 trigger-ключей) сразу в `launchd.plist`, `disabled.plist` и `disabled.501.plist`.
-   - В `XNU-12377` (`bsd/kern/kern_exit.c`) добавлен pacing для ненулевых `WIFEXITED`-петель и расширен `VAYU_CALM27_MAX_SLEEPERS` (`8 → 32`). Вживую на `11cc4e72` CPU `launchd` PID 1 снижен со `111.8%` до `78.9–89.4%`.
+   - В `XNU-12377` (`bsd/kern/kern_exit.c`) добавлен pacing для ненулевых `WIFEXITED`-петель и расширен `VAYU_CALM27_MAX_SLEEPERS` (`8 → 32`). Вживую на `<serial>` CPU `launchd` PID 1 снижен со `111.8%` до `78.9–89.4%`.
 5. **`F42-05` — Усиление `Settings → General → About` на iOS 27 (`110/110 PASS`, `⚠️ PARTIAL` ждёт живого тапа из флеша):**
    - `vayu_libprefs27.f42.m`: многострочный обход поддерева ячейки (не останавливается на иконке `"Info"`), 24-хоповый детектор SwiftUI-строки, защита от скролла `>12 pt`, поиск owning-VC `UINavigationController`, двойная перепроверка 450 мс + 900 мс, реальные `statfs`/`sysctl` в `VayuAboutViewController`.
    - В `i27-f42b` модуль загрузился (`vayu_prefs27: loaded (f42 pid=334)`), но 8-минутный таймер RAM-пробы сработал ровно перед тапом по `About` — доступно для прямой проверки из прошитого слота `sda34`.
 6. **`F42-06` — SM8150 Venus Power Mode 4 (`143/143 PASS`, `✅ LIVE` 19/19 power-up / `⚠️ PARTIAL` TZ SMR):**
    - `VAYU_VENUS_POWER_GDSC_THEN_REST` (mode 4): 19 шагов включения (`PLL0` → `mvsc`/`mvs0` GDSC → `gcc video_axi0 0xb024 -> 0x4221` → MMCC ACK → `wrapper hw=0x5010002f` → 38 МБ HFI + 64 МБ пул) и точный обратный teardown.
-   - Честно: на `11cc4e72` аппаратное включение прошло **19/19 шагов**, после чего драйвер корректно остановился с чистым teardown на TZ-защищённом Apps SMMU SMR (`smr 0x820 <- 0x80000000 reads 0`). Нативная запись экрана `1080×2400` HEVC уже работает через SW `VCPHEVC` с `0` WDT.
+   - Честно: на `<serial>` аппаратное включение прошло **19/19 шагов**, после чего драйвер корректно остановился с чистым teardown на TZ-защищённом Apps SMMU SMR (`smr 0x820 <- 0x80000000 reads 0`). Нативная запись экрана `1080×2400` HEVC уже работает через SW `VCPHEVC` с `0` WDT.
 7. **`F42-07` — `HakiosMetal.f42` (`106 054/106 054 PASS`, `✅ LIVE`):**
    - `HakiosMetal.f42.arm64e.gz` (`pac_ret=0`, `hm_gmem_draws=24`, 64B `pitchalign`, `ShaderL1Cache(256)` в `compiler_f35.cpp`). На живой пробе `i27-f42` флаг `vayu_metal_turbo=1` вызывал 5.2 с CPU writeback под private UBWC, поэтому в финальном `i27-f42b` (и прошитом слоте) `vayu_metal_turbo=1` отключён — результат: `GPU busy 2 ms (0%), draw 0.95 ms`, кристальный Home без чёрных полос.
 8. **`F42-08` + `F42-10` — Разблокировка `LaunchDaemons` и `WindowServer` на macOS 13.4 (`790/790 PASS`, `✅ LIVE`):**
@@ -52,9 +52,9 @@
 
 ---
 
-## 3. Прошивка всех 3 ОС в TWRP и холодный старт из флеша (`11cc4e72`)
+## 3. Прошивка всех 3 ОС в TWRP и холодный старт из флеша (`<serial>`)
 
-- **Свежие бэкапы до записи** (`gunwest:/home/gun/vayu-claude/part4/backups/pre-f42-flash/SHA256SUMS`):
+- **Свежие бэкапы до записи** (`phone-host:/work/phone/vayu-claude/part4/backups/pre-f42-flash/SHA256SUMS`):
   - `boot_sde49_pre_f42.img.bak` (`134 217 728 B`): `71c764f9857bf64090d7b8e8e69dc7d70aa2c9e636573892a41265d77bb60f2e`
   - `sda34_hkboot_lba6275072_pre_f42.slot.bak` (`67 108 864 B`): `b12ca3f0f28a80e2164baf2a72a393f67ed2716fed3f2b794e7aa9ac31ed8930`
   - `sda35_hkboot_lba3670016_pre_f42.slot.bak` (`67 104 768 B`, строго `16 383 × 4K` до блока `3686399`): `103e4ab9effb1acb0ec2b1be5e9cc4b6cfa16d9208ffb3efe6abc7ee09c4312f`
@@ -64,7 +64,7 @@
   - `sda34@6275072` (`iOS 27 (f42 Daily)`): `6a545fdccaaccdefb12781a6bfcbf416c4e8b99e117f93e590dcb8e80b7a17c4` — **EXACT MATCH**
   - `sda35@3670016` (`macOS 13.4 (f42 Aqua)`, ends LBA `3684590 < 3686399`): `e19f79e6fa81b8ea2a83bd9bb2086726e6dc92142504de71e8c301712b5b4db4` — **EXACT MATCH**
   - **Таблица разделов macOS (`sda35@3686399`):** `dc7795f38b48f1e6b00b3a31fda854793191f58d7ea3753ac9d2d1032cd2a7c3` — **BEFORE == AFTER (НЕ ТРОНУТ!)**
-- **Холодный старт прямо из флеша (`adb -s 11cc4e72 reboot` → Tri-Boot 2.9 → `iOS 16.5 f42`):**
+- **Холодный старт прямо из флеша (`adb -s <serial> reboot` → Tri-Boot 2.9 → `iOS 16.5 f42`):**
   - `5141 pong` за `+58 с`, `Bus 001 Device 121: ID 05ac:12a8 Apple, Inc.` + `enx02a0b0c0d001 10.11.0.1/24`.
   - `uname -a`: `Darwin Kernel Version 22.5.0: Sun Dec 20 22:35:29 UTC 2026; vlad:tree/BUILD/obj/DEVELOPMENT_ARM64_BCM2837`.
   - `vayu-ipa-data`: `GSI/tables READY; runtime modem filter rules ACCEPTED (filter_accept=1 vendor_acks=1 flt_lift=1 filter_failed=0)`.
@@ -72,17 +72,17 @@
   - `/redwood/bin/ruca_selftest` → **`rc=0` (`RUCA_SELFTEST: 10/10 PASS`)**.
   - `/private/preboot/jb-rw/Applications/MiRemote.app/MiRemote` → **`253 168 B`** (`MiRemote.f41`).
   - Все 15 демонов (`SpringBoard`, `vayu_lockdown_bridge`, `apphangd`, `passcoded`, `bluetoothd`, `ctshimd`, `vayu_biod`, `sweetd`, `mediaserverd`, `sharingd`, `mDNSResponder`, `mobileactivationd`, `rapportd`, `fairplayd.H2`) в строю (`0` краш-петель).
-  - Холодный скриншот экрана проверен глазами: [`i16_f42_coldboot.jpg`](file:///home/vlad/brawl2/f42-work/shots/i16_f42_coldboot.jpg).
+  - Холодный скриншот экрана проверен глазами: `i16_f42_coldboot.jpg`.
 
 ---
 
 ## 4. Скриншоты и артефакты (`f42-work/shots/` и `reports/videos/f41/`)
 
-- [`i16_f42_coldboot.jpg`](file:///home/vlad/brawl2/f42-work/shots/i16_f42_coldboot.jpg) — **iOS 16.5 (`f42`) холодный старт прямо из флеша** (`1080×2400`, зарядка активна, `0` артефактов)
-- [`i16_f42_cam_real_1x.jpg`](file:///home/vlad/brawl2/f42-work/shots/i16_f42_cam_real_1x.jpg) — iOS 16.5 (`f42`) `Camera.app` (DualWide + `2x` зум)
-- [`i27_f42b_home.jpg`](file:///home/vlad/brawl2/f42-work/shots/i27_f42b_home.jpg) — iOS 27 (`f42b`) Home Screen с Liquid Glass обоями (`0` чёрных полос, `draw 0.95 ms`)
-- [`i27_f42b_settings.jpg`](file:///home/vlad/brawl2/f42-work/shots/i27_f42b_settings.jpg) / [`i27_f42b_real_general.jpg`](file:///home/vlad/brawl2/f42-work/shots/i27_f42b_real_general.jpg) — iOS 27 (`f42b`) `Settings` и `General` (`vayu_prefs27 f42`)
-- [`i16_f41_cc_usb.mp4`](file:///home/vlad/brawl2/reports/videos/f41/i16_f41_cc_usb.mp4) / [`i27_f41b_cc_usb.mp4`](file:///home/vlad/brawl2/reports/videos/f41/i27_f41b_cc_usb.mp4) — нативные скринкасты `◉` из ПУ, выгруженные по Apple USB `05ac:12a8` AFC (`6.8–7.3 МБ/с`)
+- `i16_f42_coldboot.jpg` — **iOS 16.5 (`f42`) холодный старт прямо из флеша** (`1080×2400`, зарядка активна, `0` артефактов)
+- `i16_f42_cam_real_1x.jpg` — iOS 16.5 (`f42`) `Camera.app` (DualWide + `2x` зум)
+- `i27_f42b_home.jpg` — iOS 27 (`f42b`) Home Screen с Liquid Glass обоями (`0` чёрных полос, `draw 0.95 ms`)
+- `i27_f42b_settings.jpg` / `i27_f42b_real_general.jpg` — iOS 27 (`f42b`) `Settings` и `General` (`vayu_prefs27 f42`)
+- `i16_f41_cc_usb.mp4` / `i27_f41b_cc_usb.mp4` — нативные скринкасты `◉` из ПУ, выгруженные по Apple USB `05ac:12a8` AFC (`6.8–7.3 МБ/с`)
 
 ---
 

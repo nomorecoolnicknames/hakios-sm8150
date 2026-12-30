@@ -2,7 +2,7 @@
 """
 F42-10 Idempotent 2-Pass Brace-Checked Patcher for XNU `getattrlistbulk(2)`
 `MNT_UNION` Traversal on HakiOS / POCO X3 Pro (`vayu`, SM8150,
-`/mnt/rb3/hakios-spill/mac-f12/tree` on top of `f42-08`).
+`/work/spill/mac-f12/tree` on top of `f42-08`).
 
 Root cause proven by live `mac13-f42` RAM-probe (`5141 status` ->
 `union_fix=1 clr=0 trav=0 gpu=0/0 frames=0`):
@@ -41,7 +41,7 @@ Fixes applied (strictly opt-in, default=0, behind `vayu_union_eof_fix=1` / `vayu
        `status: union_fix=%d clr=%llu trav=%llu bulk=%llu gpu=%u/%u frames=%llu mux=%d vid=%04x fifo=%d`
 
 Usage:
-  python3 apply_f42_10_mac13.py --root /mnt/rb3/hakios-spill/mac-f12/tree [--check]
+  python3 apply_f42_10_mac13.py --root /work/spill/mac-f12/tree [--check]
 """
 
 from __future__ import annotations

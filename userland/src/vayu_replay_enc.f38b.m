@@ -89,7 +89,7 @@
  * Control Center's ModuleConfiguration.plist seed (the native Screen Recording tile) lives in the
  * pure-C vayu_cc_config.h, not here.
  *
- * Build (macbuild, clang, iOS SDK):
+ * Build (mac-host, clang, iOS SDK):
  *   clang -arch arm64 -arch arm64e -dynamiclib -fobjc-arc -fmodules \
  *         -miphoneos-version-min=16.0 -isysroot <iPhoneOS.sdk> \
  *         -install_name /private/bootstrap/lib/libhakios-replay.dylib \

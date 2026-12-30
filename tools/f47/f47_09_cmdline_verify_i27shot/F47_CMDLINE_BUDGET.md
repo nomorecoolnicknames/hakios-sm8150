@@ -1,6 +1,6 @@
 # HakiOS `f47` Cross-OS Cmdline Budget (`<= 3,950 B` Worst-Case)
 
-Verified 100% read-only against the 3 live flashed `f46` images on `gunwest:/home/gun/vayu-claude/part4/f46-probe/` and the actual kernel/loader/userland parsers (`f12-xnuloader29/loader.c`, `i16-f12/tree`, `macbuild:vayu-shared`, `mac-f12/tree`).
+Verified 100% read-only against the 3 live flashed `f46` images on `phone-host:/work/phone/vayu-claude/part4/f46-probe/` and the actual kernel/loader/userland parsers (`f12-xnuloader29/loader.c`, `i16-f12/tree`, `mac-host:vayu-shared`, `mac-f12/tree`).
 
 ## 1. Buffer Limits & Exact `loader.c:5955-6140` Prefix Math
 

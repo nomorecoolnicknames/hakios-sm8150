@@ -1,4 +1,4 @@
-# Раунд `f38` — сквозной 3-ОС апгрейд HakiOS на POCO X3 Pro (`vayu`, SM8150, `11cc4e72`)
+# Раунд `f38` — сквозной 3-ОС апгрейд HakiOS на POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 
 **Дата:** 2026-12-20 UTC  
 **Исполнители:** 10 параллельных субагентов `Gemini Neon (High)` (`N01..N10`) + кросс-чек 6 отчётов DeepSeek Vibe (`W04, W05, W08, W09, W10, W11`) + оркестратор Antigravity.  
@@ -9,7 +9,7 @@
 
 ---
 
-## 1. Итоговая сводка по 3 ОС (RAM-пробы + TWRP-прошивка `f38b` + холодный старт из флеша на `11cc4e72`)
+## 1. Итоговая сводка по 3 ОС (RAM-пробы + TWRP-прошивка `f38b` + холодный старт из флеша на `<serial>`)
 
 | ОС | Образ / слот (`f38b`) | SHA-256 (readback 100% MATCH) | Раздел / LBA | Статус пробы и флеша | Ключевые подтверждённые прорывы |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@
 ### iOS 16.5 (`i16-f38`)
 1. **Камера (`N01` — `7/7 PASS`, `✅ LIVE 4/4` фаз):**
    - Устранена корневая причина 4-фазного таймаута `0 frames made (nobody reads)`: `CAM_FAKE_IDLE_MS = 1000` проверялся против `cam_fake_last_read`, выставленного *до* `src->start()`. Теперь под `vayu_f38=1` (`vayu_cam_session_fix=1`, `vayu_cam_ddr_hold=1`): сброс `cam_fake_last_read` строго после `src->start()`, таймаут простоя `3000 ms`, переключение сенсора `8000 ms`, удержание DDR/L3 на время активной сессии камеры (`vayu_cpufreq_camera_hold`), ленивое открытие `/dev/hakios-mic`.
-   - Живой замер `/redwood/bin/vayu_cam_check` на `11cc4e72`:
+   - Живой замер `/redwood/bin/vayu_cam_check` на `<serial>`:
      - Wide 1x preview (IMX582 `1920×1080`): **12/12 кадров за `0.42 с`, `0` dropped, `0` read errors**
      - Wide 1x still (IMX582 `4000×3000`): **12/12 кадров за `11.76 с`, `0` read errors**
      - Front (S5K3T2 `1280×720`): **12/12 кадров за `0.37 с`, `0` dropped, `0` read errors** (`mean 42.8/255`)
@@ -51,16 +51,16 @@
 - **`i27-f38` (`N07`, `N08`, `N09` — `376/376 PASS`, ASan+UBSan):**
   - Ядро XNU-12377 `mach.development.vayu.f38` (`bb4d138d`, `make rc=0` через `tools/vayu/build-mac.sh`): добавлены `vayu_i27_f38=1`, `vayu_cam_start_idle_fix=1`, `vayu_l3_low=1`, `vayu_glink_idle_ms` (`tx_seq`), `vayu_usb_unplugged_ms` (строго при `!VBUS` по PM8150B `0x213:0x10`).
   - `HakiosMetal.f38.arm64e.gz` (`pac_ret=0`, `eab2906ca0b22d3b7893ccac` cache key сохранён): поддержка `MTLTextureUsageRenderTarget|ShaderWrite` на bi-planar NV12 `'420f'`/`'420v'` + 917 шейдеров (`44 hits / 1 miss`, `1.44 ms`).
-  - `libhakios-replay.f38b.i27.dylib` (`88 720 B`, `pac_ret=0`, `e05c49cf6f9d4f26...`): собрана на проверенной базе `f33/vayu_replay_enc.m` + 5 доп. опциональных ключей (`H264EntropyMode`, `BaseLayerFrameRate`, `PowerEfficient`, `AverageNonDroppableFrameRate`, `MaxFrameDelayCount`); вживую на `11cc4e72` подтверждены `FigServer_IsVideocodecd -> 1`, `VTCompressionSessionCreateWithOptions`, `VTSessionSetProperty/Properties`, SW `VCPHEVC` (`anon-5`, `opts=1 setProp=1 setProps=1`), `0` крашей.
+  - `libhakios-replay.f38b.i27.dylib` (`88 720 B`, `pac_ret=0`, `e05c49cf6f9d4f26...`): собрана на проверенной базе `f33/vayu_replay_enc.m` + 5 доп. опциональных ключей (`H264EntropyMode`, `BaseLayerFrameRate`, `PowerEfficient`, `AverageNonDroppableFrameRate`, `MaxFrameDelayCount`); вживую на `<serial>` подтверждены `FigServer_IsVideocodecd -> 1`, `VTCompressionSessionCreateWithOptions`, `VTSessionSetProperty/Properties`, SW `VCPHEVC` (`anon-5`, `opts=1 setProp=1 setProps=1`), `0` крашей.
   - `libhakios-prefs27.f38.dylib` (`@"dataSourceClass"` + lock-free), `libvayu-preboot.f38.dylib` (MiRemote + AboutSettings + Control Center + DCIM).
 - **`mac13-f38` (`N10` — `470/470 PASS`, 11.3× NEON blur):**
   - Ядро `mach.development.bcm2837.mac13.f38` (`867d31d3`, QEMU `2/2 PASS`): портированы `vayu_mac_f38=1`, `vayu_usb_stable=1` (`idle=5ms`, `unplugged=200ms` с `!VBUS` gate, safe EP0, auto CSFTRST), `cpu_suspend=2`, `vayu_l3_low=1`, `vayu_glink_idle_ms` (`tx_seq`), `vayu_cam_idle_fix`.
 
 ---
 
-## 3. Прошивка всех 3 ОС в TWRP и холодный старт (`f38b`, `11cc4e72`)
+## 3. Прошивка всех 3 ОС в TWRP и холодный старт (`f38b`, `<serial>`)
 
-- **Свежие бэкапы до записи** (`gunwest:~/vayu-claude/part4/backups/pre-f38b-flash/SHA256SUMS`):
+- **Свежие бэкапы до записи** (`phone-host:~/vayu-claude/part4/backups/pre-f38b-flash/SHA256SUMS`):
   - `boot_sde49_pre_f38b.img.bak` (`128 MiB`): `695da925fef54e3515388e84aa19600c8816d86c0a8f1118ccdd947ce638d85c`
   - `sda34_hkboot_lba6275072_pre_f38b.slot.bak` (`64 MiB`): `33d1ab4444ecc7d6f4c6aaca27fdb2d563b5ee50e43e5a0059cfa3b6fce68b28`
   - `sda35_hkboot_lba3670016_pre_f38b.slot.bak` (`16 383 × 4K = 67 104 768 B`, строго до блока `3686399`): `ff7f73d294b02ebaf63983e8d3b2b8a1535edf51b9edfd566df29cd9815c569c`
@@ -75,10 +75,10 @@
 ---
 
 ## 4. Живые скриншоты (`f38-work/shots/`)
-- [`i16_f38b_awake_preview.jpg`](file:///home/vlad/brawl2/f38-work/shots/i16_f38b_awake_preview.jpg) — iOS 16.5 (`f38b`) RAM-проба: чёткий экран код-пароля Touch ID (1080×2400, 47% заряд, `0` артефактов)
-- [`i16_f38b_coldboot_preview.jpg`](file:///home/vlad/brawl2/f38-work/shots/i16_f38b_coldboot_preview.jpg) — iOS 16.5 (`f38b`) **холодный старт из флеша** (`fbshot 1080×2400`, `0` крашей `mobileactivationd`)
-- [`i27_f38_v2_real_home.png`](file:///home/vlad/brawl2/f38-work/shots/i27_f38_v2_real_home.png) — iOS 27 (`f38`) Home Screen (полноцветные иконки, `0` артефактов)
-- [`i27_f38_v2_cc.png`](file:///home/vlad/brawl2/f38-work/shots/i27_f38_v2_cc.png) — iOS 27 (`f38`) Liquid Glass Control Center + кнопка записи экрана `◉`
-- [`i27_f38_v2_cc_countdown.png`](file:///home/vlad/brawl2/f38-work/shots/i27_f38_v2_cc_countdown.png) — живой тап по `◉`: Dynamic Island обратный отсчёт `◯ 2`
-- [`i27_f38_v2_cc_recording.png`](file:///home/vlad/brawl2/f38-work/shots/i27_f38_v2_cc_recording.png) — активная красная индикация записи экрана в Dynamic Island (`0` крашей `replayd`/`backboardd`)
-- [`mac13_f38_desktop.png`](file:///home/vlad/brawl2/f38-work/shots/mac13_f38_desktop.png) — macOS 13.4 (`f38`) живой вывод через `eyes.py` (`+133 s`, `0` ошибок)
+- `i16_f38b_awake_preview.jpg` — iOS 16.5 (`f38b`) RAM-проба: чёткий экран код-пароля Touch ID (1080×2400, 47% заряд, `0` артефактов)
+- `i16_f38b_coldboot_preview.jpg` — iOS 16.5 (`f38b`) **холодный старт из флеша** (`fbshot 1080×2400`, `0` крашей `mobileactivationd`)
+- `i27_f38_v2_real_home.png` — iOS 27 (`f38`) Home Screen (полноцветные иконки, `0` артефактов)
+- `i27_f38_v2_cc.png` — iOS 27 (`f38`) Liquid Glass Control Center + кнопка записи экрана `◉`
+- `i27_f38_v2_cc_countdown.png` — живой тап по `◉`: Dynamic Island обратный отсчёт `◯ 2`
+- `i27_f38_v2_cc_recording.png` — активная красная индикация записи экрана в Dynamic Island (`0` крашей `replayd`/`backboardd`)
+- `mac13_f38_desktop.png` — macOS 13.4 (`f38`) живой вывод через `eyes.py` (`+133 s`, `0` ошибок)

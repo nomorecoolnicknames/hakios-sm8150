@@ -25,7 +25,7 @@ static int g_fail = 0;
 static void
 test_exact_geometry_constants(void)
 {
-	/* Verify exact byte/LBA geometry matching 11cc4e72 GPT + kern.bootargs */
+	/* Verify exact byte/LBA geometry matching <serial> GPT + kern.bootargs */
 	CHECK(VAYU_UFS_BLOCK_SIZE == 4096ULL);
 	CHECK(VAYU_SDA33_DARWIN_START_LBA == 0x03548700ULL);
 	CHECK(VAYU_SDA33_DARWIN_BLOCKS == 0x006000fbULL);
@@ -162,7 +162,7 @@ test_vhb_classifier(void)
 	    VAYU_HFSX_ATTR_JOURNALED,
 	    4096U, (uint32_t)VAYU_UFS_VAR_BLOCKS, VAYU_UFS_VAR_BLOCKS) == VAYU_VHB_DIRTY);
 
-	/* Inconsistent (matches 11cc4e72 current live state) */
+	/* Inconsistent (matches <serial> current live state) */
 	CHECK(vayu_f46_vhb_classify(VAYU_HFSX_SIG_HFSX,
 	    VAYU_HFSX_ATTR_JOURNALED | VAYU_HFSX_ATTR_INCONSISTENT,
 	    4096U, (uint32_t)VAYU_UFS_VAR_BLOCKS, VAYU_UFS_VAR_BLOCKS) == VAYU_VHB_INCONSISTENT);

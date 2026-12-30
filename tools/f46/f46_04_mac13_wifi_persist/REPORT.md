@@ -1,18 +1,18 @@
 # F46-04 — Root Cause & Fix for macOS 13.4 Long-Run Wi-Fi `en0` & `awdl0` Disappearance
 
-**Deliverable directory:** `/home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/`  
+**Deliverable directory:** `/work/port/f46-work/f46_04_mac13_wifi_persist/`  
 **Opt-in gate:** `vayu_wifi_persist=1` (default `0` = exact legacy behavior; also honors `vayu_modem_keep=1` and `vayu_modem_fw_wait=S`)  
 **Live-tree & hardware safety:** Zero edits made to `build` live trees; zero phone/adb/fastboot commands; zero secrets; zero DualSense/gamepad code.
 
 ---
 
-## 1. Exact Root Cause (Verified on `build:/mnt/rb3/hakios-spill/mac-f12/tree/`)
+## 1. Exact Root Cause (Verified on `build:/work/spill/mac-f12/tree/`)
 
-Live observation on `mac13-f44b` (`11cc4e72`):
-- At boot (`+90s`, `gunwest:/home/gun/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log`): `vayu-modem` booted MPSS (`L12335`), `vayu-wifi` attached `en0` (`L13261`), `vayu-wifi-up` set `en0 IFF_UP` (`L13398`), `vayu-wifi` attached `awdl0` (`L13682`, `AirDrop presence heartbeat started`, `L13683`), `configd[34]` attached `awdl0` (`L13692–L13697`), and `vayu-wifi-up` logged `done (en0 ready)` (`L13729`).
+Live observation on `mac13-f44b` (`<serial>`):
+- At boot (`+90s`, `phone-host:/work/phone/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log`): `vayu-modem` booted MPSS (`L12335`), `vayu-wifi` attached `en0` (`L13261`), `vayu-wifi-up` set `en0 IFF_UP` (`L13398`), `vayu-wifi` attached `awdl0` (`L13682`, `AirDrop presence heartbeat started`, `L13683`), `configd[34]` attached `awdl0` (`L13692–L13697`), and `vayu-wifi-up` logged `done (en0 ready)` (`L13729`).
 - After **6 hours 51 minutes** (`24,660 s`) of continuous uptime (`en2` working, `gpu=1909/1909`), `ifconfig -a` showed ONLY `lo0` and `en2` — both `en0` and `awdl0` were gone.
 
-Full source audit of `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (including an exhaustive tree-wide grep of every `ifnet_detach(` call in XNU and a direct diff against `i16-f12/tree/bsd/dev/vayu_modem.c`) identified **five interacting defects**:
+Full source audit of `build:/work/spill/mac-f12/tree/` (including an exhaustive tree-wide grep of every `ifnet_detach(` call in XNU and a direct diff against `i16-f12/tree/bsd/dev/vayu_modem.c`) identified **five interacting defects**:
 
 ### Defect 1 (P0 — Deterministic 1-Hour / `3600 s` Wi-Fi + Modem Kill Switch)
 - **Cmdline:** `f44-work/f44_08_mac13_pack_and_harvest/mac13_f44_cmdline.txt` passes:
@@ -63,10 +63,10 @@ Full source audit of `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (including an e
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_wifi_persist_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/vayu_mac13_wifi_persist_f46_logic.h) | Pure C11 freestanding logic header (`-DKERNEL` + host `-Wpedantic -Werror` clean): persistent listen predicate, hourly heartbeat, `fw_wait` clamp/default (30 s), `keep_wifi` + MPSS teardown guard, rolling PFR recovery window (resets after 5 min healthy uptime, max 8 consecutive fast crashes with 1s→15s backoff), boot `reattach` floor (3), and `awdl0` delete-guard + post-recovery re-arm. |
-| [`apply_f46_04_mac13_wifi_persist.py`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/apply_f46_04_mac13_wifi_persist.py) | Brace-checked, 2-pass idempotent opt-in patcher (`/* F46_04_MAC13_WIFI_PERSIST */`) installing the logic header into `bsd/sys/` and patching `bsd/dev/vayu_modem.c`, `bsd/dev/vayu_wifi.c`, and `bsd/dev/vayu_wifi_awdl.c` under `--kernel-tree`. Default `vayu_wifi_persist=0` preserves exact legacy behavior across every path. |
-| [`test_f46_04.c`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/test_f46_04.c) | Host C11 ASan+UBSan unit test suite (147 assertions) covering legacy parity, 6h51m (`24,660 s`) & multi-day simulation, `quiesced` shutdown safety, `fw_wait`, MPSS teardown guard, 20× sporadic PFR recovery across 10 h, 8-crash loop bounding + backoff, and `awdl0` delete/re-arm logic. |
-| [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/REPORT.md) | This root-cause and verification report. |
+| [`vayu_mac13_wifi_persist_f46_logic.h`](vayu_mac13_wifi_persist_f46_logic.h) | Pure C11 freestanding logic header (`-DKERNEL` + host `-Wpedantic -Werror` clean): persistent listen predicate, hourly heartbeat, `fw_wait` clamp/default (30 s), `keep_wifi` + MPSS teardown guard, rolling PFR recovery window (resets after 5 min healthy uptime, max 8 consecutive fast crashes with 1s→15s backoff), boot `reattach` floor (3), and `awdl0` delete-guard + post-recovery re-arm. |
+| [`apply_f46_04_mac13_wifi_persist.py`](apply_f46_04_mac13_wifi_persist.py) | Brace-checked, 2-pass idempotent opt-in patcher (`/* F46_04_MAC13_WIFI_PERSIST */`) installing the logic header into `bsd/sys/` and patching `bsd/dev/vayu_modem.c`, `bsd/dev/vayu_wifi.c`, and `bsd/dev/vayu_wifi_awdl.c` under `--kernel-tree`. Default `vayu_wifi_persist=0` preserves exact legacy behavior across every path. |
+| [`test_f46_04.c`](test_f46_04.c) | Host C11 ASan+UBSan unit test suite (147 assertions) covering legacy parity, 6h51m (`24,660 s`) & multi-day simulation, `quiesced` shutdown safety, `fw_wait`, MPSS teardown guard, 20× sporadic PFR recovery across 10 h, 8-crash loop bounding + backoff, and `awdl0` delete/re-arm logic. |
+| [`REPORT.md`](REPORT.md) | This root-cause and verification report. |
 
 ---
 

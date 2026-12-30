@@ -11,7 +11,7 @@
 	<!-- macOS 13.4 remote command runner on TCP 5143 bound strictly to en2 (USB CDC-ECM 10.11.0.2/24).
 	     Gated by boot-arg sweetd=1 (exits 0 cleanly if unset; KeepAlive only restarts non-zero exits).
 	     Requires /redwood/etc/sweetd.token (mode 0600, staged at pack time, NEVER in git), compatible
-	     with gunwest:~/vayu-claude/eyes/eyes.py SWEETD_TOKEN with zero changes on gunwest. -->
+	     with phone-host:~/vayu-claude/eyes/eyes.py SWEETD_TOKEN with zero changes on phone-host. -->
 	<key>RunAtLoad</key>
 	<true/>
 	<key>KeepAlive</key>

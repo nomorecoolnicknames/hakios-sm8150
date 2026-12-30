@@ -33,9 +33,9 @@ Fixes:
        back to 240 Hz on first touch/report/IRQ with 0 added latency.
 
 Usage (read-only verification):
-  python3 apply_f46_15_i16_fixes.py --kernel-tree /mnt/rb3/hakios-spill/i16-f12/tree \\
-      [--userland-dir /mnt/rb3/hakios-spill/i16-f12/ul] \\
-      [--mac-kernel-tree /mnt/rb3/hakios-spill/mac-f12/tree] --check
+  python3 apply_f46_15_i16_fixes.py --kernel-tree /work/spill/i16-f12/tree \\
+      [--userland-dir /work/spill/i16-f12/ul] \\
+      [--mac-kernel-tree /work/spill/mac-f12/tree] --check
 """
 
 import argparse
@@ -1093,9 +1093,9 @@ def install_header(dst: pathlib.Path, check_only: bool, label: str) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Apply Round F46-15 i16 Touch ID / nfcd / jbreg / vayu_nvt fixes.")
     ap.add_argument("--kernel-tree", type=pathlib.Path, required=True,
-                    help="Path to i16-f12 XNU kernel tree (e.g. /mnt/rb3/hakios-spill/i16-f12/tree)")
+                    help="Path to i16-f12 XNU kernel tree (e.g. /work/spill/i16-f12/tree)")
     ap.add_argument("--userland-dir", type=pathlib.Path, default=None,
-                    help="Optional path to i16-f12 ul directory (e.g. /mnt/rb3/hakios-spill/i16-f12/ul)")
+                    help="Optional path to i16-f12 ul directory (e.g. /work/spill/i16-f12/ul)")
     ap.add_argument("--mac-kernel-tree", type=pathlib.Path, default=None,
                     help="Optional path to mac-f12 XNU kernel tree to also patch vayu_nvt.c")
     ap.add_argument("--check", action="store_true",

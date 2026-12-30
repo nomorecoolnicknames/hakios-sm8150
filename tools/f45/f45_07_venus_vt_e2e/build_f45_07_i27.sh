@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f45_07_i27.sh -- macbuild arm64e (-fno-ptrauth-returns, pac_ret=0) build script
+# build_f45_07_i27.sh -- mac-host arm64e (-fno-ptrauth-returns, pac_ret=0) build script
 # for Round F45-07 end-to-end SM8150 Venus Hardware VideoToolbox & vayu_screenrec:
 #   1. venus_vt_ctl.f45              (live /dev/vayu-venus ES + MP4 smoke test CLI)
 #   2. libhakios-venus-vt.f45.dylib  (opt-in vayu_venus_vt=2 VTCompressionSession bridge)

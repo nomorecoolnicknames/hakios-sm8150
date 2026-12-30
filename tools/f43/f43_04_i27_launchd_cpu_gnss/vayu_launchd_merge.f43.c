@@ -6,7 +6,7 @@
  * Invoked by:   nbdboot (PID 1) right after kern.hakios_switch_root and BEFORE execve("/sbin/launchd"),
  *               strictly opt-in when rw == 1 && nbdroot_launchd_merge=1.
  *
- * Build (macbuild, arm64e PAC-safe):
+ * Build (mac-host, arm64e PAC-safe):
  *   clang -arch arm64e -fno-ptrauth-returns -O2 -Wall -Wextra -Werror \
  *         -miphoneos-version-min=16.0 -isysroot <iPhoneOS.sdk> \
  *         -framework CoreFoundation \

@@ -1,14 +1,14 @@
 # R44-03 — macOS 13.4 (`mac13-f43`) Black Desktop, Cursor + Vertical Box & `HakiosMetal` Forensic Report
 
-**Mode:** Read-only forensic research (zero edits to `build`, `gunwest`, or phone; zero Codex; zero DualSense; zero secrets).  
-**Primary log:** `gunwest:/home/gun/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (`19,018` lines, `3.0 MB`; all line numbers below are canonical `\n`-delimited `readlines()` indices).  
-**Screenshots:** [`mac13_f43_90s.png`](file:///home/vlad/brawl2/f43-work/shots/mac13/mac13_f43_90s.png), [`150s.png`](file:///home/vlad/brawl2/f43-work/shots/mac13/mac13_f43_150s.png), [`210s.png`](file:///home/vlad/brawl2/f43-work/shots/mac13/mac13_f43_210s.png) (boot console, identical `87,235 B`), [`270s.png`](file:///home/vlad/brawl2/f43-work/shots/mac13/mac13_f43_270s.png) (`4,318 B`), [`330s.png`](file:///home/vlad/brawl2/f43-work/shots/mac13/mac13_f43_330s.png) (`4,517 B`).  
+**Mode:** Read-only forensic research (zero edits to `build`, `phone-host`, or phone; zero Codex; zero DualSense; zero secrets).  
+**Primary log:** `phone-host:/work/phone/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (`19,018` lines, `3.0 MB`; all line numbers below are canonical `\n`-delimited `readlines()` indices).  
+**Screenshots:** `mac13_f43_90s.png`, `150s.png`, `210s.png` (boot console, identical `87,235 B`), `270s.png` (`4,318 B`), `330s.png` (`4,517 B`).  
 **Audited sources (read-only):**
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/src/{compiler.cpp,render.cpp,c_api.cpp}`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/HakiosMetalCA.m`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/iokit/Kernel/MiniIOMobileFramebuffer.cpp`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`
-- [`f43_09_mac13_aqua_fast/REPORT.md`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/REPORT.md), [`mac13_f43_cmdline.txt`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt)
+- `build:/work/spill/f10-mac/ul/hakios-metal/src/{compiler.cpp,render.cpp,c_api.cpp}`
+- `build:/work/spill/f10-mac/ul/userland/src/HakiosMetalCA.m`
+- `build:/work/spill/mac-f12/tree/iokit/Kernel/MiniIOMobileFramebuffer.cpp`
+- `build:/work/spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`
+- [`f43_09_mac13_aqua_fast/REPORT.md`](../../f43/f43_09_mac13_aqua_fast/REPORT.md), [`mac13_f43_cmdline.txt`](../../f43/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt)
 
 ---
 
@@ -117,7 +117,7 @@ Even though `mac13_f43_cmdline.txt` properly set `cpufreq_busy_floor=1500` and `
 
 ## 3. Root Cause #3 — `cache-build` Mismatch & `gCompilerLock` Stall During `specialise:`
 
-1. **`cache-build` key mismatch:** `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/out/macos/cache-build` contains `1f6f31ed14d979eb6889ce44` — whereas [`f43_09_mac13_aqua_fast/REPORT.md`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/REPORT.md) advised pinning `MACOS_CACHE_BUILD=e3c879ece65d8b89f3a3623e`. Because `stageCacheName()` (`compiler.cpp:1491`) hashes `kCacheBuild`, any pre-existing seed cache under `e3c879ece65d8b89f3a3623e` misses 100%.
+1. **`cache-build` key mismatch:** `build:/work/spill/f10-mac/ul/hakios-metal/out/macos/cache-build` contains `1f6f31ed14d979eb6889ce44` — whereas [`f43_09_mac13_aqua_fast/REPORT.md`](../../f43/f43_09_mac13_aqua_fast/REPORT.md) advised pinning `MACOS_CACHE_BUILD=e3c879ece65d8b89f3a3623e`. Because `stageCacheName()` (`compiler.cpp:1491`) hashes `kCacheBuild`, any pre-existing seed cache under `e3c879ece65d8b89f3a3623e` misses 100%.
 2. **In-process L1/L2 cache IS present** (`compiler.cpp:1261-1304, 1878-1892`; `WindowServer` reached `21 hits, 46 misses` by line `18900`), **but `specialise:` still stalls unrelated pipelines via `gCompilerLock`:**
    - `HakiosMetalCA.m:8577-8584` runs `hakios_metal_program_specialize()` asynchronously on serial queue `hakios.metal.specialise`.
    - It compiles `fixed_vert_lpf_spc+fixed_frag_lpf_cpf` (`24,160 -> 23,872` words) in `11,655 ms`, `12,291 ms`, and **`32,713 ms`** (`line 14633`), holding `gCompilerLock` the entire time.

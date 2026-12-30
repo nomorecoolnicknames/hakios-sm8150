@@ -12,7 +12,7 @@
  * -Wpedantic -Werror -fsanitize=address,undefined`).
  *
  * Primary verified hardware sources (read-only audit):
- *   [D1] /home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts
+ *   [D1] /work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts
  *        - scpsys@10001000 (L773-779): INFRACFG_AO 0x10001000, SPM 0x10006000,
  *          TOPCKGEN 0x10000000
  *        - gce@10212000 (L2286, L2467-2471): venc_gcon_base=0x17000000,
@@ -23,26 +23,26 @@
  *          interrupts=<0 0xd8 8> (GIC SPI 216 / INTID 248, level-low)
  *        - venc@17002000 (L3761-3765): reg=<0 0x17002000 0 0x1000>,
  *          interrupts=<0 0xd7 8> (GIC SPI 215 / INTID 247, level-low)
- *   [K1] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
+ *   [K1] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
  *        - SPM regs (L128-137), TOPAXI_PROTECT (L149-151), DIS_PROT (L189-192)
  *        - VEN_PWR_STA_MASK BIT(21) (L218), VEN_SRAM_PDN/ACK 4 banks (L258-263)
  *        - spm_mtcmos_ctrl_dis() (L747-810), spm_mtcmos_ctrl_ven() (L1035-1119)
- *   [K2] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
+ *   [K2] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
  *        - TOP_MUX_VENC CLK_CFG_1 [19:16] gate 23 upd 6 (L206-213, L519-521, L565-566)
  *        - venc_gcon_clks INVERSE polarity: SET=+0x4 (ungate), CLR=+0x8 (gate),
  *          CON=+0x0 (1=running, 0=gated), bits 0/4/8/12 (L1150-1166, L1279-1317)
- *   [K3] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
+ *   [K3] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
  *        - VENC_BASE 0x17002000 / 0x1000 (L177-178)
  *        - VENC_IRQ_STATUS (+0x05C), VENC_IRQ_ACK (+0x060) (L191-192, L2503-2504)
  *        - VENC_IRQ_STATUS_{SPS,PPS,FRM,DRAM,PAUSE,SWITCH} 0x01..0x20 (L204-209)
  *        - VENC_MP4_* & VENC_BYTE_COUNT (+0x680), ZERO_COEF (+0x688) (L193-200)
  *        - venc_power_on()/venc_power_off() clock/MTCMOS ordering (L517-596)
  *        - enc_isr() status read & per-bit ACK (L652-731)
- *   [K4] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/{m4u_reg.h,m4u_platform.h,m4u_hw.c}
+ *   [K4] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/{m4u_reg.h,m4u_platform.h,m4u_hw.c}
  *        - SMI_LARB_NON_SEC_CONx(port) = 0x380 + (port << 2), bit 0 = MMU_EN (m4u_reg.h:335-336)
  *        - SMI_LARB_SEC_CONx(port) = 0xF80 + (port << 2) TZ-only (m4u_reg.h:338-341)
  *        - LARB3 ports 0..12 (m4u_platform.h:64-76), PA bypass write 0 + readback (m4u_hw.c:1416-1424)
- *   [K5] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
+ *   [K5] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
  *        - SMI_LARB3 OSTD control +0x20 = 1 (L145-149)
  */
 

@@ -1,16 +1,16 @@
 # MZ12 — ARMv8.0-A iOS 16.5 Userland Audit, `build_meizu_ios16_rootfs.py` & Meizu 16th (`M1882`) Blueprint
 
 **Date:** 2026-12-21  
-**Scope:** Strictly read-only across all existing repos, VMs, and servers (`build`, `n8n`). Zero phones touched. Zero Codex/subagents. Zero DualSense code. Zero secrets.
+**Scope:** Strictly read-only across all existing repos, VMs, and servers (`build`, `lab-host`). Zero phones touched. Zero Codex/subagents. Zero DualSense code. Zero secrets.
 
 ## Deliverables
 
 | File | Description | Status |
 |---|---|---|
-| [REPORT.md](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/REPORT.md) | This audit report (per-binary ISA counts, `32 MiB` `boot.img` budget math, `M1882` summary) | Done |
-| [build_meizu_ios16_rootfs.py](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) | ARMv8.0-A Mach-O instruction validator (thin + fat ARM64), Meizu config/plist generator, `32 MiB` `boot.img` budget verifier, and `mkapfs.py` wrapper | Done, cross-checked on 156 real VM binaries |
-| [test_mz12_rootfs.py](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/test_mz12_rootfs.py) | Unit test suite (classifier, LSE/PAN/PAC/FP16/DotProd/RCPC/JSCVT/SB/FRINTTS, thin/fat Mach-O, CLI fail-closed gate, `32 MiB` budget, `mkapfs.py` APFS round-trip) | **`10/10 PASS`** (0.045 s) |
-| [MEIZU_16TH_SDM845_PLAN.md](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/MEIZU_16TH_SDM845_PLAN.md) | Honest `M1882` (`SDM845`) unlock status (`CVE-2021-1931` vs ~$14.50 paid unlock), file-by-file `vayu` delta, tri-boot blueprint | Done |
+| [REPORT.md](REPORT.md) | This audit report (per-binary ISA counts, `32 MiB` `boot.img` budget math, `M1882` summary) | Done |
+| [build_meizu_ios16_rootfs.py](build_meizu_ios16_rootfs.py) | ARMv8.0-A Mach-O instruction validator (thin + fat ARM64), Meizu config/plist generator, `32 MiB` `boot.img` budget verifier, and `mkapfs.py` wrapper | Done, cross-checked on 156 real VM binaries |
+| [test_mz12_rootfs.py](test_mz12_rootfs.py) | Unit test suite (classifier, LSE/PAN/PAC/FP16/DotProd/RCPC/JSCVT/SB/FRINTTS, thin/fat Mach-O, CLI fail-closed gate, `32 MiB` budget, `mkapfs.py` APFS round-trip) | **`10/10 PASS`** (0.045 s) |
+| [MEIZU_16TH_SDM845_PLAN.md](MEIZU_16TH_SDM845_PLAN.md) | Honest `M1882` (`SDM845`) unlock status (`CVE-2021-1931` vs ~$14.50 paid unlock), file-by-file `vayu` delta, tri-boot blueprint | Done |
 
 ---
 
@@ -19,20 +19,20 @@
 ### 1.1 Compiler Flags Check
 Inspected read-only:
 - `remotes/upstream/mtk:userland/build.sh` (note: `userland/tools/mk-mesa.sh` is not present in `remotes/upstream/mtk`)
-- `build:/mnt/forge/vlad/hakios/vayu-dev/userland/build.sh`:
+- `build:/work/hakios/vayu-dev/userland/build.sh`:
   - Line 106: `CC="xnu-clang -arch arm64 -Os -static -nostdlib -ffreestanding -fno-stack-protector -fno-builtin -Wall -Wextra"`
   - Line 108: `DYN="xnu-clang -arch arm64 -isysroot ${THEOS:-$HOME/theos}/sdks/iPhoneOS16.5.sdk -O1"`
-- `build:/mnt/forge/vlad/hakios/legacy/userland/build.sh`:
+- `build:/work/hakios/legacy/userland/build.sh`:
   - Line 98: same `CC="xnu-clang -arch arm64 ..."`
 - **No `-mcpu=` or `-march=armv8.1+` / `armv8.2+` flags** are passed in `build.sh`.
 
 ### 1.2 Full Instruction Audit (`llvm-objdump -d` + `build_meizu_ios16_rootfs.py`)
 Audited **5 real compiled staging/object trees** on `build` VM (read-only):
-1. `/mnt/rb3/hakios-spill/f45-work/i16-ul-stage` (3 `f45` updated binaries)
-2. `/mnt/rb3/hakios-spill/f41-work/i16-ul-stage` (27 `i16` binaries/dylibs)
-3. `/mnt/forge/vlad/hakios/vayu-dev/userland/obj` (includes `libOSMesa.8.dylib`, `libhakios.gl.dylib`, `HakiosMetal`, `sweetd`)
-4. `/mnt/forge/vlad/hakios/legacy/userland/obj` (includes `libOSMesa.8.dylib`, `libhakios.gl.dylib`)
-5. `/mnt/forge/vlad/hakios/rb/a2-netdeploy/ubin` (`flash_stage`, `sweetd`)
+1. `/work/spill/f45-work/i16-ul-stage` (3 `f45` updated binaries)
+2. `/work/spill/f41-work/i16-ul-stage` (27 `i16` binaries/dylibs)
+3. `/work/hakios/vayu-dev/userland/obj` (includes `libOSMesa.8.dylib`, `libhakios.gl.dylib`, `HakiosMetal`, `sweetd`)
+4. `/work/hakios/legacy/userland/obj` (includes `libOSMesa.8.dylib`, `libhakios.gl.dylib`)
+5. `/work/hakios/rb/a2-netdeploy/ubin` (`flash_stage`, `sweetd`)
 
 *(Note: `fbshot` was not present as a standalone compiled Mach-O in those 5 trees on `build` VM; `build_meizu_ios16_rootfs.py` will automatically validate it when staged.)*
 
@@ -92,23 +92,23 @@ Audited **5 real compiled staging/object trees** on `build` VM (read-only):
 
 ### 1.3 Real Measured `32 MiB` `boot.img` Budget Math (`PRO 7` & `MX6`)
 
-All sizes measured directly from `n8n` (stock/Lineage `boot.img` v0 headers) and `build` VM (`gzip -6` & `gzip -9`):
+All sizes measured directly from `lab-host` (stock/Lineage `boot.img` v0 headers) and `build` VM (`gzip -6` & `gzip -9`):
 
 | Component | Raw (Bytes / MiB) | `gzip -6` (B / MiB) | `gzip -9` (B / MiB) | Source |
 |---|---:|---:|---:|---|
-| **`pro7s` `boot.img` partition** | **33,554,432 (32.00 MiB)** | — | — | `n8n:/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img` |
+| **`pro7s` `boot.img` partition** | **33,554,432 (32.00 MiB)** | — | — | `lab-host:/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img` |
 | `pro7s` stock Android (`Image` + ramdisk, v0) | 10,532,864 (10.04 MiB) | (already gz) | (already gz) | `ksz=8,210,255`, `rsz=2,318,546`, `pgz=2048` |
 | `mx6` stock-before (`m95-20260804-boot-before.img`, v0) | 9,779,200 (9.33 MiB) | (already gz) | (already gz) | `ksz=8,016,206`, `rsz=1,758,004`, `pgz=2048` |
 | `mx6` Lineage 16 (`boot-m95-los16.img`, v0) | 10,414,080 (9.93 MiB) | (already gz) | (already gz) | `ksz=8,660,467`, `rsz=1,749,398`, `pgz=2048` |
-| `i16-f45` XNU kernel (`mach.development.bcm2837.f45`) | 18,501,328 (17.64 MiB) | 7,031,211 (6.71 MiB) | **7,023,115 (6.70 MiB)** | `build:/mnt/rb3/hakios-spill/i16-f45/` |
-| `libOSMesa.8.dylib` (`vayu-dev`) | 14,838,744 (14.15 MiB) | 3,731,393 (3.56 MiB) | **3,714,031 (3.54 MiB)** | `build:/mnt/forge/vlad/hakios/vayu-dev/userland/obj/` |
-| `libhakios.gl.dylib` (`vayu-dev`) | 559,592 (0.53 MiB) | 139,334 (0.13 MiB) | 139,283 (0.13 MiB) | `build:/mnt/forge/vlad/hakios/vayu-dev/userland/obj/` |
-| `HakiosMetal` (`vayu-dev`) | 8,701,904 (8.30 MiB) | 1,643,431 (1.57 MiB) | 1,636,376 (1.56 MiB) | `build:/mnt/forge/vlad/hakios/vayu-dev/userland/obj/` |
-| `vayu-dev/userland/root.apfs` (minimal) | 4,194,304 (4.00 MiB) | 949,267 (0.91 MiB) | **947,437 (0.90 MiB)** | `build:/mnt/forge/vlad/hakios/vayu-dev/userland/` |
-| `legacy/userland/root.apfs` | 6,430,720 (6.13 MiB) | 4,732,878 (4.51 MiB) | 4,731,285 (4.51 MiB) | `build:/mnt/forge/vlad/hakios/legacy/userland/` |
-| `rb/flash/userland/root.apfs` (full) | 29,409,280 (28.05 MiB) | 16,630,490 (15.86 MiB) | **16,617,827 (15.85 MiB)** | `build:/mnt/forge/vlad/hakios/rb/flash/userland/` |
-| `sweetd` (`rb`) | 69,008 (0.07 MiB) | 6,217 (0.01 MiB) | 6,203 (0.01 MiB) | `build:/mnt/forge/vlad/hakios/rb/a2-netdeploy/ubin/` |
-| `init` (`f41`) | 121,608 (0.12 MiB) | 48,601 (0.05 MiB) | 48,560 (0.05 MiB) | `build:/mnt/rb3/hakios-spill/f41-work/i16-ul-stage/sbin/` |
+| `i16-f45` XNU kernel (`mach.development.bcm2837.f45`) | 18,501,328 (17.64 MiB) | 7,031,211 (6.71 MiB) | **7,023,115 (6.70 MiB)** | `build:/work/spill/i16-f45/` |
+| `libOSMesa.8.dylib` (`vayu-dev`) | 14,838,744 (14.15 MiB) | 3,731,393 (3.56 MiB) | **3,714,031 (3.54 MiB)** | `build:/work/hakios/vayu-dev/userland/obj/` |
+| `libhakios.gl.dylib` (`vayu-dev`) | 559,592 (0.53 MiB) | 139,334 (0.13 MiB) | 139,283 (0.13 MiB) | `build:/work/hakios/vayu-dev/userland/obj/` |
+| `HakiosMetal` (`vayu-dev`) | 8,701,904 (8.30 MiB) | 1,643,431 (1.57 MiB) | 1,636,376 (1.56 MiB) | `build:/work/hakios/vayu-dev/userland/obj/` |
+| `vayu-dev/userland/root.apfs` (minimal) | 4,194,304 (4.00 MiB) | 949,267 (0.91 MiB) | **947,437 (0.90 MiB)** | `build:/work/hakios/vayu-dev/userland/` |
+| `legacy/userland/root.apfs` | 6,430,720 (6.13 MiB) | 4,732,878 (4.51 MiB) | 4,731,285 (4.51 MiB) | `build:/work/hakios/legacy/userland/` |
+| `rb/flash/userland/root.apfs` (full) | 29,409,280 (28.05 MiB) | 16,630,490 (15.86 MiB) | **16,617,827 (15.85 MiB)** | `build:/work/hakios/rb/flash/userland/` |
+| `sweetd` (`rb`) | 69,008 (0.07 MiB) | 6,217 (0.01 MiB) | 6,203 (0.01 MiB) | `build:/work/hakios/rb/a2-netdeploy/ubin/` |
+| `init` (`f41`) | 121,608 (0.12 MiB) | 48,601 (0.05 MiB) | 48,560 (0.05 MiB) | `build:/work/spill/f41-work/i16-ul-stage/sbin/` |
 
 **`32 MiB` `boot.img` Scenario Matrix (`DTB + hdr overhead = 393,216 B = 0.38 MiB`):**
 
@@ -131,7 +131,7 @@ All sizes measured directly from `n8n` (stock/Lineage `boot.img` v0 headers) and
 - **Config generation:** emits `etc/boot-args.txt` (`gl=1`, `gpu=1`, native resolution `1080×1920` / `1440×2560` / `1080×2160`, `jetsam_mem_mb=4096` / `6144`, `vayu_ruca_scoped=2` strict Russian CA, `sweetd=1`, `fbshot=1`, `osmesa_ext=1`), `etc/inject.conf` (`kern.exec_inject`), `etc/rc.meizu`, and clean `LaunchDaemons/com.meizu.{sweetd,fbshot}.plist` (no forbidden `DYLD_INSERT_LIBRARIES`).
 - **Unit test run:**
   ```
-  python3 /home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/test_mz12_rootfs.py
+  python3 /work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/test_mz12_rootfs.py
   Ran 10 tests in 0.045s — OK
   ```
 
@@ -139,7 +139,7 @@ All sizes measured directly from `n8n` (stock/Lineage `boot.img` v0 headers) and
 
 ## Part 3 — Meizu 16th (`M1882`, `SDM845`) Summary
 
-See full blueprint in [MEIZU_16TH_SDM845_PLAN.md](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/MEIZU_16TH_SDM845_PLAN.md):
-- **Hardware-tested bootloader wall (`n8n:~/m1882/`):** retail ABL confirm menu `FUN_00039f94()` is a compiled-out stub; free Meizu-signed `prog_firehose_ddr.elf` uploads via Sahara (`pk_hash 315cbf03ebef8a25…` matches fused key) **but demands Meizu EDL auth on `<configure>`** (`Authenticate failed!`, no free EDL backup/unbrick while locked).
+See full blueprint in [MEIZU_16TH_SDM845_PLAN.md](MEIZU_16TH_SDM845_PLAN.md):
+- **Hardware-tested bootloader wall (`lab-host:~/m1882/`):** retail ABL confirm menu `FUN_00039f94()` is a compiled-out stub; free Meizu-signed `prog_firehose_ddr.elf` uploads via Sahara (`pk_hash 315cbf03ebef8a25…` matches fused key) **but demands Meizu EDL auth on `<configure>`** (`Authenticate failed!`, no free EDL backup/unbrick while locked).
 - **`CVE-2021-1931` (`xperable -T m1882`):** bug exists in both 2018 & 2021 ABLs, **but ABL dies at `RXBUF+0x200000` (`m1882_size = 0x1ff000`)**. Only viable if in-RAM `LinuxLoader` (`0x59000`) sits inside `[RXBUF+0x100000, RXBUF+0x1ff000)`, and yields tethered execution only.
 - **Recommended path:** One-time **~$14.50 paid RSA-2048 token unlock** (after confirming availability) → unlocks EDL 9008 + full backup + `fastboot boot` → ~75–85% whole-device reuse (~85–90% core SoC/Wi-Fi/USB/UFS/GPU) from `vayu` `f45` + `fajita` (`soc_vtimer=19`, `ufs_shared_pa=`, `APCS IPC`, `Adreno 630 0x06030001`, `WCN3990`, `PMI8998`) → **tri-boot (`iOS 16.5` + `iOS 27` + `macOS 13.4`)**.

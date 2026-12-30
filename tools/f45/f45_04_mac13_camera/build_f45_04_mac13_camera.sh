@@ -168,25 +168,25 @@ build_macos_arm64() {
 		objdump_bin="otool"
 	else
 		# Linux build VM: prefer real xnu-clang + MacOSX13.3.sdk (NEVER iPhoneOS stub SDK!)
-		if [ -f "/mnt/rb3/hakios-spill/f10-mac/ul/xnu-env.sh" ]; then
+		if [ -f "/work/spill/f10-mac/ul/xnu-env.sh" ]; then
 			# shellcheck disable=SC1091
-			source /mnt/rb3/hakios-spill/f10-mac/ul/xnu-env.sh
+			source /work/spill/f10-mac/ul/xnu-env.sh
 		fi
 		if [ -n "${MACOS_CC:-}" ]; then
 			cc="$MACOS_CC"
 		elif command -v xnu-clang >/dev/null 2>&1; then
 			cc="$(command -v xnu-clang)"
 			sign_flag=(-Wl,-adhoc_codesign)
-		elif [ -x "/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/clang" ]; then
-			cc="/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/clang"
+		elif [ -x "/work/hakios/theos/toolchain/linux/iphone/bin/clang" ]; then
+			cc="/work/hakios/theos/toolchain/linux/iphone/bin/clang"
 		else
 			echo "ERROR: Darwin cross-compiler not found (set MACOS_CC)" >&2
 			exit 1
 		fi
 		if [ -z "$sdk" ]; then
 			for cand in \
-				"/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk" \
-				"/mnt/forge/vlad/hakios/theos/sdks/MacOSX13.3.sdk"; do
+				"/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk" \
+				"/work/hakios/theos/sdks/MacOSX13.3.sdk"; do
 				if [ -d "$cand/System/Library/Frameworks/CoreMediaIO.framework" ]; then
 					sdk="$cand"
 					break
@@ -198,8 +198,8 @@ build_macos_arm64() {
 			echo "       Refusing to fall back to iPhoneOS SDK (produces broken macOS dylib paths)." >&2
 			exit 1
 		fi
-		if [ -z "$ldid_bin" ] && [ -x "/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/ldid" ]; then
-			ldid_bin="/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/ldid"
+		if [ -z "$ldid_bin" ] && [ -x "/work/hakios/theos/toolchain/linux/iphone/bin/ldid" ]; then
+			ldid_bin="/work/hakios/theos/toolchain/linux/iphone/bin/ldid"
 		fi
 		if command -v llvm-objdump >/dev/null 2>&1; then
 			objdump_bin="llvm-objdump"

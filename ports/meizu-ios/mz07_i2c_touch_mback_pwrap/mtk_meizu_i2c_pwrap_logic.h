@@ -90,7 +90,7 @@ typedef enum {
 
 #define MZ07_I2C_MMIO_SIZE       0x1000u
 
-/* 7-bit I2C slave addresses (verified from stock DTBs and n8n drivers) */
+/* 7-bit I2C slave addresses (verified from stock DTBs and lab-host drivers) */
 #define MZ07_I2C_ADDR_ST_FTS     0x49u /* PRO 7S main touch (ST FingerTipS, chip 0x3980) */
 #define MZ07_I2C_ADDR_SUB_FTS    0x38u /* PRO 7S rear touch (FocalTech sub_fts, 240x536) */
 #define MZ07_I2C_ADDR_FT8716     0x38u /* MX6 FocalTech FT8716 TDDI */

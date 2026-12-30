@@ -1,12 +1,12 @@
 # F45-09 — Port `f41-04` Outdoor Wi-Fi Link-Loss, Cellular/Voice Failover, and Idle Power-Save Fixes to iOS 27 (`vayu-shared`, XNU-12377)
 
 - **Date:** 2026-12-21
-- **Target Tree:** `macbuild:/Volumes/VladBuild/home/hakios-build/vayu-shared` (XNU 12377, POCO X3 Pro `vayu` / SM8150)
+- **Target Tree:** `mac-host:/work/mac/hakios-build/vayu-shared` (XNU 12377, POCO X3 Pro `vayu` / SM8150)
 - **Deliverables:**
-  - [vayu_i27_outdoor_f45_logic.h](file:///home/vlad/brawl2/f45-work/f45_09_i27_outdoor_fixes/vayu_i27_outdoor_f45_logic.h) — Pure C11 freestanding state machines (zero libc/alloc/globals/secrets)
-  - [apply_f45_09_i27_outdoor.py](file:///home/vlad/brawl2/f45-work/f45_09_i27_outdoor_fixes/apply_f45_09_i27_outdoor.py) — Brace-checked, 2-pass idempotent kernel patcher (`--check` / `--dry-run` supported)
-  - [test_f45_09.c](file:///home/vlad/brawl2/f45-work/f45_09_i27_outdoor_fixes/test_f45_09.c) — Host unit test suite (`126` assertions)
-- **Status:** Patcher verified `--check` (`80/80` anchors) & 2-pass idempotent against live `macbuild` `vayu-shared` (tree left untouched; `make` NOT run per orchestrator rules). Host tests passed `126/126` with 0 errors and 0 warnings across `gcc`, `gcc` ASan+UBSan, `clang` ASan+UBSan, and `clang++` C++17.
+  - [vayu_i27_outdoor_f45_logic.h](vayu_i27_outdoor_f45_logic.h) — Pure C11 freestanding state machines (zero libc/alloc/globals/secrets)
+  - [apply_f45_09_i27_outdoor.py](apply_f45_09_i27_outdoor.py) — Brace-checked, 2-pass idempotent kernel patcher (`--check` / `--dry-run` supported)
+  - [test_f45_09.c](test_f45_09.c) — Host unit test suite (`126` assertions)
+- **Status:** Patcher verified `--check` (`80/80` anchors) & 2-pass idempotent against live `mac-host` `vayu-shared` (tree left untouched; `make` NOT run per orchestrator rules). Host tests passed `126/126` with 0 errors and 0 warnings across `gcc`, `gcc` ASan+UBSan, `clang` ASan+UBSan, and `clang++` C++17.
 - **Safety / Constraints:** Strictly default OFF (`=0`) behind 3 opt-in boot-args; explicit per-knob `=0` overrides; ZERO PMIC register writes; ZERO DualSense/gamepad code; ZERO secrets; ZERO phone/adb/fastboot access.
 
 ---
@@ -51,7 +51,7 @@
 
 ---
 
-## XNU-12377 Portability Notes Verified Against `macbuild`
+## XNU-12377 Portability Notes Verified Against `mac-host`
 
 1. **BSD Route KPI (`vayu_wifi_net.c`):** XNU-12377 `vayu-shared` uses `rtalloc1()` + `ifnet_name(rt->rt_ifp)` / `ifnet_unit(rt->rt_ifp)` (matching `vayu_cell_net.c`), NOT `rtalloc1_scoped()` or `ifunit()`. `vayu_net_lease_drop()` uses the native XNU-12377 KPI and loops `SIOCGIFADDR` + `SIOCDIFADDR` (bounded to 8 passes).
 2. **NAS SSP Struct ABI (`vayu_cell.c`):** `vayu-shared/bsd/sys/vayu_cell_qmi.h:828-833` defines `struct vayu_cell_nas_ssp_req` with `duration_valid`, `duration`, `domain_valid`, `domain` (without `mode`/`acq_order`). The CS re-attach block uses those exact fields.
@@ -62,7 +62,7 @@
 
 ## Verification Results
 
-### 1. Patcher `--check` & 2-Pass Idempotency (against live `macbuild` `vayu-shared`)
+### 1. Patcher `--check` & 2-Pass Idempotency (against live `mac-host` `vayu-shared`)
 - **Live `--check` (read-only):** `[f45-09 i27_outdoor] CHECK (dry-run) summary: applied=80 skipped=0` (0 brace/paren/bracket deltas; live `vayu-shared` verified untouched).
 - **Shadow Copy Pass 1 (APPLY):** `applied=80 skipped=0`
 - **Shadow Copy Pass 2 (APPLY):** `applied=0 skipped=80`
@@ -78,9 +78,9 @@
 
 ## Recommended Next Steps (For Orchestrator)
 
-1. Apply patcher on `macbuild` when ready to build:
+1. Apply patcher on `mac-host` when ready to build:
    ```bash
-   python3 apply_f45_09_i27_outdoor.py --tree /Volumes/VladBuild/home/hakios-build/vayu-shared
+   python3 apply_f45_09_i27_outdoor.py --tree /work/mac/hakios-build/vayu-shared
    ```
 2. Pair with iOS 27 `net_test` (`SCDynamicStore` failover publisher) and `f44-09` 41-rule `vayu_launchd_merge.f44` before outdoor testing.
 3. Validate one variable per RAM probe before flashing daily slot:

@@ -71,7 +71,7 @@ Audit of `f32/vayu_replay_enc.m`, `f33/vayu_replay_policy.h`, and `f33/vayu_preb
 
 ## Files & Verification
 
-Directory: `/home/vlad/brawl2/f38-work/neon/n07_i27_replay_about/`
+Directory: `/work/port/f38-work/neon/n07_i27_replay_about/`
 - `REPORT.md` — this report
 - `apply_n07_i27_replay_about.py` — idempotent patcher (tested on `/tmp/n07_test/`: 27/27 applied on Pass 1, 27/27 skipped on Pass 2; refuses `ctx/` with rc=2)
 - `vayu_metal27_planar_logic.h` — pure C11 bi-planar NV12/10-bit layout, alignment, bounds, and row-copy logic

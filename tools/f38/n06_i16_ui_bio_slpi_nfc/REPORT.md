@@ -213,7 +213,7 @@
 
 ---
 
-## 7. Артефакты в `/home/vlad/brawl2/f38-work/neon/n06_i16_ui_bio_slpi_nfc/`
+## 7. Артефакты в `/work/port/f38-work/neon/n06_i16_ui_bio_slpi_nfc/`
 
 - `REPORT.md` — настоящий отчёт
 - `apply_n06_ui_bio_slpi_nfc.py` — идемпотентный патч-скрипт (`--tree` / `--flat-k` + `--ul`)

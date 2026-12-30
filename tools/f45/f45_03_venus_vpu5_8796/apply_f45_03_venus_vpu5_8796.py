@@ -1050,7 +1050,7 @@ def load_f44_02_module(explicit_path: Optional[Path] = None):
         candidates.append(explicit_path)
     here = Path(__file__).resolve().parent
     candidates.append(here.parent.parent / "f44-work" / "f44_02_venus_xnu8796" / "apply_f44_02_venus_xnu8796.py")
-    candidates.append(Path("/home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/apply_f44_02_venus_xnu8796.py"))
+    candidates.append(Path("/work/port/f44-work/f44_02_venus_xnu8796/apply_f44_02_venus_xnu8796.py"))
     for cand in candidates:
         if cand.is_file():
             spec = importlib.util.spec_from_file_location("apply_f44_02_venus_xnu8796", str(cand))

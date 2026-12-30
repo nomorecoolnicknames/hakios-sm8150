@@ -1,6 +1,6 @@
 # Meizu PRO 7 (`pro7s` / `M1792L` / `MT6757CD`) First-Silicon Bring-Up Runbook (Day 1 -> Day 10)
 
-**Target Device:** Meizu PRO 7 Standard (`79BHADRMNYDS8`, `MT6757CD`, 4 GiB LPDDR4X, 64 GiB eMMC 5.1, `MT6355` + `RT5081`, 32 MiB `boot` partition)
+**Target Device:** Meizu PRO 7 Standard (`<serial>`, `MT6757CD`, 4 GiB LPDDR4X, 64 GiB eMMC 5.1, `MT6355` + `RT5081`, 32 MiB `boot` partition)
 **Golden Rule:** **One variable per run.** Every subsystem is gated behind its own boot-arg (default `0`). Never flash anything until the exact image has passed a RAM-only `fastboot boot` probe AND fresh backups exist.
 
 > [!CAUTION]
@@ -14,8 +14,8 @@
 
 ## Pre-Flight Checklist (Day 0 — Before Touching the Phone)
 
-- [ ] Confirm fresh backups exist and hashes match on `n8n` (`/srv/forge/android/pro7s-stock-dump-20261130/partitions/`): `boot.img` (32 MiB, SHA-256 verified), `lk`, `tee1/2`, `nvram`, `nvdata`, `nvcfg`, `proinfo`, `protect1/2`, `seccfg`.
-- [ ] Pre-flight Wave-1 driver clock patches from [PRO7_CLKS_PINS_AUDIT.md](file:///home/vlad/brawl2/meizu-pro7-work/p7_10_pro7_clks_pins_runbook/PRO7_CLKS_PINS_AUDIT.md) applied before enabling the corresponding day's boot-arg:
+- [ ] Confirm fresh backups exist and hashes match on `lab-host` (`/srv/forge/android/pro7s-stock-dump-20261130/partitions/`): `boot.img` (32 MiB, SHA-256 verified), `lk`, `tee1/2`, `nvram`, `nvdata`, `nvcfg`, `proinfo`, `protect1/2`, `seccfg`.
+- [ ] Pre-flight Wave-1 driver clock patches from [PRO7_CLKS_PINS_AUDIT.md](PRO7_CLKS_PINS_AUDIT.md) applied before enabling the corresponding day's boot-arg:
   - Day 4 (`SSUSB`): ungate `INFRA_SW_CG_2[1]` (`SSUSB_TOP_CG`) before `0x11280700`.
   - Day 5 (`I2C`/`Touch`): ungate `INFRA_SW_CG_{0,1,2}` using the **real logical->HW map** (especially `I2C4` -> `SW_CG_2[20|19]`).
   - Day 7 (`Audio`): power `SYS_AUDIO (0x10006314)` + ungate `INFRA_SW_CG_1[25]` (`AUDIO_CG`).

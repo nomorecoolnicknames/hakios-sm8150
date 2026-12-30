@@ -2,7 +2,7 @@
 
 ## Deliverables
 
-All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_03_sb_kernel_wiring/`:
+All deliverables live exclusively inside `/work/port/meizu-pro7-wave4/p7w4_03_sb_kernel_wiring/`:
 
 1. `apply_pro7_sb_wiring.py` — Standalone, 2-pass SHA-256 idempotent, lexical-brace-checked patcher (`--tree`, `--check`, `--apply`, `--verify-applied`, `--print-hashes`) designed to run immediately after `apply_pro7_full_kernel.py --apply` on an `i16-f12/tree` shadow copy.
 2. `test_p7w4_03_wiring.py` — Automated verification suite testing anchor uniqueness, C/C++ lexical balance, synthetic fixture end-to-end patching, optional real shadow-tree 2-pass SHA-256 idempotency, `--verify-applied`, preservation of upstream `P7_01_*` markers, and absence of any global `meizu_pro7_all` switch.
@@ -25,7 +25,7 @@ All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-wave4/p7w
 
 ## 2-Pass SHA-256 Idempotency Proof (`i16-f12/tree` Shadow Copy, Post `apply_pro7_full_kernel.py --apply`)
 
-Verified inside ephemeral shadow `TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w4_03.XXXXXX)` (auto-cleaned via `trap "rm -rf $TD" EXIT`):
+Verified inside ephemeral shadow `TD=$(mktemp -d /work/spill/p7w4_03.XXXXXX)` (auto-cleaned via `trap "rm -rf $TD" EXIT`):
 - `apply_pro7_full_kernel.py --apply`: `OK: 74 targets processed in --apply mode.`
 - `test_p7w4_03_wiring.py --tree "$TD/tree"`:
   - Negative guards (duplicate anchor + unbalanced brace): **PASS**

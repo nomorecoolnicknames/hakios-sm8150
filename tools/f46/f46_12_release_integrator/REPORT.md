@@ -1,7 +1,7 @@
 # Track F46-12 Report — Unified `f46` 3-OS Release Integrator, Cmdline Budgeter & Pre-Flight Verifier
 
-- **Target:** POCO X3 Pro (`vayu`, SM8150, test unit `11cc4e72`) — Tri-Boot (`i16-f46`, `i27-f46`, `mac13-f46`)
-- **Deliverables directory:** `/home/vlad/brawl2/f46-work/f46_12_release_integrator/`
+- **Target:** POCO X3 Pro (`vayu`, SM8150, test unit `<serial>`) — Tri-Boot (`i16-f46`, `i27-f46`, `mac13-f46`)
+- **Deliverables directory:** `/work/port/f46-work/f46_12_release_integrator/`
 - **Constraints Honored:** Zero Codex calls, zero subagents, zero phone/adb/fastboot commands, zero live-tree mutations, zero DualSense/gamepad code, zero secrets.
 
 ---
@@ -10,11 +10,11 @@
 
 | File | Purpose |
 |---|---|
-| [`F46_INTEGRATION_MAP.md`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/F46_INTEGRATION_MAP.md) | Master 3-OS build, patch, pack, cmdline budget, boot-arg matrix, RAM-probe, and `flash_f46_verified.py` integration guide referencing exact real scripts on `build`, `macbuild`, and `gunwest`. |
-| [`verify_f46_artifacts.py`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/verify_f46_artifacts.py) | Zero-dependency Python 3 pre-flight validator for `ANDROID!` boot images & `HKBOOT01` slots: verifies magic/CRC-32/SHA-1/SHA-256/`XNUP`, partition/slot LBA bounds (strictly preventing `sda35@3686399` overwrite), exact `loader.c` dynamic cmdline budget, required safety flags (`vayu_usb_stable=1`, `vayu_ruca_scoped=2` on both iOSes, zero gamepad/secrets), and SHA-256 manifest generation/cross-check. |
-| [`vayu_f46_cmdline_budget.h`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/vayu_f46_cmdline_budget.h) | Pure freestanding C11 (`-ffreestanding -Wall -Wextra -Werror -Wpedantic`, zero libc/heap, C++17 clean) cmdline, `ANDROID!`, `HKBOOT01`, LBA geometry, and safety verifier. |
-| [`test_f46_12.c`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/test_f46_12.c) | Host C11 ASan+UBSan test suite (`58` assertions) exercising exact `loader.c` prefix math, `f45` vs `f46` cmdlines, slot/layout collision boundaries, header corruption, and hygiene gates. |
-| [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/REPORT.md) | This summary report. |
+| [`F46_INTEGRATION_MAP.md`](F46_INTEGRATION_MAP.md) | Master 3-OS build, patch, pack, cmdline budget, boot-arg matrix, RAM-probe, and `flash_f46_verified.py` integration guide referencing exact real scripts on `build`, `mac-host`, and `phone-host`. |
+| [`verify_f46_artifacts.py`](verify_f46_artifacts.py) | Zero-dependency Python 3 pre-flight validator for `ANDROID!` boot images & `HKBOOT01` slots: verifies magic/CRC-32/SHA-1/SHA-256/`XNUP`, partition/slot LBA bounds (strictly preventing `sda35@3686399` overwrite), exact `loader.c` dynamic cmdline budget, required safety flags (`vayu_usb_stable=1`, `vayu_ruca_scoped=2` on both iOSes, zero gamepad/secrets), and SHA-256 manifest generation/cross-check. |
+| [`vayu_f46_cmdline_budget.h`](vayu_f46_cmdline_budget.h) | Pure freestanding C11 (`-ffreestanding -Wall -Wextra -Werror -Wpedantic`, zero libc/heap, C++17 clean) cmdline, `ANDROID!`, `HKBOOT01`, LBA geometry, and safety verifier. |
+| [`test_f46_12.c`](test_f46_12.c) | Host C11 ASan+UBSan test suite (`58` assertions) exercising exact `loader.c` prefix math, `f45` vs `f46` cmdlines, slot/layout collision boundaries, header corruption, and hygiene gates. |
+| [`REPORT.md`](REPORT.md) | This summary report. |
 
 ---
 
@@ -34,7 +34,7 @@
 
 ## 3. Verification Results (100% PASS, 0 FAIL, 0 Warnings)
 
-Executed cleanly on `vlad-work` and in a temporary `/tmp` directory on `build` (cleaned on exit; zero live-tree writes):
+Executed cleanly on `dev-host` and in a temporary `/tmp` directory on `build` (cleaned on exit; zero live-tree writes):
 
 | Check | Command / Toolchain | Result |
 |---|---|---|
@@ -43,6 +43,6 @@ Executed cleanly on `vlad-work` and in a temporary `/tmp` directory on `build` (
 | C++17 Header Compatibility | G++ 11.4.0 (`-std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic`) | **PASS (0 warnings)** |
 | Host Unit Suite (`test_f46_12.c`) | GCC 11.4.0 (`-fsanitize=address,undefined -Wall -Wextra -Werror -Wshadow -Wconversion -Wpedantic`) | **`checks=58 fails=0`** |
 | Host Unit Suite (`test_f46_12.c`) | Clang 14.0.0 (`-fsanitize=address,undefined` + `setarch x86_64 -R`) | **`checks=58 fails=0`** |
-| Synthetic Validator Self-Test (`vlad-work`) | `python3 verify_f46_artifacts.py --self-test` | **`checks=15 fails=0`** |
-| Read-Only Real `f45-probe` Self-Test (`build`) | `python3 verify_f46_artifacts.py --self-test --probe-dir /mnt/rb3/hakios-spill/f45-probe` | **`checks=20 fails=0`** (verified all 5 real `f45` images + caught both `f45` `>3950` budget warnings + reported `124 B` / `84 B` reclaimable) |
+| Synthetic Validator Self-Test (`dev-host`) | `python3 verify_f46_artifacts.py --self-test` | **`checks=15 fails=0`** |
+| Read-Only Real `f45-probe` Self-Test (`build`) | `python3 verify_f46_artifacts.py --self-test --probe-dir /work/spill/f45-probe` | **`checks=20 fails=0`** (verified all 5 real `f45` images + caught both `f45` `>3950` budget warnings + reported `124 B` / `84 B` reclaimable) |
 | Manifest Write + Verify Round-Trip (`build`) | `--write-manifest` + `--verify-manifest` on real `f45` 3-OS flash images | **`[MANIFEST PASS]`** |

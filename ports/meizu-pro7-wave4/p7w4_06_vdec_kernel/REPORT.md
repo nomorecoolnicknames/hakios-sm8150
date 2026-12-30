@@ -2,32 +2,32 @@
 
 ## 1. Deliverables
 
-All files are self-contained inside `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_06_vdec_kernel/`:
+All files are self-contained inside `/work/port/meizu-pro7-wave4/p7w4_06_vdec_kernel/`:
 
-1. [mtk_pro7_vdec_logic.h](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_06_vdec_kernel/mtk_pro7_vdec_logic.h) — Freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) implementing:
+1. [mtk_pro7_vdec_logic.h](mtk_pro7_vdec_logic.h) — Freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) implementing:
    - Verified `MT6757CD` `TOPCKGEN` / `INFRACFG_AO` / `SCPSYS` (`SYS_VDE` & `SYS_DIS`) / `MMSYS` (`SMI_COMMON`) / `VDEC_GCON` (**`CLK_GATE_INVERSE`**) / `SMI_LARB1` (7 VDEC DMA ports PA-bypass) / `VDEC` core register constants with exact primary-source `file:line` citations.
    - Safe Power-ON / Power-OFF FSM strictly gated on `meizu_vdec=1` (default `0` -> **0 MMIO reads, 0 MMIO writes**), preserving LK's `SYS_DIS` domain on quiesce.
    - Complete H.264 Annex-B (`0x000001`/`0x00000001`) & AVCC (`avcC` configuration record + length-prefixed NALU) bitstream parser with `0x000003` emulation-prevention RBSP unescaping, SPS (Baseline/Main/High profile, cropping, `max_num_ref_frames`), PPS, IDR/non-IDR slice header, plus HEVC 2-byte NAL header classifier (`VPS`/`SPS`/`PPS`/`IDR`/`CRA`/`TRAIL`/`SEI`) and VP9 uncompressed frame header classifier.
    - Bounded 16-slot DPB physical DMA frame manager supporting `MT21` (16×32 tiled) and linear `NV12` layouts, `32-byte` PA alignment enforcement, strict `1920×1088` (FHD) / `3840×2160` (UHD) overflow-safe bounds checks, refcount protection, and per-session flush.
    - Hardware job submission, verified MT6757 `dec_isr()` guard (`VDEC_GCON[0x0] & 0x10 == 0`, `VDEC_MISC[0xA4] & BIT(16)`, clear pulse `|0x11` then `&~0x10`), bounded IRQ wait, and watchdog timeout soft-reset recovery.
-2. [mtk_pro7_vdec.c](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_06_vdec_kernel/mtk_pro7_vdec.c) — XNU-8796 `bsd/dev/` kernel driver exposing `/dev/meizu-vdec` (created **only** when `meizu_vdec=1`; default `0` -> **0 `ml_io_map()`, 0 MMIO, 0 devfs nodes, 0 overhead on QEMU/`vayu`**), `SYSCTL_DECL(_kern_meizu)`, `sysctl kern.meizu.vdec`, `mtk_pro7_vdec_init()`, `mtk_pro7_vdec_quiesce()`, `mtk_pro7_vdec_irq_handler()`, using `delay((int)us)` exclusively.
-3. [test_p7w4_06_vdec.c](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_06_vdec_kernel/test_p7w4_06_vdec.c) — Host C11 ASan/UBSan test suite (`263` assertions) with simulated 7-block MT6757CD register bank and real-silicon AXI bus-hang fault detector.
-4. [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_06_vdec_kernel/REPORT.md) — This report.
+2. [mtk_pro7_vdec.c](mtk_pro7_vdec.c) — XNU-8796 `bsd/dev/` kernel driver exposing `/dev/meizu-vdec` (created **only** when `meizu_vdec=1`; default `0` -> **0 `ml_io_map()`, 0 MMIO, 0 devfs nodes, 0 overhead on QEMU/`vayu`**), `SYSCTL_DECL(_kern_meizu)`, `sysctl kern.meizu.vdec`, `mtk_pro7_vdec_init()`, `mtk_pro7_vdec_quiesce()`, `mtk_pro7_vdec_irq_handler()`, using `delay((int)us)` exclusively.
+3. [test_p7w4_06_vdec.c](test_p7w4_06_vdec.c) — Host C11 ASan/UBSan test suite (`263` assertions) with simulated 7-block MT6757CD register bank and real-silicon AXI bus-hang fault detector.
+4. [REPORT.md](REPORT.md) — This report.
 
 ---
 
 ## 2. Verified `MT6757CD` (`pro7s`) `VDEC` Hardware Register Table
 
 Primary sources audited read-only:
-- `[D1]` `/home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts`
-- `[K1]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c`
-- `[K2]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c`
-- `[K3]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c`
-- `[K4]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h`
-- `[K5]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h`
-- `[K6]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c`
-- `[K7]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h`
-- `[K8]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/include/hal_api.h`
+- `[D1]` `/work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts`
+- `[K1]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c`
+- `[K2]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c`
+- `[K3]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c`
+- `[K4]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h`
+- `[K5]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h`
+- `[K6]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c`
+- `[K7]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h`
+- `[K8]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/include/hal_api.h`
 
 | Block | Physical Base | Size | Key Registers / Bits | Provenance (`file:line`) |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Node `/dev/meizu-vdec` (`0660`, `root:wheel`) is registered **only** when boot-a
 
 ## 4. Verification Results (`build` VM, Ephemeral `$TD` Cleaned on Exit)
 
-All host tests and XNU-8796 kernel compilations executed inside `TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w4_06.XXXXXX)` with `trap "rm -rf $TD" EXIT` (zero binaries left in workspace):
+All host tests and XNU-8796 kernel compilations executed inside `TD=$(mktemp -d /work/spill/p7w4_06.XXXXXX)` with `trap "rm -rf $TD" EXIT` (zero binaries left in workspace):
 
 | Check | Toolchain & Flags | Result |
 | --- | --- | --- |

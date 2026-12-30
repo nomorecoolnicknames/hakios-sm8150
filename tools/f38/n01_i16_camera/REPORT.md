@@ -2,14 +2,14 @@
 
 **Target:** HakiOS iOS 16.5 (20F66) on POCO X3 Pro (`vayu`, SM8150-AC), round `f38`  
 **Artifacts:**
-- Patch script (idempotent): `/home/vlad/brawl2/f38-work/neon/n01_i16_camera/apply_n01_cam.py`
-- Host C11 unit test: `/home/vlad/brawl2/f38-work/neon/n01_i16_camera/test_n01_cam.c`
+- Patch script (idempotent): `/work/port/f38-work/neon/n01_i16_camera/apply_n01_cam.py`
+- Host C11 unit test: `/work/port/f38-work/neon/n01_i16_camera/test_n01_cam.c`
 
 ---
 
 ## Executive Summary
 
-Live diagnostics from phone `11cc4e72` (`live_cam_repro.txt`, `cam_log.txt`) revealed **four distinct issues** (one P0 kernel regression causing total `vayu_cam_check` failure across all 4 phases, one power/bandwidth starvation interaction with `vayu_f37=1`, one launchd domain mismatch explaining `camera_avtest`'s `0 video device(s)`, and one boot-order race on `/dev/hakios-mic` in `mediaserverd`, plus a double sensor bring-up inefficiency in `camera_device.c`):
+Live diagnostics from phone `<serial>` (`live_cam_repro.txt`, `cam_log.txt`) revealed **four distinct issues** (one P0 kernel regression causing total `vayu_cam_check` failure across all 4 phases, one power/bandwidth starvation interaction with `vayu_f37=1`, one launchd domain mismatch explaining `camera_avtest`'s `0 video device(s)`, and one boot-order race on `/dev/hakios-mic` in `mediaserverd`, plus a double sensor bring-up inefficiency in `camera_device.c`):
 
 | # | Symptom | Proven Root Cause | Fix (opt-in, `=0` default, on under `vayu_f38=1`) |
 |---|---|---|---|
@@ -156,7 +156,7 @@ All new boot-args default to **`0` (disabled)** so pre-f38 behavior is preserved
    - Full `diff -u` audited line by line; `ctx/` untouched.
 2. **Host C11 unit test (`test_n01_cam.c`)**:
    - Covers all 7 test suites (pre-f38 regression repro, 4-phase fix, multi-frame heartbeat & early exit, boot-arg precedence & clamping, `vayu_cpufreq_camera_hold` DDR/L3/thermal/SDP/refcount, `/dev/hakios-mic` lazy-open & stale-fd recovery, `vayu_cam_fast_open` double-bring-up elimination).
-   - **Host environment note:** `vlad-work` has no local C compiler installed (`/usr/local/bin/cc` is Claude Code; neither `gcc`, `clang`, `tcc`, nor `zig` is present on `vlad-work`), and build VM usage is forbidden by task rules. `test_n01_cam.c` has been written in pure ISO C11 with explicit `CHECK()` macros, `#ifndef` errno fallbacks, and explicit unsigned suffixes (`u`) so it compiles cleanly on the build VM with `cc -std=c11 -Wall -Wextra -Werror -O2`.
+   - **Host environment note:** `dev-host` has no local C compiler installed (`/usr/local/bin/cc` is Claude Code; neither `gcc`, `clang`, `tcc`, nor `zig` is present on `dev-host`), and build VM usage is forbidden by task rules. `test_n01_cam.c` has been written in pure ISO C11 with explicit `CHECK()` macros, `#ifndef` errno fallbacks, and explicit unsigned suffixes (`u`) so it compiles cleanly on the build VM with `cc -std=c11 -Wall -Wextra -Werror -O2`.
 3. **Recommended on-phone RAM-probe test plan (for next build round)**:
    - Boot with `vayu_f38=1` (or isolate with `vayu_cam_session_fix=1` alone first, then `+ vayu_cam_ddr_hold=1`).
    - With screen OFF (reproducing `live_cam_repro.txt`), run `/redwood/bin/vayu_cam_check` -> expect all 4 phases (`wide0`, `wide1`, `front`, `uw`) to pass with non-black frames and `cpufreq: vayu: camera hold ON/off` in 5140 log.

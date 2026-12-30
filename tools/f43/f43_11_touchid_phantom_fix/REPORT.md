@@ -1,7 +1,7 @@
 # Track F43-11 Report — Permanent Eradication of i16-f42 Touch ID Phantom Wrong-Finger Bug
 
 - **Target:** POCO X3 Pro (`vayu`, Qualcomm SM8150, Goodix GF3626 / `gfvayu` TA), iOS 16.5 (`20F66`, `i16-f43`) + iOS 27 userland compatibility (`f43_07`)
-- **Deliverables directory:** `/home/vlad/brawl2/f43-work/f43_11_touchid_phantom_fix/`
+- **Deliverables directory:** `/work/port/f43-work/f43_11_touchid_phantom_fix/`
 - **Constraints honored:** Zero live tree edits (`build` read-only via SSH), zero Codex calls, zero DualSense/gamepad code, zero secrets, explicit `=0` override precedence preserved on every single boot-arg.
 
 ---
@@ -23,10 +23,10 @@ On `triboot-f42-i16-daily-flash.img`, empty air triggered `"Повторите �
 
 | File | Purpose | Verification |
 |---|---|---|
-| [`vayu_fp_f43_logic.h`](file:///home/vlad/brawl2/f43-work/f43_11_touchid_phantom_fix/vayu_fp_f43_logic.h) | Pure freestanding C11 header (zero OS/libc-only dependencies): umbrella TA default + `no_assign` resolver with explicit `=0` override precedence, override-preserving `GF_CMD_*` table armer (`1006..1015` vs `1007..1016`), `fp_bio_auth`/`fp_bio_ids` `ENOTCONN` router, and `vayu_biod` fatal-vs-transient auth error classifier (with portable Darwin/XNU + host errno map). | GCC 11.4 `-ffreestanding -std=c11 -Wall -Wextra -Werror` **PASS**; G++ 11.4 `-std=c++17` **PASS**; Clang 14 `-ffreestanding -std=c11` **PASS**; Clang++ 14 `-std=c++17` **PASS**. |
-| [`apply_f43_11_touchid_fix.py`](file:///home/vlad/brawl2/f43-work/f43_11_touchid_phantom_fix/apply_f43_11_touchid_fix.py) | 2-pass idempotent, lexical brace-checked patcher (`--dry-run` / `--check` / `--apply`) for `vayu_fp_ta.c`, `vayu_fp.c`, and `vayu_biod.c` (automatically syncs `vayu_fp_f43_logic.h`). | Verified against live `build:/mnt/rb3/hakios-spill/i16-f12/` copies: `--dry-run` PASS, Pass 1 = `3/8/2` edits, `--check` PASS (`ALL APPLIED`), Pass 2 = `0/0/0` edits (`SHA256` 5/5 byte-identical), and commutative byte-identical compatibility with `f43_07` on `vayu_biod.c`. |
-| [`test_f43_11.c`](file:///home/vlad/brawl2/f43-work/f43_11_touchid_phantom_fix/test_f43_11.c) | Host C11 ASan+UBSan test suite covering default-OFF invariance, all 4 umbrella triggers (`vayu_f20`, `vayu_bio_unlock_f41`, `vayu_f43`, `vayu_fp_gf_real && vayu_bio`), explicit `=0` overrides, `GF_CMD` arming + override preservation, `ENOTCONN` routing, and `vayu_biod` fatal abort vs 4x transient retry (both host and exact Darwin/XNU errno numbers). | GCC 11.4 ASan+UBSan: **`232 PASS, 0 FAIL`**; Clang 14 ASan+UBSan: **`232 PASS, 0 FAIL`**. |
-| [`i16_f43_cmdline_delta.txt`](file:///home/vlad/brawl2/f43-work/f43_11_touchid_phantom_fix/i16_f43_cmdline_delta.txt) | Audited `f40` vs `f41` vs `f42` cmdline restoration & compaction delta for `i16-f43`, restoring Touch ID (`vayu_f20=1`, `vayu_f43=1`), LTE/IPA (`vayu_cell_lte=1`, `vayu_ipa_dl_rules=1`, `vayu_ipa_dl_rules_relbase=1`), BlastDoor, AirDrop, and F43-01 camera flash/torch (`vayu_cam_flash=1`, `vayu_torch_fix=2`, `vayu_cam_torch_sync=1`). | **222 tokens**, `3589 B` raw / **`3944 B`** with `+355 B` loader suffix (`<= 3950 B` strict cap, `151 B` under `4095 B` XNU `BOOT_ARGS`, `0` duplicates). |
+| [`vayu_fp_f43_logic.h`](vayu_fp_f43_logic.h) | Pure freestanding C11 header (zero OS/libc-only dependencies): umbrella TA default + `no_assign` resolver with explicit `=0` override precedence, override-preserving `GF_CMD_*` table armer (`1006..1015` vs `1007..1016`), `fp_bio_auth`/`fp_bio_ids` `ENOTCONN` router, and `vayu_biod` fatal-vs-transient auth error classifier (with portable Darwin/XNU + host errno map). | GCC 11.4 `-ffreestanding -std=c11 -Wall -Wextra -Werror` **PASS**; G++ 11.4 `-std=c++17` **PASS**; Clang 14 `-ffreestanding -std=c11` **PASS**; Clang++ 14 `-std=c++17` **PASS**. |
+| [`apply_f43_11_touchid_fix.py`](apply_f43_11_touchid_fix.py) | 2-pass idempotent, lexical brace-checked patcher (`--dry-run` / `--check` / `--apply`) for `vayu_fp_ta.c`, `vayu_fp.c`, and `vayu_biod.c` (automatically syncs `vayu_fp_f43_logic.h`). | Verified against live `build:/work/spill/i16-f12/` copies: `--dry-run` PASS, Pass 1 = `3/8/2` edits, `--check` PASS (`ALL APPLIED`), Pass 2 = `0/0/0` edits (`SHA256` 5/5 byte-identical), and commutative byte-identical compatibility with `f43_07` on `vayu_biod.c`. |
+| [`test_f43_11.c`](test_f43_11.c) | Host C11 ASan+UBSan test suite covering default-OFF invariance, all 4 umbrella triggers (`vayu_f20`, `vayu_bio_unlock_f41`, `vayu_f43`, `vayu_fp_gf_real && vayu_bio`), explicit `=0` overrides, `GF_CMD` arming + override preservation, `ENOTCONN` routing, and `vayu_biod` fatal abort vs 4x transient retry (both host and exact Darwin/XNU errno numbers). | GCC 11.4 ASan+UBSan: **`232 PASS, 0 FAIL`**; Clang 14 ASan+UBSan: **`232 PASS, 0 FAIL`**. |
+| [`i16_f43_cmdline_delta.txt`](i16_f43_cmdline_delta.txt) | Audited `f40` vs `f41` vs `f42` cmdline restoration & compaction delta for `i16-f43`, restoring Touch ID (`vayu_f20=1`, `vayu_f43=1`), LTE/IPA (`vayu_cell_lte=1`, `vayu_ipa_dl_rules=1`, `vayu_ipa_dl_rules_relbase=1`), BlastDoor, AirDrop, and F43-01 camera flash/torch (`vayu_cam_flash=1`, `vayu_torch_fix=2`, `vayu_cam_torch_sync=1`). | **222 tokens**, `3589 B` raw / **`3944 B`** with `+355 B` loader suffix (`<= 3950 B` strict cap, `151 B` under `4095 B` XNU `BOOT_ARGS`, `0` duplicates). |
 
 ---
 
@@ -57,18 +57,18 @@ On `triboot-f42-i16-daily-flash.img`, empty air triggered `"Повторите �
 ```bash
 # Dry-run first:
 python3 apply_f43_11_touchid_fix.py --dry-run \
-  --vayu-fp-ta /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
-  --vayu-fp    /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp.c \
-  --vayu-biod  /mnt/rb3/hakios-spill/i16-f12/ul/userland/src/vayu_biod.c
+  --vayu-fp-ta /work/spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
+  --vayu-fp    /work/spill/i16-f12/tree/bsd/dev/vayu_fp.c \
+  --vayu-biod  /work/spill/i16-f12/ul/userland/src/vayu_biod.c
 
 # Apply idempotently & verify:
 python3 apply_f43_11_touchid_fix.py --apply \
-  --vayu-fp-ta /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
-  --vayu-fp    /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp.c \
-  --vayu-biod  /mnt/rb3/hakios-spill/i16-f12/ul/userland/src/vayu_biod.c
+  --vayu-fp-ta /work/spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
+  --vayu-fp    /work/spill/i16-f12/tree/bsd/dev/vayu_fp.c \
+  --vayu-biod  /work/spill/i16-f12/ul/userland/src/vayu_biod.c
 
 python3 apply_f43_11_touchid_fix.py --check \
-  --vayu-fp-ta /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
-  --vayu-fp    /mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp.c \
-  --vayu-biod  /mnt/rb3/hakios-spill/i16-f12/ul/userland/src/vayu_biod.c
+  --vayu-fp-ta /work/spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c \
+  --vayu-fp    /work/spill/i16-f12/tree/bsd/dev/vayu_fp.c \
+  --vayu-biod  /work/spill/i16-f12/ul/userland/src/vayu_biod.c
 ```

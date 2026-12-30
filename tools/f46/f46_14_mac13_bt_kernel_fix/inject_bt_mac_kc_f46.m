@@ -4,7 +4,7 @@
  * Injected ONLY into /usr/sbin/bluetoothd when macos_bt_kc=1.
  *
  * Fixes R46-03 P0-2 (20x bluetoothd crash-loop in mac13-f45):
- *   ROOT CAUSE 1 (proven via live reproducer on macbuild, exit 134):
+ *   ROOT CAUSE 1 (proven via live reproducer on mac-host, exit 134):
  *     inject_bt_mac_kc_f45.m:557 called SecKeychainSetUserInteractionAllowed(false) inside
  *     __attribute__((constructor)) BEFORE line 562's first hk_log_line(). Because this dylib
  *     is loaded via DYLD_INSERT_LIBRARIES and links only Security + CoreFoundation (NOT
@@ -18,7 +18,7 @@
  *   ROOT CAUSE 2 (Mach-O / linker regression):
  *     mac13-f45 built libbt_mac_kc.dylib on Linux with xnu-clang (ld64.lld), emitting legacy
  *     LC_DYLD_INFO_ONLY + __DATA_CONST,__mod_init_func + __DATA,__la_symbol_ptr + minos 13.4
- *     against sdk 13.3 + unaligned 58975 B size. Native Apple clang/ld64 on macbuild with
+ *     against sdk 13.3 + unaligned 58975 B size. Native Apple clang/ld64 on mac-host with
  *     -arch arm64 -mmacosx-version-min=13.0 emits LC_DYLD_CHAINED_FIXUPS, LC_DYLD_EXPORTS_TRIE,
  *     __TEXT,__init_offsets, 16-byte aligned size, and 4 KiB-page adhoc LC_CODE_SIGNATURE
  *     (matching working f20/f24 binaries).
@@ -37,7 +37,7 @@
  *      waiting boundedly on kern.vayu_bt_ready (answering result=0, firmware=crbtfw21,
  *      manufacturer=29) + root-only 0600 atomic /var/db/bluetooth_kc.plist fallback.
  *
- * Build (on macbuild with native Apple clang/ld64):
+ * Build (on mac-host with native Apple clang/ld64):
  *   clang -arch arm64 -mmacosx-version-min=13.0 -O2 \
  *     -Wall -Wextra -Werror -Wno-deprecated-declarations -dynamiclib -fno-common -fno-objc-arc \
  *     -framework Security -framework CoreFoundation \

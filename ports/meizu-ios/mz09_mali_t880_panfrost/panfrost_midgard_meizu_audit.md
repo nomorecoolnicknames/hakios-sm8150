@@ -6,7 +6,7 @@
 
 ## 1. Critical Hardware Identification Correction (`0x0880` vs `0x0820`)
 
-Verified directly against **both** real MediaTek vendor kernels on `n8n` AND Mesa 25.0.7 on `build`:
+Verified directly against **both** real MediaTek vendor kernels on `lab-host` AND Mesa 25.0.7 on `build`:
 
 - `pro7s-kernel-lts44/.../mali_kbase_gpu_id.h:35-38` & `meizu_mx6_m95/.../mali_kbase_gpu_id.h:35-38`:
   ```c

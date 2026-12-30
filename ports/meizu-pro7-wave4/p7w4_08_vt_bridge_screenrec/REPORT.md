@@ -7,7 +7,7 @@ Task P7W4-08 delivers the native iOS 16.5 `VideoToolbox` hardware codec bridge a
 - **`/redwood/lib/libpro7_vcodec_vt.dylib`** — Injected via `/redwood/etc/inject.conf` (`kern.exec_inject`) into `mediaserverd`, `replayd`, `Camera`, and `MobileSafari` (**zero `DYLD_INSERT_LIBRARIES`**). Bridges `/dev/meizu-vdec` and `/dev/meizu-venc` into iOS 16.5 `VideoToolbox` (`VTDecompressionSession` / `VTCompressionSession`) and `replayd` (`◉` Control Center Screen Recording) with **automatic, zero-crash fallback** to Apple software `VCPH264` (`H264SW`) / `VCPHEVC`.
 - **`/redwood/bin/pro7_screenrec`** — Standalone on-device H.264 `.mp4` screen recorder supporting PRO 7 portrait `1080×1920` and `540×960` (plus arbitrary even `64×64..1920×1920`), probing `/dev/meizu-venc` first and cleanly falling back to the built-in spec-compliant H.264 Constrained Baseline I-PCM encoder + zero-heap ISO BMFF `.mp4` streaming muxer on `--dry-run` or whenever `/dev/meizu-venc` is absent/faulted.
 
-### Deliverables (`/home/vlad/brawl2/meizu-pro7-wave4/p7w4_08_vt_bridge_screenrec/`)
+### Deliverables (`/work/port/meizu-pro7-wave4/p7w4_08_vt_bridge_screenrec/`)
 
 1. **`pro7_vcodec_vt_logic.h`** — Pure freestanding C11 header (**zero heap allocation, zero libc dependency**; verified under `-std=c11 -ffreestanding -Wall -Wextra -Wpedantic -Werror` with both GCC and Clang):
    - Shared userspace/kernel ioctl ABI structs & XNU Darwin ioctl numbers (`MEIZU_VDEC_IOC_*` group `'D'`, `MEIZU_VENC_IOC_*` group `'E'`) with compile-time `_Static_assert` size, alignment, and command-code verification.
@@ -71,7 +71,7 @@ When both `meizu_vdec=0` and `meizu_venc=0`, `pro7_vcodec_vt_init()` exits immed
 
 ## 3. Host ASan/UBSan Tests & Live `.mp4` Verification
 
-Executed on `remeizu-build-base` inside ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w4_08.XXXXXX` (`trap 'rm -rf "$TD"' EXIT`), compiled with `-std=c11 -O2 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer` and run under `setarch x86_64 -R`:
+Executed on `build-host` inside ephemeral `mktemp -d /work/spill/p7w4_08.XXXXXX` (`trap 'rm -rf "$TD"' EXIT`), compiled with `-std=c11 -O2 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer` and run under `setarch x86_64 -R`:
 
 | Check | Toolchain | Result |
 |---|---|---|
@@ -84,7 +84,7 @@ Executed on `remeizu-build-base` inside ephemeral `mktemp -d /mnt/rb3/hakios-spi
 
 ### ISO BMFF `.mp4` Box & Bitstream Verification Output
 
-(`ffprobe` is not installed on `remeizu-build-base`; verified with strict Python 3 ISO BMFF recursive box parser + `avcC` SPS/PPS + per-sample `stsz`/`stco`/`mdat` AVCC IDR NAL audit):
+(`ffprobe` is not installed on `build-host`; verified with strict Python 3 ISO BMFF recursive box parser + `avcC` SPS/PPS + per-sample `stsz`/`stco`/`mdat` AVCC IDR NAL audit):
 
 ```text
 MP4_OK: dry_gcc.mp4   size=23624506  top=['ftyp', 'free', 'mdat', 'moov'] brand=mp42 540x960 avcC(prof=66,lvl=31,sps=21B,pps=4B) samples=30  sync=30  all_idr_avcc_ok=1
@@ -96,7 +96,7 @@ MP4_OK: dry_clang.mp4 size=23624506  top=['ftyp', 'free', 'mdat', 'moov'] brand=
 
 ## 4. Real `arm64-apple-ios16.5` Mach-O Builds & ARMv8.0-A Instruction Audit
 
-Built on `remeizu-build-base` with `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wall -Wextra -Werror -Wl,-adhoc_codesign` and audited via `build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
+Built on `build-host` with `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wall -Wextra -Werror -Wl,-adhoc_codesign` and audited via `build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
 
 | Artifact | Mach-O Type & Flags | File Size | Exec Size | Linked Libraries | ARMv8.0-A Traps | HINT NOPs (`--strict-hints`) | Status |
 |---|---|---:|---:|---|---:|---:|---|

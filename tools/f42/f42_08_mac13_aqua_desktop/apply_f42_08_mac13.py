@@ -2,7 +2,7 @@
 """
 F42-08 Idempotent 2-pass Brace-Checked Patcher for macOS 13.4 Real Aqua Desktop
 Handover + Apple USB 05ac:12a8 + Live 5141 Diagnostics on HakiOS / POCO X3 Pro
-(`vayu`, SM8150, `/mnt/rb3/hakios-spill/mac-f12/tree` on top of `f41`).
+(`vayu`, SM8150, `/work/spill/mac-f12/tree` on top of `f41`).
 
 All new behavior is strictly opt-in (default=0) behind `vayu_union_eof_fix=1` /
 `vayu_mac_f42=1`. ZERO DualSense / gamepad code. ZERO secrets.
@@ -31,7 +31,7 @@ Fixes applied:
        USBMux `05ac:12a8` readiness (`wanted`, `apple_vid`, `fifo_ok`).
 
 Usage:
-  python3 apply_f42_08_mac13.py --root /mnt/rb3/hakios-spill/mac-f12/tree [--check]
+  python3 apply_f42_08_mac13.py --root /work/spill/mac-f12/tree [--check]
 """
 
 from __future__ import annotations

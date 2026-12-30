@@ -2,16 +2,16 @@
 
 ## 1. Deliverables Produced
 
-All files are written strictly inside `/home/vlad/brawl2/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/`:
+All files are written strictly inside `/work/port/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/`:
 
-1. [`mtk_pro7_cpufreq_thermal_logic.h`](file:///home/vlad/brawl2/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/mtk_pro7_cpufreq_thermal_logic.h) — Freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) PLL encoder/decoder, verified `MT6757CD` CPU/CCI/Mali OPP tables, `MT6355` PMIC voltage/slew & `VSRAM-VPROC` tracker, mode-gated DVFS safety executor (`mode 0/1/2`), `THERM_CTRL` eFuse calibration & 4-stage hysteretic throttle FSM, and Cortex-A53 `busy_floor` + proportional governor.
-2. [`mtk_pro7_cpufreq_thermal.c`](file:///home/vlad/brawl2/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/mtk_pro7_cpufreq_thermal.c) — XNU-8796 `bsd/dev/` kernel module with boot-args (`meizu_cpufreq=0|1|2`, `meizu_mali_mhz=N`, `meizu_thermal=0|1`, `meizu_cpufreq_turbo=0|1`, `meizu_cpufreq_busy_floor=N`, `meizu_cpufreq_gov_ms=N`), `kern.meizu.*` sysctls, weak `HakiosThermalReport()` integration, and clean `meizu_pro7_cpufreq_quiesce()`.
-3. [`test_p7_03_cpufreq_thermal.c`](file:///home/vlad/brawl2/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/test_p7_03_cpufreq_thermal.c) — 609-assertion host C11 ASan+UBSan verification suite.
-4. [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-work/p7_03_pro7_cpufreq_thermal/REPORT.md) — This technical report.
+1. [`mtk_pro7_cpufreq_thermal_logic.h`](mtk_pro7_cpufreq_thermal_logic.h) — Freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) PLL encoder/decoder, verified `MT6757CD` CPU/CCI/Mali OPP tables, `MT6355` PMIC voltage/slew & `VSRAM-VPROC` tracker, mode-gated DVFS safety executor (`mode 0/1/2`), `THERM_CTRL` eFuse calibration & 4-stage hysteretic throttle FSM, and Cortex-A53 `busy_floor` + proportional governor.
+2. [`mtk_pro7_cpufreq_thermal.c`](mtk_pro7_cpufreq_thermal.c) — XNU-8796 `bsd/dev/` kernel module with boot-args (`meizu_cpufreq=0|1|2`, `meizu_mali_mhz=N`, `meizu_thermal=0|1`, `meizu_cpufreq_turbo=0|1`, `meizu_cpufreq_busy_floor=N`, `meizu_cpufreq_gov_ms=N`), `kern.meizu.*` sysctls, weak `HakiosThermalReport()` integration, and clean `meizu_pro7_cpufreq_quiesce()`.
+3. [`test_p7_03_cpufreq_thermal.c`](test_p7_03_cpufreq_thermal.c) — 609-assertion host C11 ASan+UBSan verification suite.
+4. [`REPORT.md`](REPORT.md) — This technical report.
 
 ---
 
-## 2. Verified Hardware Register & Driver Citations (`pro7s-stock-boot-dtb.dts` & `n8n:/srv/forge/android/pro7s-kernel-lts44`)
+## 2. Verified Hardware Register & Driver Citations (`pro7s-stock-boot-dtb.dts` & `lab-host:/srv/forge/android/pro7s-kernel-lts44`)
 
 ### 2.1 Critical Hardware Findings Caught During Source Inspection
 1. **Main PMIC on PRO 7 Standard (`MT6757CD`) is `MT6355`, NOT `MT6351`:**
@@ -90,7 +90,7 @@ Because Cortex-A53 is a narrow in-order dual-issue core, iOS SpringBoard layout,
 
 ## 5. Verification Results
 
-All tests executed on `build` VM inside an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7_03.XXXXXX` directory (`trap "rm -rf $TD" EXIT`); zero live trees touched.
+All tests executed on `build` VM inside an ephemeral `mktemp -d /work/spill/p7_03.XXXXXX` directory (`trap "rm -rf $TD" EXIT`); zero live trees touched.
 
 | Verification Check | Toolchain / Flags | Result |
 |---|---|---|

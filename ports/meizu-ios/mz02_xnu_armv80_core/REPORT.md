@@ -1,7 +1,7 @@
 # MZ02 — XNU-8796 ARMv8.0-A Core Port for Meizu PRO 7 (`MT6757CD`) & Meizu MX6 (`MT6797`)
 
-**Deliverable Directory:** `/home/vlad/brawl2/meizu-ios-work/mz02_xnu_armv80_core/`  
-**Target XNU Tree Verified (Read-Only Shadow Copy):** `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
+**Deliverable Directory:** `/work/port/meizu-ios-work/mz02_xnu_armv80_core/`  
+**Target XNU Tree Verified (Read-Only Shadow Copy):** `build:/work/spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
 **Upstream Reference Inspected:** `wt-upstream-main` (`remotes/upstream/mtk`: `gic_v3_irq.c`, `psci_smp.c/.h`, `loader_return.c`, `generic_arm64_support.c`, `GenericARMPE.cpp`, `docs/mtk-porting.md`)
 
 ---
@@ -57,9 +57,9 @@ All physical MMIO bases, SPIs, timer frequencies, PSCI FIDs, and CPU MPIDRs were
 
 Suites covered: `test_board_profiles_and_timer`, `test_boot_args_precedence`, `test_mtk_uart_regshift_lk_baud_and_ring`, `test_gicv3_eoimode_and_sysirq_2bank` (exhaustive SPI `0..383` sweep on both PRO 7 and MX6), `test_toprgu_wdt_state_machine`, `test_psci_fallback_and_10core_mpidr`, `test_loader_return_state_machine`.
 
-### 3.2 Shadow Copy 2-Pass Patcher Verification (Temporary `mktemp -d` Copy of `build:/mnt/rb3/hakios-spill/i16-f12/tree/`)
+### 3.2 Shadow Copy 2-Pass Patcher Verification (Temporary `mktemp -d` Copy of `build:/work/spill/i16-f12/tree/`)
 
-Live tree `/mnt/rb3/hakios-spill/i16-f12/tree/` was **never mutated**. On a temporary shadow copy:
+Live tree `/work/spill/i16-f12/tree/` was **never mutated**. On a temporary shadow copy:
 - `--check`: **9 / 9 targets OK** (all anchors unique, all C/H files lexically brace-balanced).
 - `--apply` Pass 1 vs Pass 2: **9 / 9 files SHA-256 byte-for-byte identical** (`diff` empty):
 

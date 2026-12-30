@@ -5,7 +5,7 @@
 # Usage:
 #   bash build_f47_04_probe.sh --target i16   --out-dir /tmp/probe_out
 #   bash build_f47_04_probe.sh --target mac13 --out-dir /tmp/probe_out
-#   bash build_f47_04_probe.sh --target i27   --out-dir /tmp/probe_out   # on macbuild (Darwin)
+#   bash build_f47_04_probe.sh --target i27   --out-dir /tmp/probe_out   # on mac-host (Darwin)
 #   bash build_f47_04_probe.sh --target all   --out-dir /tmp/probe_out   # builds targets supported on host
 #
 # Strict Gate on EVERY binary:
@@ -22,9 +22,9 @@ TARGET="all"
 OUT_DIR=""
 
 I16_SDK="${I16_SDK:-${HOME}/theos/sdks/iPhoneOS16.5.sdk}"
-MAC13_SDK="${MAC13_SDK:-/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
-I16_LD64="${I16_LD64:-/mnt/forge/vlad/hakios/legacy/xnu-deps/host/bin/ld64}"
-MAC13_LD64="${MAC13_LD64:-/mnt/rb3/hakios-spill/f10-mac/ul/xnu-deps/host/bin/ld64}"
+MAC13_SDK="${MAC13_SDK:-/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
+I16_LD64="${I16_LD64:-/work/hakios/legacy/xnu-deps/host/bin/ld64}"
+MAC13_LD64="${MAC13_LD64:-/work/spill/f10-mac/ul/xnu-deps/host/bin/ld64}"
 MIN_IOS="${MIN_IOS:-16.5}"
 MIN_MACOS="${MIN_MACOS:-13.3}"
 
@@ -199,7 +199,7 @@ build_i27() {
     local out="$OUT_DIR/vayu_airdrop_probe.i27"
     echo "=== Building i27 (arm64e pac_ret=0 pac_call=0) -> $out ==="
     if [[ "$HOST_OS" != "Darwin" ]]; then
-        echo "ERROR: i27 arm64e target requires macbuild (Darwin Xcode SDK)" >&2
+        echo "ERROR: i27 arm64e target requires mac-host (Darwin Xcode SDK)" >&2
         return 1
     fi
     local sdk clang_bin

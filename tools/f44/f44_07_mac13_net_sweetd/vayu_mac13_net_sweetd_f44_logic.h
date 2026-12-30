@@ -601,7 +601,7 @@ vayu_wifi_up_valid_username(const char *name)
 }
 
 /* ============================================================================
- * 3. sweetd Compatibility Helpers (matching sweetd.c & gunwest eyes.py)
+ * 3. sweetd Compatibility Helpers (matching sweetd.c & phone-host eyes.py)
  * ============================================================================ */
 
 #define VAYU_SWEETD_PORT            5143U

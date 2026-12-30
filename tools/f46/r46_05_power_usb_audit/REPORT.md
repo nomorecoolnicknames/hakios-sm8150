@@ -1,19 +1,19 @@
 # R46-05 Cross-OS Power, Thermals, Sleep, Watchdog & USB Stability Audit
 
-- **Device:** POCO X3 Pro (`vayu`, Qualcomm SM8150, `11cc4e72`)
+- **Device:** POCO X3 Pro (`vayu`, Qualcomm SM8150, `<serial>`)
 - **Targets Audited:** iOS 16.5 (`i16-f45`), iOS 27 (`i27-f45`), macOS 13.4 (`mac13-f45`, plus `mac13-f44b` 6h51m soak baseline)
 - **Mode:** Strictly READ-ONLY (zero phone/adb/fastboot touches, zero live tree mutations, zero Codex/subagents, zero secrets, zero blind PMIC writes)
 - **Sources Inspected:**
-  - Live `gunwest` logs:
-    - `/home/gun/vayu-claude/part4/f45-probe/i16-f45-run/i16_f45_5140.log` (2,308 lines, 161 KB — early boot snapshot)
-    - `/home/gun/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (15,707 lines, 1.1 MB)
-    - `/home/gun/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (43,621 lines, 6.5 MB, 3m20s window)
-    - `/home/gun/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log` (33,391 lines, 4.9 MB, 3m03s boot window; paired with 6h51m soak screenshot `mac13_f44b_6h_upright.png`)
+  - Live `phone-host` logs:
+    - `/work/phone/vayu-claude/part4/f45-probe/i16-f45-run/i16_f45_5140.log` (2,308 lines, 161 KB — early boot snapshot)
+    - `/work/phone/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (15,707 lines, 1.1 MB)
+    - `/work/phone/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (43,621 lines, 6.5 MB, 3m20s window)
+    - `/work/phone/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log` (33,391 lines, 4.9 MB, 3m03s boot window; paired with 6h51m soak screenshot `mac13_f44b_6h_upright.png`)
   - Kernel trees:
-    - `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/` (`XNU-8796`)
-    - `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/` (`XNU-8796`)
-    - `macbuild:~/hakios-build/vayu-shared/bsd/dev/` (`XNU-12377`)
-  - Cmdlines & local reports: `build:/mnt/rb3/hakios-spill/f44-work/mac13_f44b_cmdline.txt`, `f45-work/mac13_f45_cmdline.txt`, local `f45_05_i27_fluency/REPORT.md`, `f45_09_i27_outdoor_fixes/REPORT.md`, `f45_10_i16_outdoor_fixes/REPORT.md`, `reports/f45-results.md`, `reports/HARDWARE-OS-MATRIX.md`.
+    - `build:/work/spill/i16-f12/tree/bsd/dev/` (`XNU-8796`)
+    - `build:/work/spill/mac-f12/tree/bsd/dev/` (`XNU-8796`)
+    - `mac-host:~/hakios-build/vayu-shared/bsd/dev/` (`XNU-12377`)
+  - Cmdlines & local reports: `build:/work/spill/f44-work/mac13_f44b_cmdline.txt`, `f45-work/mac13_f45_cmdline.txt`, local `f45_05_i27_fluency/REPORT.md`, `f45_09_i27_outdoor_fixes/REPORT.md`, `f45_10_i16_outdoor_fixes/REPORT.md`, `reports/f45-results.md`, `reports/HARDWARE-OS-MATRIX.md`.
 
 ---
 
@@ -45,9 +45,9 @@
   - `mac13_f44b_5140.log`: **`238/436` ticks throttled**, plus **`4` ticks SDP hold `on`** when VBAT dropped **`3761 -> 3554 mV`** (`11% -> 8%`, `I=-1060 mA` net drain).
 - **Source Evidence:**
   - `mac13_f45_cmdline.txt`: **`cpufreq_screen_off=1` is NOT set**; **`vayu_ddr_off_vote` is NOT set**; **`vayu_chg_sdp_cap=1` is NOT set**; **`cpufreq_idle_tick_ms=500`** (vs `1000` on `i27`).
-  - `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`:
+  - `build:/work/spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`:
     - `vayu_ddr_off_vote` is **completely absent** (`has_ddr_off_vote=False`), whereas `i16-f12` drops DDR BW vote `16383 -> 4096` on screen-off (`vayu_cpufreq.c:786, 1894-1895`).
-    - **Unported in `vayu-shared` (i27) too:** `vayu_ddr_off_vote` does not exist in `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_cpufreq.c`.
+    - **Unported in `vayu-shared` (i27) too:** `vayu_ddr_off_vote` does not exist in `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_cpufreq.c`.
   - `mac-f12/tree/bsd/dev/vayu_wifi_sta.c:1848`: unconditionally calls `(void)ps_off(o);` — **`vayu_wifi_ps=1` does NOT exist on `mac-f12`**, leaving WCN3990 Wi-Fi permanently in active RX (no STA power-save).
   - `mac-f12/tree/bsd/dev/vayu_adreno.c:4201-4228`: `gpu_idle_thread()` polls every `100 ms` forever and does **not** check `vayu_display_is_off()`.
   - `mac-f12/tree/bsd/dev/vayu_wifi_awdl.c:277, 817-875`: `awdl_hb_cb()` transmits AWDL PSF/MIF presence heartbeats every **`220 ms`** continuously (`display_is_off=False` — never pauses when the screen is off!).

@@ -42,7 +42,7 @@ In `mac-f12/tree/bsd/dev/vayu_bt.c`:
 
 ## 2. F47-02 Solution Architecture
 
-### Pure Freestanding Logic Header: [vayu_bt_airdrop_f47_logic.h](file:///home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/vayu_bt_airdrop_f47_logic.h)
+### Pure Freestanding Logic Header: [vayu_bt_airdrop_f47_logic.h](vayu_bt_airdrop_f47_logic.h)
 - **8-Slot Multi-Instance Manager (`0xfd48..0xfd4e`)**:
   - `0xfd48` allocates a unique free `inst_id` (`0..7`), returns `CC status=0x00 + inst_id` (or `0x07 Memory Capacity Exceeded` with 0 extra bytes if full — never asserts `_BCM_CreateMultiAdvInstParser`).
   - Tracks per-instance `(addr_type, addr, params, adv_data, scan_rsp, enabled, continuity_type, seq)`.
@@ -80,11 +80,11 @@ In `mac-f12/tree/bsd/dev/vayu_bt.c`:
 
 ## 3. Deliverables & Verification Summary
 
-All deliverables live in `/home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/`:
-- [vayu_bt_airdrop_f47_logic.h](file:///home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/vayu_bt_airdrop_f47_logic.h) — Pure freestanding C11 BLE Continuity Multi-Adv TX bridge + H4 RX filter.
-- [apply_f47_02_ble_tx.py](file:///home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/apply_f47_02_ble_tx.py) — 2-pass idempotent, brace-checked patcher for `i16`, `i27`, and `mac13`.
-- [test_f47_02.c](file:///home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/test_f47_02.c) — Host unit test suite reproducing real `bluetoothd` sequences from `i16_f46_airdrop_live2_5140.log` + multi-instance preemption + 1-byte-chunk poisoned `0x3e`/ACL RX stress tests + macOS `tty` `leinit` ordering.
-- [REPORT.md](file:///home/vlad/brawl2/f47-work/f47_02_airdrop_ble_tx/REPORT.md) — This report.
+All deliverables live in `/work/port/f47-work/f47_02_airdrop_ble_tx/`:
+- [vayu_bt_airdrop_f47_logic.h](vayu_bt_airdrop_f47_logic.h) — Pure freestanding C11 BLE Continuity Multi-Adv TX bridge + H4 RX filter.
+- [apply_f47_02_ble_tx.py](apply_f47_02_ble_tx.py) — 2-pass idempotent, brace-checked patcher for `i16`, `i27`, and `mac13`.
+- [test_f47_02.c](test_f47_02.c) — Host unit test suite reproducing real `bluetoothd` sequences from `i16_f46_airdrop_live2_5140.log` + multi-instance preemption + 1-byte-chunk poisoned `0x3e`/ACL RX stress tests + macOS `tty` `leinit` ordering.
+- [REPORT.md](REPORT.md) — This report.
 
 ### Verification Results (100% Read-Only Against Live Trees; Ephemeral `/tmp` Copies Cleaned)
 | Check | Result |

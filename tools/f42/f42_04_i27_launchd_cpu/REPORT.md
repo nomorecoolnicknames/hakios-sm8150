@@ -16,23 +16,23 @@
 
 ---
 
-## 2. Deliverables (`/home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/`)
+## 2. Deliverables (`/work/port/f42-work/f42_04_i27_launchd_cpu/`)
 
 | File | Description |
 |---|---|
-| [vayu_launchd_merge_rules.f42.h](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/vayu_launchd_merge_rules.f42.h) | Pure C11 declarative rules (`VLM_DISABLE_RULES[16]`, 5 stripped keys, `disabled.plist` + `disabled.501.plist` targets, `bluetoothd` `mobile:mobile` + `replayd` preservation, 54-entry protected comm/label/key guards, and `vlm_validate_rules()` self-validator). |
-| [vayu_launchd_merge.f42.c](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/vayu_launchd_merge.f42.c) | Arm64e CoreFoundation pre-PID-1 merger for `/private/bootstrap/bin/vayu_launchd_merge`: atomically updates `launchd.plist` (preserving `.stock` backup, `bluetoothd` as `mobile`, `replayd`, and `libprefs27.dylib` / `libwall27.dylib` / `libhakios-replay.dylib` overlays) and atomically syncs BOTH `disabled.plist` and `disabled.501.plist` (idempotent on 2nd run). |
-| [vayu_i27_perf_sleep_logic.h](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/vayu_i27_perf_sleep_logic.h) | Updated F42-04 shared C11/C++17 kernel logic header (preserving all F41 `fb_flip`, sleep/wake, `vsync`, `cpufreq`, and Adreno 640 Turbo v2 invariants while adding non-zero `WIFEXITED` exit pacing, `VAYU_CALM27_MAX_SLEEPERS = 32`, `VAYU_CALM27_SLOTS = 64`, 16-entry disable list, and expanded protected daemon list). |
-| [apply_f42_04_i27_kernel.py](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/apply_f42_04_i27_kernel.py) | Brace-checked, 2-pass idempotent XNU-12377 kernel patcher on top of `f41` updating `bsd/sys/vayu_i27_perf_sleep_logic.h`, `bsd/dev/vayu_proclog.c`, and `bsd/kern/kern_exit.c` (with `--check` and `--self-test`). |
-| [test_f42_04.c](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/test_f42_04.c) | Host C11 ASan + UBSan test suite compiling and running `vayu_launchd_merge.f42.c` directly on real temp `launchd.plist`, `disabled.plist`, `disabled.501.plist`, and `disabled.0.plist` files via an in-process XML-plist CoreFoundation test shim, plus protected-list safety, non-zero exit pacing, and 32-sleeper tests. |
-| [REPORT.md](file:///home/vlad/brawl2/f42-work/f42_04_i27_launchd_cpu/REPORT.md) | This report. |
+| [vayu_launchd_merge_rules.f42.h](vayu_launchd_merge_rules.f42.h) | Pure C11 declarative rules (`VLM_DISABLE_RULES[16]`, 5 stripped keys, `disabled.plist` + `disabled.501.plist` targets, `bluetoothd` `mobile:mobile` + `replayd` preservation, 54-entry protected comm/label/key guards, and `vlm_validate_rules()` self-validator). |
+| [vayu_launchd_merge.f42.c](vayu_launchd_merge.f42.c) | Arm64e CoreFoundation pre-PID-1 merger for `/private/bootstrap/bin/vayu_launchd_merge`: atomically updates `launchd.plist` (preserving `.stock` backup, `bluetoothd` as `mobile`, `replayd`, and `libprefs27.dylib` / `libwall27.dylib` / `libhakios-replay.dylib` overlays) and atomically syncs BOTH `disabled.plist` and `disabled.501.plist` (idempotent on 2nd run). |
+| [vayu_i27_perf_sleep_logic.h](vayu_i27_perf_sleep_logic.h) | Updated F42-04 shared C11/C++17 kernel logic header (preserving all F41 `fb_flip`, sleep/wake, `vsync`, `cpufreq`, and Adreno 640 Turbo v2 invariants while adding non-zero `WIFEXITED` exit pacing, `VAYU_CALM27_MAX_SLEEPERS = 32`, `VAYU_CALM27_SLOTS = 64`, 16-entry disable list, and expanded protected daemon list). |
+| [apply_f42_04_i27_kernel.py](apply_f42_04_i27_kernel.py) | Brace-checked, 2-pass idempotent XNU-12377 kernel patcher on top of `f41` updating `bsd/sys/vayu_i27_perf_sleep_logic.h`, `bsd/dev/vayu_proclog.c`, and `bsd/kern/kern_exit.c` (with `--check` and `--self-test`). |
+| [test_f42_04.c](test_f42_04.c) | Host C11 ASan + UBSan test suite compiling and running `vayu_launchd_merge.f42.c` directly on real temp `launchd.plist`, `disabled.plist`, `disabled.501.plist`, and `disabled.0.plist` files via an in-process XML-plist CoreFoundation test shim, plus protected-list safety, non-zero exit pacing, and 32-sleeper tests. |
+| [REPORT.md](REPORT.md) | This report. |
 
 ---
 
 ## 3. Build & Apply Commands
 
 ```sh
-# 1. Build /private/bootstrap/bin/vayu_launchd_merge on macbuild (arm64e PAC-safe)
+# 1. Build /private/bootstrap/bin/vayu_launchd_merge on mac-host (arm64e PAC-safe)
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 clang -arch arm64e -fno-ptrauth-returns -O2 -Wall -Wextra -Werror \
       -miphoneos-version-min=16.0 -isysroot "$SDK" \

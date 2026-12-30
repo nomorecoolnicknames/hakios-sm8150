@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """verify_f47_artifacts.py — Pre-flight automated validator & SHA-256 manifest
-gate for all 3 HakiOS `f47` OS artifacts on POCO X3 Pro (`vayu`, SM8150, `11cc4e72`).
+gate for all 3 HakiOS `f47` OS artifacts on POCO X3 Pro (`vayu`, SM8150, `<serial>`).
 
 Upgraded from verify_f46_artifacts.py -> preserves ALL `f46` safety invariants
 and adds `--strict-f47` gating:
@@ -770,7 +770,7 @@ def verify_artifact(path: str, expected_os: str = None, strict_f46: bool = False
 def build_manifest(records):
     return {
         "schema": MANIFEST_SCHEMA_F47,
-        "device": "11cc4e72",
+        "device": os.environ.get("SERIAL"),
         "layout_guard": {
             "partition": "sda35",
             "layout_lba": MACOS_LAYOUT_LBA,

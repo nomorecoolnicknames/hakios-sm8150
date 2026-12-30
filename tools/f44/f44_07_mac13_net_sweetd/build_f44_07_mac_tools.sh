@@ -10,13 +10,13 @@
 #   ./build_f44_07_mac_tools.sh [all|--macos|--host-test|--plists]
 #
 # Optional env vars:
-#   USERLAND_DIR=/mnt/rb3/hakios-spill/f10-mac/ul/userland
-#   MACOS_SDK=/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk
+#   USERLAND_DIR=/work/spill/f10-mac/ul/userland
+#   MACOS_SDK=/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk
 #   OUT_DIR=./out
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-USERLAND_DIR="${USERLAND_DIR:-/mnt/rb3/hakios-spill/f10-mac/ul/userland}"
+USERLAND_DIR="${USERLAND_DIR:-/work/spill/f10-mac/ul/userland}"
 OUT_DIR="${OUT_DIR:-$SCRIPT_DIR/out}"
 MODE="${1:-all}"
 
@@ -96,18 +96,18 @@ build_macos_arm64() {
 			cc="$MACOS_CC"
 		elif command -v xnu-clang >/dev/null 2>&1; then
 			cc="$(command -v xnu-clang)"
-		elif [ -x "/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/clang" ]; then
-			cc="/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin/clang"
+		elif [ -x "/work/hakios/theos/toolchain/linux/iphone/bin/clang" ]; then
+			cc="/work/hakios/theos/toolchain/linux/iphone/bin/clang"
 			extra_ld=(-Wl,-platform_version,macos,13.4,13.3)
 		else
 			echo "ERROR: no Darwin cross-compiler found (set MACOS_CC)" >&2
 			exit 1
 		fi
 		if [ -z "$sdk" ]; then
-			if [ -d "/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk" ]; then
-				sdk="/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk"
-			elif [ -d "/mnt/forge/vlad/hakios/theos/sdks/MacOSX13.3.sdk" ]; then
-				sdk="/mnt/forge/vlad/hakios/theos/sdks/MacOSX13.3.sdk"
+			if [ -d "/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk" ]; then
+				sdk="/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk"
+			elif [ -d "/work/hakios/theos/sdks/MacOSX13.3.sdk" ]; then
+				sdk="/work/hakios/theos/sdks/MacOSX13.3.sdk"
 			else
 				echo "ERROR: MacOSX13.3.sdk not found (set MACOS_SDK)" >&2
 				exit 1
@@ -166,7 +166,7 @@ build_macos_arm64() {
 		"$OUT_DIR/redwood/share/macos-jobs/sweetd/LaunchDaemons/com.hakios.sweetd.plist" \
 		"$OUT_DIR/redwood/share/macos-jobs/wifi-up/LaunchDaemons/com.hakios.wifi-native.plist"
 	echo "[f44-07] NOTE (zero-secret): at image-pack time, copy existing sweetd.token (0600) to"
-	echo "         resident:/redwood/etc/sweetd.token (matching gunwest SWEETD_TOKEN) and add sweetd=1."
+	echo "         resident:/redwood/etc/sweetd.token (matching phone-host SWEETD_TOKEN) and add sweetd=1."
 }
 
 case "$MODE" in

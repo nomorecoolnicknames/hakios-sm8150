@@ -345,7 +345,7 @@ def run_self_test() -> int:
     """
     print("=== apply_f42_04_i27_kernel.py --self-test ===")
     here = pathlib.Path(__file__).resolve().parent
-    repo = pathlib.Path("/home/vlad/brawl2")
+    repo = pathlib.Path("/work/port")
     f42_header = here / "vayu_i27_perf_sleep_logic.h"
     f41_header = repo / "f41-work" / "f41_06_i27_60fps_turbo_sleep" / "vayu_i27_perf_sleep_logic.h"
     f41_patcher = repo / "f41-work" / "f41_06_i27_60fps_turbo_sleep" / "apply_f41_06_kernel.py"

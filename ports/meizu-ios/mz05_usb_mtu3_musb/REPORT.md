@@ -1,14 +1,14 @@
 # MZ05 Report — MediaTek Polled-PIO USB Device Controller Bottom-Half (`MTU3` & `MUSB`) + Zero-Duplication `vayu_usbnet_{ecm,mux}` Bridge
 
 **Date:** 2026-12-21  
-**Workspace:** `/home/vlad/brawl2/meizu-ios-work/mz05_usb_mtu3_musb/`  
+**Workspace:** `/work/port/meizu-ios-work/mz05_usb_mtu3_musb/`  
 **Scope:** Polled-PIO UDC bottom-half drivers (`mtk_mtu3.c`, `mtk_musb.c`, `mtk_usbnet_bridge.c`, `mtk_usb_udc_logic.h`) plugging directly into HakiOS `vayu_usbnet_ecm.c` (`en2` `10.11.0.2/24`, TCP `5140`/`5141`/`5143`) and `vayu_usbnet_mux.c` (`05ac:12a8` Apple USBMux/Lockdown/AFC Interface 2).
 
 ---
 
 ## 1. Critical Hardware Truth Discovery (Stock DTBs & Vendor Kernels)
 
-Direct inspection of the real stock DTBs and real `n8n` vendor kernel trees overturned two earlier assumptions from web-only research (`M08_mtk_usb_musb_mtu3.md`):
+Direct inspection of the real stock DTBs and real `lab-host` vendor kernel trees overturned two earlier assumptions from web-only research (`M08_mtk_usb_musb_mtu3.md`):
 
 1. **BOTH Meizu PRO 7 Standard (`MT6757CD`) AND Meizu MX6 (`MT6797`) use MediaTek `SSUSB / MTU3 (MU3D)` at `0x11270000` as their active primary USB device controller!**
    - **PRO 7 (`MT6757CD`):**
@@ -26,7 +26,7 @@ Direct inspection of the real stock DTBs and real `n8n` vendor kernel trees over
          - Device IRQ: **GIC SPI 127** (`0x7f`, `IRQ_TYPE_LEVEL_LOW`); xHCI IRQ: SPI 126 (`0x7e`).
        - Vendor defconfig (`meizu_mx6_m95/kernel/m685/arch/arm64/configs/mx6_defconfig:1177,1186,2772`): **`CONFIG_USB_MU3D_DRV=y`**, `# CONFIG_USB_MTK_HDRC is not set`, `# CONFIG_USB_MUSB_HDRC is not set`.
        - Secondary `icusb@11200000` (`musbfsh_base` `0x11200000`, `musbfsh_sif` `0x11210000`, SPI 73 `0x49`) + full `drivers/misc/mediatek/usb20/` MUSB Mentor HDRC driver in the MX6 tree.
-   - **Register-header parity (`diff` on `n8n`):** `ssusb_dev_c_header.h`, `ssusb_epctl_csr_c_header.h`, `ssusb_usb2_csr_c_header.h` are **byte-for-byte identical** between `pro7s-kernel-lts44` and `meizu_mx6_m95`, and `mu3d_hal_hw.h` has identical sub-block offsets!
+   - **Register-header parity (`diff` on `lab-host`):** `ssusb_dev_c_header.h`, `ssusb_epctl_csr_c_header.h`, `ssusb_usb2_csr_c_header.h` are **byte-for-byte identical** between `pro7s-kernel-lts44` and `meizu_mx6_m95`, and `mu3d_hal_hw.h` has identical sub-block offsets!
 
 2. **Critical MTU3 register offset correction vs `M08`:**
    - In real MediaTek `MU3D` silicon (`ssusb_dev_c_header.h:97-100`), **`U3D_RX1CSR0` is at `SSUSB_DEV_BASE + 0x0210`** (stride `0x10`, with `RX_COUNT` in `U3D_RXnCSR3` at `+0x021C` bits `[26:16]`), **NOT** `+0x0150` (which is `U3D_TX5CSR0`!).

@@ -629,7 +629,7 @@ def run_self_test() -> int:
         import apply_f41_09_i16 as f41_i16  # type: ignore
 
         ruca = tmp / "inject_ruca.c"
-        shutil.copy2(REPO / "f38-work/ctx/i16_ul/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/inject_ruca.c", ruca)
+        shutil.copy2(REPO / "f38-work/ctx/i16_ul/work/spill/i16-f12/ul/userland/src/inject_ruca.c", ruca)
         f41_i16.patch_inject_ruca(ruca, dry=False)
         assert patch_inject_ruca(ruca, dry=False) == 1
         snap_ruca = ruca.read_bytes()
@@ -640,7 +640,7 @@ def run_self_test() -> int:
 
         # 2. init.c (real i16 init.c)
         init_c = tmp / "init.c"
-        shutil.copy2(REPO / "f38-work/ctx/i16_ul/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/init.c", init_c)
+        shutil.copy2(REPO / "f38-work/ctx/i16_ul/work/spill/i16-f12/ul/userland/src/init.c", init_c)
         assert patch_init_i16(init_c, dry=False) == 1
         snap_init = init_c.read_bytes()
         assert patch_init_i16(init_c, dry=False) == 0
@@ -696,7 +696,7 @@ def run_self_test() -> int:
 
         # 8. passcoded.m (both pre-F41-03 real file AND post-F41-03 regressed file)
         pc = tmp / "passcoded.m"
-        shutil.copy2(REPO / "f38-work/ctx/i16_ul/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/passcoded.m", pc)
+        shutil.copy2(REPO / "f38-work/ctx/i16_ul/work/spill/i16-f12/ul/userland/src/passcoded.m", pc)
         assert patch_passcoded_i16(pc, dry=False) == 1
         snap_pc = pc.read_bytes()
         assert b'if (strstr(args, "vayu_bio_bfu_ok=0") != NULL)' in snap_pc

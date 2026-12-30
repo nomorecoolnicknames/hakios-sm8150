@@ -6,8 +6,8 @@
 # (Meizu PRO 7 Rear 1.91" AMOLED RM67162 native iOS 16.5 daemon & injector).
 #
 # Safety:
-#   - NEVER mutates any live tree on build or n8n.
-#   - Runs all compilation/testing inside mktemp -d /mnt/rb3/hakios-spill/p7_05.XXXXXX
+#   - NEVER mutates any live tree on build or lab-host.
+#   - Runs all compilation/testing inside mktemp -d /work/spill/p7_05.XXXXXX
 #     with automatic cleanup trap.
 #   - Strictly verifies 0 LSE, 0 PAN, 0 PAC, 0 FP16, 0 DotProd, 0 RCPC ARMv8.0-A traps
 #     using build_meizu_ios16_rootfs.py (--strict-hints --objdump).
@@ -15,9 +15,9 @@
 set -euo pipefail
 
 SRC_DIR="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
-AUDITOR="${2:-/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py}"
-XNU_ENV="${XNU_ENV:-/mnt/forge/vlad/hakios/legacy/xnu-env.sh}"
-SPILL_BASE="${SPILL_BASE:-/mnt/rb3/hakios-spill}"
+AUDITOR="${2:-/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py}"
+XNU_ENV="${XNU_ENV:-/work/hakios/legacy/xnu-env.sh}"
+SPILL_BASE="${SPILL_BASE:-/work/spill}"
 
 if [ ! -d "$SPILL_BASE" ]; then
     SPILL_BASE="/tmp"

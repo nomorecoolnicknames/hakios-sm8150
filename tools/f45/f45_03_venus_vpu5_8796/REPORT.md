@@ -5,10 +5,10 @@
 Backported all **four** official Xiaomi `vayu-r-oss` (`drivers/media/platform/msm/vidc/{venus_hfi.c,vidc_hfi_io.h}`) SM8150 VPU5 (`WRAPPER_HW_VERSION = 0x5010002f`) fixes, plus `venus_mem_protect()` post-`auth_and_reset()` ordering and `bounds`/`clk_cfg` diagnostics, cleanly on top of the F44-02 XNU-8796 `bsd/dev/vayu_venus.c` shared by both **`iOS 16.5` (`i16-f12`)** and **`macOS 13.4` (`mac-f12`)**.
 
 **Live & local trees verified untouched:**
-- `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_venus.c` (F44-02) — SHA-256 `ead0b8239c7b41cbe3caba3efe05a77a7e924f5d9b76c6bb9f6a7604df111688` (3,610 lines)
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_venus.c` (F44-02) — SHA-256 `ead0b8239c7b41cbe3caba3efe05a77a7e924f5d9b76c6bb9f6a7604df111688` (byte-identical)
-- `build:/mnt/rb3/hakios-spill/{i16-f12,mac-f12}/tree/bsd/sys/vayu_venus_pwr.h` (F44-02) — SHA-256 `d02b7dbad3cd911021af0c0eef6319b99c581c79a1fd80ed6fbd864bad53ad6c` (no F45-03 edits needed)
-- `/home/vlad/brawl2/rb-k33/tree/bsd/dev/vayu_venus.c` (pre-F44-02 base, byte-identical to `f38-work/ctx/{i16_k,mac13_k}/vayu_venus.c`) — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (3,178 lines)
+- `build:/work/spill/i16-f12/tree/bsd/dev/vayu_venus.c` (F44-02) — SHA-256 `ead0b8239c7b41cbe3caba3efe05a77a7e924f5d9b76c6bb9f6a7604df111688` (3,610 lines)
+- `build:/work/spill/mac-f12/tree/bsd/dev/vayu_venus.c` (F44-02) — SHA-256 `ead0b8239c7b41cbe3caba3efe05a77a7e924f5d9b76c6bb9f6a7604df111688` (byte-identical)
+- `build:/work/spill/{i16-f12,mac-f12}/tree/bsd/sys/vayu_venus_pwr.h` (F44-02) — SHA-256 `d02b7dbad3cd911021af0c0eef6319b99c581c79a1fd80ed6fbd864bad53ad6c` (no F45-03 edits needed)
+- `/work/port/rb-k33/tree/bsd/dev/vayu_venus.c` (pre-F44-02 base, byte-identical to `f38-work/ctx/{i16_k,mac13_k}/vayu_venus.c`) — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (3,178 lines)
 
 **Strictly opt-in:** `vayu_venus=0` (default/absent) returns immediately at the top of `vayu_venus_init()` and leaves all Venus hardware completely untouched.
 
@@ -50,29 +50,29 @@ Backported all **four** official Xiaomi `vayu-r-oss` (`drivers/media/platform/ms
 | 7 | `07_vpu5_init_args` | `/* F45_03_X8796_VPU5_INIT_ARGS */` | L3550–L3556 | Captures `g_intr_mask_override = PE_parse_boot_argn("vayu_venus_imask", ...)` and clamps invalid `g_memprot > 2` to `2u` (SM8150 VPU5). |
 | 8 | `07b_vpu5_init_log` | `g_intr_mask_override ? "(override)" : "(vpu5)"` | L3596–L3599 | Annotates `imask=%#x(vpu5|override)` in the boot summary log. |
 
-> **Pre-F44-02 compatibility:** When pointed at an unpatched local tree (such as `/home/vlad/brawl2/rb-k33/tree` or `f38-work/ctx/{i16_k,mac13_k}`), the patcher automatically detects the absent `F44_02_X8796_VENUS_RUN` marker, stages the F44-02 prerequisite first (`apply_f44_02_venus_xnu8796.py`), and then applies all 8 F45-03 VPU5 hunks cleanly. Pass `--require-f44-02` to enforce F44-02 already present (standalone mode on `build`).
+> **Pre-F44-02 compatibility:** When pointed at an unpatched local tree (such as `/work/port/rb-k33/tree` or `f38-work/ctx/{i16_k,mac13_k}`), the patcher automatically detects the absent `F44_02_X8796_VENUS_RUN` marker, stages the F44-02 prerequisite first (`apply_f44_02_venus_xnu8796.py`), and then applies all 8 F45-03 VPU5 hunks cleanly. Pass `--require-f44-02` to enforce F44-02 already present (standalone mode on `build`).
 
 ---
 
 ## Deliverables
 
-All files live strictly in `/home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/`:
-- [vayu_venus_vpu5_f45_logic.h](file:///home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/vayu_venus_vpu5_f45_logic.h) — Pure C11 zero-float freestanding logic header modeling all 4 VPU5 fixes, post-`auth_and_reset()` ordering, `bounds`/`clk_cfg` diagnostics, and a full SM8150 VPU5 bring-up state-machine simulator with `_Static_assert` checks.
-- [apply_f45_03_venus_vpu5_8796.py](file:///home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/apply_f45_03_venus_vpu5_8796.py) — Lexer-aware brace-checked, 2-pass idempotent patcher for XNU-8796 (`i16-f12` & `mac-f12`), with standalone `--require-f44-02` mode and automatic F44-02 staging for pre-F44-02 local copies.
-- [test_f45_03.c](file:///home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/test_f45_03.c) — C11 ASan+UBSan host unit test suite covering nominal VPU5 bring-up, strict ordering verification, and negative fault injection for every single one of the 4 VPU5 bugs.
-- [REPORT.md](file:///home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/REPORT.md) — This report.
+All files live strictly in `/work/port/f45-work/f45_03_venus_vpu5_8796/`:
+- [vayu_venus_vpu5_f45_logic.h](vayu_venus_vpu5_f45_logic.h) — Pure C11 zero-float freestanding logic header modeling all 4 VPU5 fixes, post-`auth_and_reset()` ordering, `bounds`/`clk_cfg` diagnostics, and a full SM8150 VPU5 bring-up state-machine simulator with `_Static_assert` checks.
+- [apply_f45_03_venus_vpu5_8796.py](apply_f45_03_venus_vpu5_8796.py) — Lexer-aware brace-checked, 2-pass idempotent patcher for XNU-8796 (`i16-f12` & `mac-f12`), with standalone `--require-f44-02` mode and automatic F44-02 staging for pre-F44-02 local copies.
+- [test_f45_03.c](test_f45_03.c) — C11 ASan+UBSan host unit test suite covering nominal VPU5 bring-up, strict ordering verification, and negative fault injection for every single one of the 4 VPU5 bugs.
+- [REPORT.md](REPORT.md) — This report.
 
 ---
 
 ## Verification Results
 
 1. **Local Dry-Run & 2-Pass Self-Test (pre-F44-02 local trees, untouched):**
-   - `/home/vlad/brawl2/rb-k33/tree` (`--dry-run` & `--self-test`): `DRY_RUN_OK (F44-02:17 + F45-03:8 hunks)` -> `SELF-TEST PASS` (pass 2 `ALREADY_APPLIED`, byte-identical, balanced delimiters, all invariants verified).
-   - `/home/vlad/brawl2/f38-work/ctx/i16_k/vayu_venus.c` & `/home/vlad/brawl2/f38-work/ctx/mac13_k/vayu_venus.c` (`--dry-run`): `DRY_RUN_OK (F44-02:17 + F45-03:8 hunks)`.
+   - `/work/port/rb-k33/tree` (`--dry-run` & `--self-test`): `DRY_RUN_OK (F44-02:17 + F45-03:8 hunks)` -> `SELF-TEST PASS` (pass 2 `ALREADY_APPLIED`, byte-identical, balanced delimiters, all invariants verified).
+   - `/work/port/f38-work/ctx/i16_k/vayu_venus.c` & `/work/port/f38-work/ctx/mac13_k/vayu_venus.c` (`--dry-run`): `DRY_RUN_OK (F44-02:17 + F45-03:8 hunks)`.
    - Local SHA-256 verified unchanged (`f5a2413d...` / `56fefeee...`).
 2. **Live XNU-8796 Tree Standalone Verification on `build` (read-only `--require-f44-02`):**
-   - `build:/mnt/rb3/hakios-spill/i16-f12/tree`: `DRY_RUN_OK (F45-03:8 hunks)` & `SELF-TEST PASS` (8 hunks, balanced delimiters, pass 2 `ALREADY_APPLIED` byte-identical).
-   - `build:/mnt/rb3/hakios-spill/mac-f12/tree`: `DRY_RUN_OK (F45-03:8 hunks)` & `SELF-TEST PASS` (identical).
+   - `build:/work/spill/i16-f12/tree`: `DRY_RUN_OK (F45-03:8 hunks)` & `SELF-TEST PASS` (8 hunks, balanced delimiters, pass 2 `ALREADY_APPLIED` byte-identical).
+   - `build:/work/spill/mac-f12/tree`: `DRY_RUN_OK (F45-03:8 hunks)` & `SELF-TEST PASS` (identical).
    - Live SHA-256 verified unchanged (`ead0b823...` / `d02b7dba...`).
 3. **Host Unit Test Suite (`-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -O1 -g`):**
    - **GCC 11.4.0 (`build`):** `test_f45_03: PASS=94 FAIL=0` (0 warnings, 0 ASan/UBSan findings).
@@ -84,12 +84,12 @@ All files live strictly in `/home/vlad/brawl2/f45-work/f45_03_venus_vpu5_8796/`:
 
 ```bash
 # Dry-run on both live XNU-8796 trees:
-python3 apply_f45_03_venus_vpu5_8796.py --tree /mnt/rb3/hakios-spill/i16-f12/tree --require-f44-02 --dry-run
-python3 apply_f45_03_venus_vpu5_8796.py --tree /mnt/rb3/hakios-spill/mac-f12/tree --require-f44-02 --dry-run
+python3 apply_f45_03_venus_vpu5_8796.py --tree /work/spill/i16-f12/tree --require-f44-02 --dry-run
+python3 apply_f45_03_venus_vpu5_8796.py --tree /work/spill/mac-f12/tree --require-f44-02 --dry-run
 
 # Apply to both XNU-8796 trees:
-python3 apply_f45_03_venus_vpu5_8796.py --tree /mnt/rb3/hakios-spill/i16-f12/tree --require-f44-02 --apply
-python3 apply_f45_03_venus_vpu5_8796.py --tree /mnt/rb3/hakios-spill/mac-f12/tree --require-f44-02 --apply
+python3 apply_f45_03_venus_vpu5_8796.py --tree /work/spill/i16-f12/tree --require-f44-02 --apply
+python3 apply_f45_03_venus_vpu5_8796.py --tree /work/spill/mac-f12/tree --require-f44-02 --apply
 
 # Recommended opt-in boot-args for SM8150 VPU5 Venus M1 probe (memprot=2 & VPU5 imask=0x1e2 active by default):
 # vayu_venus=1 vayu_venus_pwr=4 vayu_venus_gdsc=3 vayu_venus_regs=1

@@ -2,14 +2,14 @@
 
 ## 1. Deliverables
 
-All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/`:
+All deliverables live exclusively inside `/work/port/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/`:
 
 | File | Role |
 | --- | --- |
-| [mtk_pro7_bt_ios_bridge_logic.h](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/mtk_pro7_bt_ios_bridge_logic.h) | Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) `MT6757CD` (`CONSYS_6757` / `MT6625L`) bring-up/quiesce FSM, `BTIF`/`STP` (ARC-16 `0xA001`) + HCI-H4 (`0x01`/`0x02`/`0x03`/`0x04`) multiplexer with bounded 16 KB rings & `kqueue`/`select`/`poll` readiness flags, iOS 16.5 `bluetoothd` init & `F45-02` heartbeat shield, and AirDrop BLE Continuity (`0x004C` + `0xFCE9`/`0xFD54` -> `0x2006`/`0x2008`/`0x2009`/`0x200A`) advertising bridge. |
-| [mtk_pro7_bt_ios_bridge.c](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/mtk_pro7_bt_ios_bridge.c) | XNU-8796 `bsd/dev/` kernel module gated by `meizu_connsys_bt=0|1|2` (default `0`: 0 MMIO, 0 `/dev/` conflicts), exposing `/dev/meizu-bt` (`cdevsw` + `selrecord`/`selwakeup` + `cdevsw_setkqueueok`), optional `/dev/vayu-bt` dispatch hooks (`mtk_pro7_bt_vayu_*`), `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.bt_status`, and `delay()` (never `clock_delay_usec`). |
-| [test_p7w3_04_bt_bridge.c](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/test_p7w3_04_bt_bridge.c) | Host C11 ASan/UBSan test suite (`256` assertions) with full simulated `INFRACFG_AO`/`SCPSYS`/`TOPRGU`/`CONSYS_MCU`/`BTIF`/`STP`/`WMT` loopback model. |
-| [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_04_bt_airdrop_bridge/REPORT.md) | Compatibility matrix, silicon citations, test counts, and real `xnu-clang` Mach-O 0-PAN / 0-LSE proof. |
+| [mtk_pro7_bt_ios_bridge_logic.h](mtk_pro7_bt_ios_bridge_logic.h) | Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) `MT6757CD` (`CONSYS_6757` / `MT6625L`) bring-up/quiesce FSM, `BTIF`/`STP` (ARC-16 `0xA001`) + HCI-H4 (`0x01`/`0x02`/`0x03`/`0x04`) multiplexer with bounded 16 KB rings & `kqueue`/`select`/`poll` readiness flags, iOS 16.5 `bluetoothd` init & `F45-02` heartbeat shield, and AirDrop BLE Continuity (`0x004C` + `0xFCE9`/`0xFD54` -> `0x2006`/`0x2008`/`0x2009`/`0x200A`) advertising bridge. |
+| [mtk_pro7_bt_ios_bridge.c](mtk_pro7_bt_ios_bridge.c) | XNU-8796 `bsd/dev/` kernel module gated by `meizu_connsys_bt=0|1|2` (default `0`: 0 MMIO, 0 `/dev/` conflicts), exposing `/dev/meizu-bt` (`cdevsw` + `selrecord`/`selwakeup` + `cdevsw_setkqueueok`), optional `/dev/vayu-bt` dispatch hooks (`mtk_pro7_bt_vayu_*`), `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.bt_status`, and `delay()` (never `clock_delay_usec`). |
+| [test_p7w3_04_bt_bridge.c](test_p7w3_04_bt_bridge.c) | Host C11 ASan/UBSan test suite (`256` assertions) with full simulated `INFRACFG_AO`/`SCPSYS`/`TOPRGU`/`CONSYS_MCU`/`BTIF`/`STP`/`WMT` loopback model. |
+| [REPORT.md](REPORT.md) | Compatibility matrix, silicon citations, test counts, and real `xnu-clang` Mach-O 0-PAN / 0-LSE proof. |
 
 ---
 
@@ -53,6 +53,6 @@ All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-wave3/p7w
 | --- | --- | --- |
 | Host Unit Suite (GCC + ASan/UBSan) | `gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -fsanitize=address,undefined` (`setarch $(uname -m) -R`) | **256 passed, 0 failed** (0 ASan/UBSan errors) |
 | Host Unit Suite (Clang + ASan/UBSan) | `clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -fsanitize=address,undefined` (`setarch $(uname -m) -R`) | **256 passed, 0 failed** (0 ASan/UBSan errors) |
-| Real XNU-8796 ARM64 Mach-O Build | `/mnt/rb3/hakios-spill/f27-work/bin/xnu-clang` + `i16-f12/tree` `bsd/DEVELOPMENT/.CFLAGS` (`+pan` stripped) + `-mcpu=cortex-a53 -mno-outline-atomics -Wall -Wextra -Werror` | **PASS** — `mtk_pro7_bt_ios_bridge.o` (`209,696` bytes, `Mach-O 64-bit arm64 object`, 0 warnings, 0 errors) |
+| Real XNU-8796 ARM64 Mach-O Build | `/work/spill/f27-work/bin/xnu-clang` + `i16-f12/tree` `bsd/DEVELOPMENT/.CFLAGS` (`+pan` stripped) + `-mcpu=cortex-a53 -mno-outline-atomics -Wall -Wextra -Werror` | **PASS** — `mtk_pro7_bt_ios_bridge.o` (`209,696` bytes, `Mach-O 64-bit arm64 object`, 0 warnings, 0 errors) |
 | ARMv8.0-A Cortex-A53 ISA Audit | `llvm-objdump -d mtk_pro7_bt_ios_bridge.o` | **PASS** — `7,214` instructions, **`0` PAN** instructions, **`0` LSE** atomics |
 | Exported Kernel Symbols Audit | `llvm-nm -gU mtk_pro7_bt_ios_bridge.o` | `_mtk_pro7_bt_ios_bridge_init`, `_mtk_pro7_bt_ios_bridge_quiesce`, `_mtk_pro7_bt_vayu_hook_active`, `_mtk_pro7_bt_vayu_dispatch_tx`, `_mtk_pro7_bt_vayu_dispatch_rx`, `_mtk_pro7_bt_vayu_poll_flags`, `_sysctl__kern_meizu_bt_status` |

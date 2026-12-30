@@ -2,18 +2,18 @@
 
 - **Date:** 2026-12-21
 - **Target:** POCO X3 Pro (`vayu`, SM8150) — HakiOS iOS 16.5 (`i16-f12`, post-`f43b`/`f44`)
-- **Audit Input:** [`f45_06_outdoor_audit/REPORT.md`](file:///home/vlad/brawl2/f45-work/f45_06_outdoor_audit/REPORT.md)
+- **Audit Input:** [`f45_06_outdoor_audit/REPORT.md`](REPORT.md)
 - **Constraints Respected:** Zero DualSense/gamepad code, zero secrets, zero phone/adb/fastboot access, zero subagents/Codex, zero live tree modifications, zero leftover temp files on `build`.
 
 ---
 
-## Deliverables (`/home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/`)
+## Deliverables (`/work/port/f45-work/f45_10_i16_outdoor_fixes/`)
 
-- [`vayu_i16_outdoor_f45_logic.h`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/vayu_i16_outdoor_f45_logic.h) — Pure C11 header (freestanding / XNU kernel / Objective-C userland / host-test safe; zero heap allocations, zero external I/O, zero secrets) implementing all 4 state machines and validators.
-- [`apply_f45_10_i16_outdoor.py`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/apply_f45_10_i16_outdoor.py) — Brace-checked (`{}`/`()`/`[]`), 2-pass idempotent patcher for `i16-f12/tree` (`bsd/dev/vayu_cell_data.c`), `i16-f12/ul/userland/src` (`net_test.m`, `apphangd.m`), and cmdline budget auditing/updating (`--cmdline-file [--apply-cmdline]`).
-- [`i16_f45_cmdline_delta.txt`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/i16_f45_cmdline_delta.txt) — Exact byte-counted `vayu_en2_isolate=1` cmdline audit & ready-to-pack payload for both the live flashed `f43b`/`f44` image and the `f43_11` full-restore delta.
-- [`test_f45_10.c`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/test_f45_10.c) — Host C11 unit test suite (**135/135 assertions PASS** under both GCC 11.4 and Clang 14.0 with `-Wall -Wextra -Werror -Wshadow -Wconversion -fsanitize=address,undefined`).
-- [`REPORT.md`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/REPORT.md) — This report.
+- [`vayu_i16_outdoor_f45_logic.h`](vayu_i16_outdoor_f45_logic.h) — Pure C11 header (freestanding / XNU kernel / Objective-C userland / host-test safe; zero heap allocations, zero external I/O, zero secrets) implementing all 4 state machines and validators.
+- [`apply_f45_10_i16_outdoor.py`](apply_f45_10_i16_outdoor.py) — Brace-checked (`{}`/`()`/`[]`), 2-pass idempotent patcher for `i16-f12/tree` (`bsd/dev/vayu_cell_data.c`), `i16-f12/ul/userland/src` (`net_test.m`, `apphangd.m`), and cmdline budget auditing/updating (`--cmdline-file [--apply-cmdline]`).
+- [`i16_f45_cmdline_delta.txt`](i16_f45_cmdline_delta.txt) — Exact byte-counted `vayu_en2_isolate=1` cmdline audit & ready-to-pack payload for both the live flashed `f43b`/`f44` image and the `f43_11` full-restore delta.
+- [`test_f45_10.c`](test_f45_10.c) — Host C11 unit test suite (**135/135 assertions PASS** under both GCC 11.4 and Clang 14.0 with `-Wall -Wextra -Werror -Wshadow -Wconversion -fsanitize=address,undefined`).
+- [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -77,7 +77,7 @@ Inspected the live flashed boot images directly on `build` (`pack_ios_userland.o
   4. `test_apphang_xpc_class_scan_and_ranking` (`TU*`/`CSD*`/`CX*`/`NSXPCInterface` filtering, `"observer"`-before-`"server"` side classification, `TUCallCenter`/`CSDCallStateController`/`TUCallServicesInterface` ranking & side non-confusion, expanded `NSSecureCoding` whitelist)
   5. `test_i16_cmdline_en2_and_budget` (exact 3558 B / 3913 B live `f45` cmdline audit, missing token rejection, over-cap rejection)
 
-### 2. Patcher 2-Pass Idempotency & Brace-Balance Check (against read-only copies of live `build:/mnt/rb3/hakios-spill/i16-f12/`)
+### 2. Patcher 2-Pass Idempotency & Brace-Balance Check (against read-only copies of live `build:/work/spill/i16-f12/`)
 - **Pass 1 (`--tree` + `--ul-src`):** `applied=16 skipped=0` (`vayu_cell_data.c`, `net_test.m`, `apphangd.m` + both header installs; `{}`/`()`/`[]` balanced before & after).
 - **Pass 2 (`--tree` + `--ul-src`):** `applied=0 skipped=16` (100% strict idempotency).
 - **Cmdline checker:**
@@ -85,4 +85,4 @@ Inspected the live flashed boot images directly on `build` (`pack_ios_userland.o
   - `i16_f43_cmdline_delta.txt --apply-cmdline --dry-run`: `raw=3585 B  +355=3940 B / 3950 B (pack_margin=10 B, xnu_margin=155 B)  vayu_en2_isolate=1:YES`
 
 ### 3. Hygiene Check
-- Verified zero matches for forbidden DualSense/gamepad terms or secrets across `/home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/`.
+- Verified zero matches for forbidden DualSense/gamepad terms or secrets across `/work/port/f45-work/f45_10_i16_outdoor_fixes/`.

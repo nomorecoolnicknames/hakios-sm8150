@@ -1,7 +1,7 @@
 # F44-06 — macOS 13.4 Audio (`HakiosAudio` Mic Refcount, L/R Balance, Amp Auto-Enable, Drop Accounting & HAL Plugin)
 
-**Deliverables directory:** `/home/vlad/brawl2/f44-work/f44_06_mac13_audio/`  
-**Input audit:** [R44_06_mac13_audio_battery_power.md](file:///home/vlad/brawl2/f44-work/research/R44_06_mac13_audio_battery_power.md)  
+**Deliverables directory:** `/work/port/f44-work/f44_06_mac13_audio/`  
+**Input audit:** [R44_06_mac13_audio_battery_power.md](../research/R44_06_mac13_audio_battery_power.md)  
 **Safety policy:** Zero edits made to live `build` trees (`mac-f12/tree` and `f10-mac/ul/userland/src` timestamps unchanged). All kernel behavioral changes are **strictly opt-in behind boot-args (default `0`)**. No Codex, no DualSense, no secrets.
 
 ---
@@ -10,10 +10,10 @@
 
 | File | Purpose |
 |---|---|
-| [vayu_mac13_audio_f44_logic.h](file:///home/vlad/brawl2/f44-work/f44_06_mac13_audio/vayu_mac13_audio_f44_logic.h) | Pure C11 freestanding (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`) logic header shared across XNU C, XNU C++ (`extern "C"`), macOS HAL C, and host unit tests. |
-| [apply_f44_06_mac_audio.py](file:///home/vlad/brawl2/f44-work/f44_06_mac13_audio/apply_f44_06_mac_audio.py) | Idempotent, C/C++ brace-checked patcher targeting `mac-f12/tree` kernel files + `f10-mac/ul/userland/src/HakiosAudioPlugin.c` (+ optional `--maudio-test`). Includes `--check` and `--verify-2pass`. |
-| [test_f44_06.c](file:///home/vlad/brawl2/f44-work/f44_06_mac13_audio/test_f44_06.c) | C11 ASan+UBSan host test suite covering every bug fix, opt-in boot-arg default-off behavior, boundary clamps, and null/overflow guards (13 test suites). |
-| [REPORT.md](file:///home/vlad/brawl2/f44-work/f44_06_mac13_audio/REPORT.md) | This summary and verification report. |
+| [vayu_mac13_audio_f44_logic.h](vayu_mac13_audio_f44_logic.h) | Pure C11 freestanding (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`) logic header shared across XNU C, XNU C++ (`extern "C"`), macOS HAL C, and host unit tests. |
+| [apply_f44_06_mac_audio.py](apply_f44_06_mac_audio.py) | Idempotent, C/C++ brace-checked patcher targeting `mac-f12/tree` kernel files + `f10-mac/ul/userland/src/HakiosAudioPlugin.c` (+ optional `--maudio-test`). Includes `--check` and `--verify-2pass`. |
+| [test_f44_06.c](test_f44_06.c) | C11 ASan+UBSan host test suite covering every bug fix, opt-in boot-arg default-off behavior, boundary clamps, and null/overflow guards (13 test suites). |
+| [REPORT.md](REPORT.md) | This summary and verification report. |
 
 ---
 
@@ -33,7 +33,7 @@ All kernel behavioral changes default to **OFF (`0`)** so existing boot configur
 
 | Bug | Target File(s) | Fix Implemented |
 |---|---|---|
-| **A1** (`maudio-test` `"waiting for Vayu Speaker"` hang) | `vayu_mac13_audio_f44_logic.h` + `apply_f44_06_mac_audio.py --maudio-test` | Confirmed `maudio-test` source is **not present** in `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/` (the current in-tree verification tool is `macos_audio_check.c`, which already matches `SPEAKERS_UID = "HakiosBuiltInSpeakers"`). Provided `vayu_mac13_audio_is_speaker_device()` matching `"Built-in Speakers"` / `"HakiosBuiltInSpeakers"` AND legacy `"Vayu Speaker"` / `"com.hakios.maudio.speaker"`, plus optional `--maudio-test <src>` patching in `apply_f44_06_mac_audio.py` (verified 2-pass on a mock source). |
+| **A1** (`maudio-test` `"waiting for Vayu Speaker"` hang) | `vayu_mac13_audio_f44_logic.h` + `apply_f44_06_mac_audio.py --maudio-test` | Confirmed `maudio-test` source is **not present** in `build:/work/spill/f10-mac/ul/userland/src/` (the current in-tree verification tool is `macos_audio_check.c`, which already matches `SPEAKERS_UID = "HakiosBuiltInSpeakers"`). Provided `vayu_mac13_audio_is_speaker_device()` matching `"Built-in Speakers"` / `"HakiosBuiltInSpeakers"` AND legacy `"Vayu Speaker"` / `"com.hakios.maudio.speaker"`, plus optional `--maudio-test <src>` patching in `apply_f44_06_mac_audio.py` (verified 2-pass on a mock source). |
 | **A2** (`clientClose()` kills active mic with no refcount) | `iokit/Kernel/HakiosAudio.cpp:66-74,160-168` + `bsd/dev/vayu_audio.c:4506-4536` | Added `gMicRefLock` (`IOLock`), `gMicActiveClients`, and per-client `fMicWanted` (initialized in `initWithTask()`) in `HakiosAudioUserClient`. `clientClose()` only invokes `vayu_audio_mic_want(false)` when this client actually held a mic request (`fMicWanted == true`) **and** `gMicActiveClients` drops to `0`. Added synchronized `mic_wants_lock` + `ios_mic_clients` refcount + atomic `ios_wants` stores in `vayu_audio.c` across `vayu_audio_mic_want()`, `ios_mic_open()`, and `ios_mic_close()`. |
 | **A3** (Dropped frames silently reported as written) | `bsd/sys/hakios.audio.h:84` + `bsd/dev/hakios.audio.c:186-225,416-423` + `iokit/Kernel/HakiosAudio.cpp:104-108` | Changed `audio_play()` to return actual `taken` frames via `vayu_mac13_audio_account_write()` (clamping sink over-reports and accurately accumulating `stretch_lost`, including no-sink drops under `f44_drop_acct`). Added `hakios_audio_user_write_ex(..., uint32_t *taken_out)` (preserving `hakios_audio_user_write()` ABI wrapper) and returned real `taken` in `arguments->scalarOutput[0]` in `HakiosAudio.cpp` so `HakiosAudioPlugin.c:1678-1679` sees real buffer pressure. |
 | **A4** (12 dB L/R stereo imbalance & misleading ceiling log) | `bsd/dev/vayu_audio.c:6877-6973` | Unified DVC resolution through `vayu_mac13_audio_resolve_boot_cfg()`: enforces hardware ceilings `DVC_TOP=55` (0 dB) and `EAR_DVC_TOP=52` (-6 dB), eliminates >6 dB L/R skew (e.g. `52/46` -> `52/52` 0 dB imbalance; `55/46` -> `55/52` 6 dB hardware-safe ceiling; explicit earpiece mute `0` preserved), and fixes the log format at `:6950-6958` to print `"which is its own ceiling"` only when `ear_dvc_index == EAR_DVC_TOP` and `"below ceiling"` otherwise. |

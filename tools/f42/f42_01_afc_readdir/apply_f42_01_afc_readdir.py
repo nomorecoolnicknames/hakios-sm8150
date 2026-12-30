@@ -42,8 +42,8 @@ import tempfile
 from pathlib import Path
 from typing import List, Tuple
 
-DEFAULT_ORIG_BRIDGE = Path("/home/vlad/brawl2/f39-work/m02_lockdown_afc/vayu_lockdown_bridge.c")
-DEFAULT_ORIG_SYNC = Path("/home/vlad/brawl2/f41-work/f41_07_i27_replay_venus_parity/apple_usb_sync_tool.py")
+DEFAULT_ORIG_BRIDGE = Path("/work/port/f39-work/m02_lockdown_afc/vayu_lockdown_bridge.c")
+DEFAULT_ORIG_SYNC = Path("/work/port/f41-work/f41_07_i27_replay_venus_parity/apple_usb_sync_tool.py")
 
 
 # ============================================================================

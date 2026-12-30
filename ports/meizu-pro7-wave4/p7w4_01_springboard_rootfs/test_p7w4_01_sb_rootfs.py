@@ -24,13 +24,18 @@ Covers:
      Cryptexes/OS + App + dyld_shared_cache_arm64, LaunchDaemons symlink, valid `pro7_xnusys_full.apfs`.
  13. Real synthetic `vayu` APFS container inspection & provenance recording (`--vayu-apfs`).
  14. Deployer serial guard: rejects missing/empty serial and hard-blocked serials
-     (`11cc4e72`, `882HADTQW3E3C`, `0123456789ABCDEF`).
+     (`FORBIDDEN_SERIALS` and `0123456789ABCDEF`).
  15. Deployer safety guard: refuses `fastboot flash` and any write to `boot`, `lk`, `preloader`,
      `nvram`, `tee1`, `tee2`, `proinfo`, `/dev/block/*`, or paths outside `/data/hakios/`.
  16. Mocked TWRP `userdata-file` deploy + SHA-256 readback match, mismatch rollback,
      low-space rejection, and `dry-run` zero-execution guarantee.
 """
 from __future__ import annotations
+
+import os
+
+# read by the tool when it is imported
+os.environ["FORBIDDEN_SERIALS"] = "VAYUTEST0001,OTHERTEST0002"
 
 import base64
 import json
@@ -476,7 +481,7 @@ class TestPro7XnusysDeploySafetyAndMock(unittest.TestCase):
             deployer.validate_serial(None)
         with self.assertRaises(deployer.SafetyError):
             deployer.validate_serial("   ")
-        for bad in ("11cc4e72", "11CC4E72", "882HADTQW3E3C", "882hadtqw3e3c", "0123456789ABCDEF", "0123456789abcdef"):
+        for bad in ("VAYUTEST0001", "vayutest0001", "OTHERTEST0002", "othertest0002", "0123456789ABCDEF", "0123456789abcdef"):
             with self.assertRaises(deployer.SafetyError, msg=f"{bad} MUST be blocked"):
                 deployer.validate_serial(bad)
         self.assertEqual(deployer.validate_serial("PRO7TEST0001"), "PRO7TEST0001")

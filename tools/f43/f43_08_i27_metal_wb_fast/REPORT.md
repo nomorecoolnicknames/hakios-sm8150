@@ -6,7 +6,7 @@
 
 ---
 
-## Root-Cause Breakdown & Fixes (Verified on Live `macbuild` Anchors)
+## Root-Cause Breakdown & Fixes (Verified on Live `mac-host` Anchors)
 
 1. **Uncached WC-RAM CPU Reads in `hm_shadow_merge_diff()` (`HakiosMetalCA_f40.m:5361-5374, 5450-5458`):**
    - **Root Cause:** For every partially-changed 16B vector, `hm_shadow_merge_diff()` executed `vld1q_u8(surface + i)` directly on `surface` (`kIOMapWriteCombineCache` uncached IOSurface memory), draining the ARM64 write-combine buffer and triggering catastrophic ~500 ms uncached bus stalls. Additionally, when `!fullRT && !haveBase`, `memcpy(now, surface, bytes)` read the entire uncached IOSurface before `hakios_metal_texture_read()`.
@@ -38,14 +38,14 @@
 
 ---
 
-## Deliverables in `/home/vlad/brawl2/f43-work/f43_08_i27_metal_wb_fast/`
+## Deliverables in `/work/port/f43-work/f43_08_i27_metal_wb_fast/`
 
 | File | Description |
 |---|---|
-| [vayu_metal_wb_f43_logic.hpp](file:///home/vlad/brawl2/f43-work/f43_08_i27_metal_wb_fast/vayu_metal_wb_f43_logic.hpp) | Pure C++17 header: `parseWbFastBootArgs`, `metalWbFastEnabled`, zero-WC-read `mergeDiffZeroWcRead` / `mergeDiffZeroWcReadSink`, `readWcRowStreaming` / `readWcRectStreaming` (AArch64 `ldnp` 64B burst), 64-bit streaming hash, `WriteBackDedupRing<64>`, `ShadowDirtyTracker`, and end-to-end `executeFastWriteBack` L1-strip pipeline. |
-| [apply_f43_08_metal_wb.py](file:///home/vlad/brawl2/f43-work/f43_08_i27_metal_wb_fast/apply_f43_08_metal_wb.py) | Brace-checked, 2-pass idempotent patcher for `hakios-metal/src/texture.cpp`, `hakios-metal/include/hakios-metal/vayu_metal_wb_f43_logic.hpp`, and `HakiosMetalCA_f40.m`. Preserves `F41_06_CA_NO_RT_UBWC` & `F41_06_TEX_NO_RT_UBWC`. |
-| [test_f43_08.cpp](file:///home/vlad/brawl2/f43-work/f43_08_i27_metal_wb_fast/test_f43_08.cpp) | Host C++17 ASan+UBSan test suite with strict write-only `WriteOnlyWcSurface` read-counting wrapper verifying 0 WC reads, bit-exact partial/full/concurrent-write merges (including 200-iter fuzz & 1080×2400 full-res), 10→1 CB pointer dedup, pipelined dirty generation tracking, unaligned `rowBytes` padding canaries, streaming `Texture::read`, and full L1-strip pipeline. |
-| [REPORT.md](file:///home/vlad/brawl2/f43-work/f43_08_i27_metal_wb_fast/REPORT.md) | This report. |
+| [vayu_metal_wb_f43_logic.hpp](vayu_metal_wb_f43_logic.hpp) | Pure C++17 header: `parseWbFastBootArgs`, `metalWbFastEnabled`, zero-WC-read `mergeDiffZeroWcRead` / `mergeDiffZeroWcReadSink`, `readWcRowStreaming` / `readWcRectStreaming` (AArch64 `ldnp` 64B burst), 64-bit streaming hash, `WriteBackDedupRing<64>`, `ShadowDirtyTracker`, and end-to-end `executeFastWriteBack` L1-strip pipeline. |
+| [apply_f43_08_metal_wb.py](apply_f43_08_metal_wb.py) | Brace-checked, 2-pass idempotent patcher for `hakios-metal/src/texture.cpp`, `hakios-metal/include/hakios-metal/vayu_metal_wb_f43_logic.hpp`, and `HakiosMetalCA_f40.m`. Preserves `F41_06_CA_NO_RT_UBWC` & `F41_06_TEX_NO_RT_UBWC`. |
+| [test_f43_08.cpp](test_f43_08.cpp) | Host C++17 ASan+UBSan test suite with strict write-only `WriteOnlyWcSurface` read-counting wrapper verifying 0 WC reads, bit-exact partial/full/concurrent-write merges (including 200-iter fuzz & 1080×2400 full-res), 10→1 CB pointer dedup, pipelined dirty generation tracking, unaligned `rowBytes` padding canaries, streaming `Texture::read`, and full L1-strip pipeline. |
+| [REPORT.md](REPORT.md) | This report. |
 
 ---
 
@@ -54,11 +54,11 @@
 1. **Host C++17 ASan + UBSan Tests (`-std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined` on native `aarch64`):**
    - **AArch64 NEON + `ldnp` build:** `163 PASS, 0 FAIL` (0 warnings, 0 ASan/UBSan findings).
    - **Portable SWAR build (`-DVAYU_METAL_WB_FORCE_PORTABLE=1`):** `163 PASS, 0 FAIL` (0 warnings, 0 ASan/UBSan findings).
-2. **Live `macbuild` `--dry-run` Anchor & 2-Pass Idempotency Verification (read-only, zero live edits):**
+2. **Live `mac-host` `--dry-run` Anchor & 2-Pass Idempotency Verification (read-only, zero live edits):**
    - `ios27-arm64e-metal-20261122/hakios-metal/src/texture.cpp`: `2` hunks matched, brace delta `0`, pass-2 idempotency `0` diffs, `F41_06_TEX_NO_RT_UBWC` & `F41_06_TEX_CAND_RT` verified.
    - `scion-kernel/hakios-metal/src/texture.cpp`: `2` hunks matched, brace delta `0`, pass-2 idempotency `0` diffs.
    - `ios27-arm64e-metal-20261122/HakiosMetalCA_f40.m`: `13` hunks matched, brace delta `0`, pass-2 idempotency `0` diffs, `F41_06_CA_NO_RT_UBWC` & `F42_07_CA_GMEM_24` verified, 0 `vld1q_u8(surface` inside `hm_shadow_merge_diff_zero_wc_read`.
-3. **Zero-Write Real Apple iPhoneOS SDK `arm64e` Compile & Assembly Check on `macbuild` (`-arch arm64e -fno-ptrauth-returns -O2`):**
+3. **Zero-Write Real Apple iPhoneOS SDK `arm64e` Compile & Assembly Check on `mac-host` (`-arch arm64e -fno-ptrauth-returns -O2`):**
    - Patched `HakiosMetalCA_f40.m`: `rc = 0`, 0 warnings, **`pac_ret = 0`** (`0` `pacibsp`/`retab`/`autibsp` in 69,975 asm lines).
    - Patched `texture.cpp` + `vayu_metal_wb_f43_logic.hpp`: `rc = 0`, 0 warnings, **`pac_ret = 0`** (`0` `pacibsp`/`retab`/`autibsp` in 28,149 asm lines), **`4` `ldnp` non-temporal burst instructions** emitted in `Texture::read()`.
 
@@ -67,4 +67,4 @@
 ## Expected Impact & Next Step
 
 - Eliminates the ~500 ms/surface uncached WC-RAM read stall in `hm_shadow_merge_diff()`, collapses duplicate multi-pass shadow writebacks to `<= 1` per CB, skips clean/unchanged surfaces without `IOSurfaceLock`, and streams GPU BO reads via ARM64 `ldnp` 64B bursts into L1-resident strips — reducing the `9 written back in 5211 ms` stall by an expected **20×–100×** (from ~579 ms/surface down to single-digit milliseconds for dirty surfaces and ~0 ms for unchanged/deduped passes).
-- Apply via `apply_f43_08_metal_wb.py` on `macbuild`, rebuild with `build-native-metal-arm64e-f40.sh` (verify `pac_ret == 0`), and test via single-variable RAM probe with `vayu_metal_wb_fast=1` (or `vayu_i27_f43=1`).
+- Apply via `apply_f43_08_metal_wb.py` on `mac-host`, rebuild with `build-native-metal-arm64e-f40.sh` (verify `pac_ret == 0`), and test via single-variable RAM probe with `vayu_metal_wb_fast=1` (or `vayu_i27_f43=1`).

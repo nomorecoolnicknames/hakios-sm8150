@@ -1,7 +1,7 @@
 # M15 — MediaTek Audio (`MT6797` / `MT6757` / `MT6799` AFE + `CS43130` Hi-Fi DAC + SmartPA)
 
 > **Scope:** Read-only research for Meizu PRO 7 (`M792H`/`M792Q`), Meizu PRO 7 Plus (`M793H`), Meizu MX6 (`M685`), and brief contrast with Meizu 16th (`M882`, SDM845).
-> **Repo baseline checked:** `/home/vlad/brawl2/wt-vayu-dev/drivers/audio/` (`hakios.audio.c`, `hakios.mic.c`, `hakios.virtio_sound.c`, `sys/hakios.audio.h`).
+> **Repo baseline checked:** `/work/port/wt-vayu-dev/drivers/audio/` (`hakios.audio.c`, `hakios.mic.c`, `hakios.virtio_sound.c`, `sys/hakios.audio.h`).
 > **Note on verification:** Register offsets and mainline paths below are pulled from Linux mainline (`torvalds/linux`),googlesource/Bootlin mirrors, iFixit/PConline teardowns, and official Meizu kernel repos. Items that depend on board-specific DTS or vendor `.dtb` (exact I2C bus/addr, reset GPIOs, MT6757/MT6799 AFE deltas vs MT6797) are flagged as **Verify on target DT/kernel**.
 
 ---
@@ -221,7 +221,7 @@ Capture (48 kHz, 16-bit LE mono/stereo — /dev/hakios-mic):
 
 ## 5. Integration with Existing HakiOS Audio Interface
 
-Inspected directly in `/home/vlad/brawl2/wt-vayu-dev/xnu/files/bsd/sys/hakios.audio.h` and `drivers/audio/hakios.audio.c`:
+Inspected directly in `/work/port/wt-vayu-dev/xnu/files/bsd/sys/hakios.audio.h` and `drivers/audio/hakios.audio.c`:
 
 - **Device node:** `/dev/hakios-audio` (already exists, **370 LOC** in `hakios.audio.c`, **reusable as-is!**).
 - **Fixed PCM format:** `48000 Hz`, `2 channels`, `16-bit signed LE` (`HAKIOS_AUDIO_FRAME = 4` bytes).
@@ -277,4 +277,4 @@ Inspected directly in `/home/vlad/brawl2/wt-vayu-dev/xnu/files/bsd/sys/hakios.au
 - Mainline Linux: `sound/soc/codecs/mt6351.c`, `sound/soc/codecs/cs43130.c` / `.h`, `sound/soc/codecs/cs35l35.c` / `.h`
 - Meizu MX6 kernel source: `https://github.com/mirsys/mt6797`
 - Hardware teardowns: iFixit (Meizu MX6 → `MT6797` + `MT6351V` + `NXP TFA9911`), PConline (Meizu PRO 7 → `CS43130` + `CS35L35`)
-- Local repo interface: `/home/vlad/brawl2/wt-vayu-dev/xnu/files/bsd/sys/hakios.audio.h`, `drivers/audio/hakios.audio.c`, `drivers/audio/hakios.mic.c`, `drivers/audio/hakios.virtio_sound.c`
+- Local repo interface: `/work/port/wt-vayu-dev/xnu/files/bsd/sys/hakios.audio.h`, `drivers/audio/hakios.audio.c`, `drivers/audio/hakios.mic.c`, `drivers/audio/hakios.virtio_sound.c`

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21  
 **Role:** M08 Researcher (read-only research)  
-**Scope:** Meizu MX6 (`MT6797`), Meizu PRO 7 Standard (`MT6757CD`), Meizu PRO 7 Plus (`MT6799`), Meizu 16th (`SDM845`), compared against existing POCO X3 Pro (`vayu`, `SM8150`) DWC3 stack in `/home/vlad/brawl2`.
+**Scope:** Meizu MX6 (`MT6797`), Meizu PRO 7 Standard (`MT6757CD`), Meizu PRO 7 Plus (`MT6799`), Meizu 16th (`SDM845`), compared against existing POCO X3 Pro (`vayu`, `SM8150`) DWC3 stack in `/work/port`.
 
 ---
 
@@ -38,16 +38,16 @@
 
 ## 2. Audit of Existing `vayu` USB Stack (Measured LOC & Coupling)
 
-Measured directly in `/home/vlad/brawl2`:
+Measured directly in `/work/port`:
 
 | File | LOC | Role | DWC3-Specific Coupling |
 |---|---:|---|---|
-| [vayu_usbnet.c](file:///home/vlad/brawl2/rb-k33/tree/bsd/dev/vayu_usbnet.c) | 992 | DWC3 registers, GCC/PHY/SMMU read-only `look()`, DMA area (`0x22000`, `VM_WIMG_WCOMB`), `ep_cmd*`, `ep_config`, `setup_arm`, `event_loop` (1 ms active / 5 ms idle polling), `quiesce()` | **100% DWC3/SM8150** |
-| [vayu_usbnet.h](file:///home/vlad/brawl2/rb-k33/tree/bsd/sys/vayu_usbnet.h) | 163 | Register offsets (`DCFG`, `DALEPENA`), TRB/DEPCMD/DEPEVT bits, DMA offsets, phys EP numbers, shared prototypes | **~85% DWC3** (macros + TRB struct) |
-| [vayu_usbnet_ecm.c](file:///home/vlad/brawl2/rb-k33/tree/bsd/dev/vayu_usbnet_ecm.c) | 1,223 | Descriptors (L70–154), EP0 state machine (L155–479), data EPs (L480–855), `en2` ifnet (L856–1018), static IP `10.11.0.2/24` (L1019–1094), callbacks (L1095–1223) | **77 touchpoint lines** referencing `USB_EP_*` / `USB_DMA_*` / `vayu_usbnet_ep_*` / `vayu_usbnet_trb*` / `USB_DEPCMD*` / `USB_DEPEVT*` |
-| [vayu_usbnet_mux.c](file:///home/vlad/brawl2/f39-work/m01_usb_mux/vayu_usbnet_mux.c) | 692 | Apple VID `0x05ac` / PID `0x12a8` override, `bRequest=0x52` vendor req, Interface 2 `ff/fe/02`, non-blocking loopback TCP multiplexer for `usbmuxd` | **40 touchpoint lines** (mostly L392–530, `~138 LOC` EP3 TRB ring engine) |
-| [vayu_usbnet_mux.h](file:///home/vlad/brawl2/f39-work/m01_usb_mux/vayu_usbnet_mux.h) | 58 | USBMux interface header | Minimal (clean) |
-| [vayu_usbnet_carplay.c](file:///home/vlad/brawl2/f40-work/n07_carplay/vayu_usbnet_carplay.c) + `.h` | 183 | Optional CarPlay extension (142 + 41 LOC) | Separate opt-in |
+| vayu_usbnet.c | 992 | DWC3 registers, GCC/PHY/SMMU read-only `look()`, DMA area (`0x22000`, `VM_WIMG_WCOMB`), `ep_cmd*`, `ep_config`, `setup_arm`, `event_loop` (1 ms active / 5 ms idle polling), `quiesce()` | **100% DWC3/SM8150** |
+| vayu_usbnet.h | 163 | Register offsets (`DCFG`, `DALEPENA`), TRB/DEPCMD/DEPEVT bits, DMA offsets, phys EP numbers, shared prototypes | **~85% DWC3** (macros + TRB struct) |
+| vayu_usbnet_ecm.c | 1,223 | Descriptors (L70–154), EP0 state machine (L155–479), data EPs (L480–855), `en2` ifnet (L856–1018), static IP `10.11.0.2/24` (L1019–1094), callbacks (L1095–1223) | **77 touchpoint lines** referencing `USB_EP_*` / `USB_DMA_*` / `vayu_usbnet_ep_*` / `vayu_usbnet_trb*` / `USB_DEPCMD*` / `USB_DEPEVT*` |
+| vayu_usbnet_mux.c | 692 | Apple VID `0x05ac` / PID `0x12a8` override, `bRequest=0x52` vendor req, Interface 2 `ff/fe/02`, non-blocking loopback TCP multiplexer for `usbmuxd` | **40 touchpoint lines** (mostly L392–530, `~138 LOC` EP3 TRB ring engine) |
+| vayu_usbnet_mux.h | 58 | USBMux interface header | Minimal (clean) |
+| vayu_usbnet_carplay.c + `.h` | 183 | Optional CarPlay extension (142 + 41 LOC) | Separate opt-in |
 | **Total (ECM + USBMux)** | **3,128** | Full `en2` (`5140`/`5141`/`5143`) + `05ac:12a8` | **~1,800+ LOC reusable** |
 
 ### Why `5140`/`5141`/`5143` + `05ac:12a8` Work Automatically Over Any UDC Backend
@@ -254,10 +254,10 @@ struct hakios_udc_ops {
 
 ## 7. Key References & Source Files
 - Local repo:
-  - `/home/vlad/brawl2/rb-k33/tree/bsd/dev/vayu_usbnet.c` (992 LOC)
-  - `/home/vlad/brawl2/rb-k33/tree/bsd/dev/vayu_usbnet_ecm.c` (1,223 LOC)
-  - `/home/vlad/brawl2/rb-k33/tree/bsd/sys/vayu_usbnet.h` (163 LOC)
-  - `/home/vlad/brawl2/f39-work/m01_usb_mux/vayu_usbnet_mux.c` (692 LOC) & `.h` (58 LOC)
+  - `/work/port/rb-k33/tree/bsd/dev/vayu_usbnet.c` (992 LOC)
+  - `/work/port/rb-k33/tree/bsd/dev/vayu_usbnet_ecm.c` (1,223 LOC)
+  - `/work/port/rb-k33/tree/bsd/sys/vayu_usbnet.h` (163 LOC)
+  - `/work/port/f39-work/m01_usb_mux/vayu_usbnet_mux.c` (692 LOC) & `.h` (58 LOC)
 - Linux mainline / LK references:
   - `drivers/usb/musb/mediatek.c`, `drivers/usb/musb/musb_regs.h` (MUSB offsets + `USB_L1INTS` `0x00a0`, `USB_L1INTM` `0x00a4`, `RXTOG`/`TXTOG` `0x0080`/`0x0084`, `TXFIFOSZ`/`RXFIFOSZ` `0x62`/`0x63`, `TXFIFOADD`/`RXFIFOADD` `0x64`/`0x66`)
   - `drivers/usb/mtu3/mtu3_hw_regs.h`, `drivers/usb/mtu3/mtu3_gadget.c` (`SSUSB_DEV_BASE=0x0000`, `SSUSB_EPCTL_CSR_BASE=0x0800`, `U3D_LV1ISR`, `U3D_EP0CSR=0x0100`, `U3D_TX1CSR0=0x0110`, `U3D_RX1CSR0=0x0150`, `U3D_FIFO0=0x0300`, `U3D_DEVICE_CONF=0x0800`, `U3D_DEV_LINK_INTR=0x0854`, `SSUSB_IP_PW_CTRL0=0x0000`, `SSUSB_IP_PW_CTRL2=0x0008`, `SSUSB_U3_CTRL_0P=0x0030`)

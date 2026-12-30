@@ -1,20 +1,20 @@
 # F44-01 Report: SM8150 Venus `VIDC_CTRL_INIT` Layout + XNU-12377 Alias-Free Normal-NC HFI (`vayu_wcomb_handoff`)
 
 - **Role:** F44-01 Kernel Coder
-- **Target:** POCO X3 Pro (`vayu`, SM8150-AC), iOS 27 (`XNU-12377`, `macbuild:~/hakios-build/vayu-shared/`)
-- **Live trees modified:** **NONE** (all anchors verified read-only against live `macbuild` files and 2-pass self-tested on temporary copies).
-- **Inputs:** [`R44_01_venus_vidc_init.md`](file:///home/vlad/brawl2/f44-work/research/R44_01_venus_vidc_init.md), [`R44_02_venus_hfi_vt_bridge.md`](file:///home/vlad/brawl2/f44-work/research/R44_02_venus_hfi_vt_bridge.md)
+- **Target:** POCO X3 Pro (`vayu`, SM8150-AC), iOS 27 (`XNU-12377`, `mac-host:~/hakios-build/vayu-shared/`)
+- **Live trees modified:** **NONE** (all anchors verified read-only against live `mac-host` files and 2-pass self-tested on temporary copies).
+- **Inputs:** [`R44_01_venus_vidc_init.md`](../research/R44_01_venus_vidc_init.md), [`R44_02_venus_hfi_vt_bridge.md`](../research/R44_02_venus_hfi_vt_bridge.md)
 
 ---
 
 ## 1. Deliverables
 
-All deliverables live exclusively in `/home/vlad/brawl2/f44-work/f44_01_venus_i27_kernel/`:
+All deliverables live exclusively in `/work/port/f44-work/f44_01_venus_i27_kernel/`:
 
-1. [`vayu_venus_f44_logic.h`](file:///home/vlad/brawl2/f44-work/f44_01_venus_i27_kernel/vayu_venus_f44_logic.h) — Pure C11 freestanding layout constants, boot-register & layout validator, Apps-SMMU 4 KiB L3 page-index math, early Normal-NC carveout + WB-physmap zero-overlap prover, `VIDC_CTRL_INIT` `arg0` classifier, and NC-barrier vs WB-sync planner (`_Static_assert` verified).
-2. [`apply_f44_01_venus_i27.py`](file:///home/vlad/brawl2/f44-work/f44_01_venus_i27_kernel/apply_f44_01_venus_i27.py) — Idempotent 2-pass verified + lexer-aware C delimiter-balance-checked patcher targeting 3 XNU-12377 files (`15` hunks total).
-3. [`test_f44_01.c`](file:///home/vlad/brawl2/f44-work/f44_01_venus_i27_kernel/test_f44_01.c) — Host C11 ASan+UBSan test suite (`121,026 checks, 0 failures`).
-4. [`REPORT.md`](file:///home/vlad/brawl2/f44-work/f44_01_venus_i27_kernel/REPORT.md) — This report.
+1. [`vayu_venus_f44_logic.h`](vayu_venus_f44_logic.h) — Pure C11 freestanding layout constants, boot-register & layout validator, Apps-SMMU 4 KiB L3 page-index math, early Normal-NC carveout + WB-physmap zero-overlap prover, `VIDC_CTRL_INIT` `arg0` classifier, and NC-barrier vs WB-sync planner (`_Static_assert` verified).
+2. [`apply_f44_01_venus_i27.py`](apply_f44_01_venus_i27.py) — Idempotent 2-pass verified + lexer-aware C delimiter-balance-checked patcher targeting 3 XNU-12377 files (`15` hunks total).
+3. [`test_f44_01.c`](test_f44_01.c) — Host C11 ASan+UBSan test suite (`121,026 checks, 0 failures`).
+4. [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -64,10 +64,10 @@ All deliverables live exclusively in `/home/vlad/brawl2/f44-work/f44_01_venus_i2
 
 | Check | Command / Target | Result |
 | --- | --- | --- |
-| **Host C11 ASan+UBSan Suite** | `clang -std=c11 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined` on `test_f44_01.c` (macbuild ephemeral `/tmp`) | **PASS: `121,026 checks, 0 failures`** |
-| **Patcher 2-Pass Self-Test (`bsd/dev/vayu_venus.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `macbuild` copy | **PASS: 8 hunks, 2-pass idempotent, delimiter delta=0** |
-| **Patcher 2-Pass Self-Test (`osfmk/arm64/arm_vm_init.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `macbuild` copy | **PASS: 3 hunks, 2-pass idempotent, delimiter delta=0** |
-| **Patcher 2-Pass Self-Test (`osfmk/arm/pmap/pmap.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `macbuild` copy | **PASS: 4 hunks, 2-pass idempotent, delimiter delta=0** |
+| **Host C11 ASan+UBSan Suite** | `clang -std=c11 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined` on `test_f44_01.c` (mac-host ephemeral `/tmp`) | **PASS: `121,026 checks, 0 failures`** |
+| **Patcher 2-Pass Self-Test (`bsd/dev/vayu_venus.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `mac-host` copy | **PASS: 8 hunks, 2-pass idempotent, delimiter delta=0** |
+| **Patcher 2-Pass Self-Test (`osfmk/arm64/arm_vm_init.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `mac-host` copy | **PASS: 3 hunks, 2-pass idempotent, delimiter delta=0** |
+| **Patcher 2-Pass Self-Test (`osfmk/arm/pmap/pmap.c`)** | `apply_f44_01_venus_i27.py --self-test` against live `mac-host` copy | **PASS: 4 hunks, 2-pass idempotent, delimiter delta=0** |
 
 ---
 

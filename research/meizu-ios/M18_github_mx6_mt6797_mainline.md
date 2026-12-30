@@ -1,7 +1,7 @@
-# M18 — GitHub, Mainline Linux (`mt6797`), EDK2/U-Boot & `n8n` `remeizu*` Audit (MX6 / M5c / U10 / U20 / PRO 6 / PRO 7)
+# M18 — GitHub, Mainline Linux (`mt6797`), EDK2/U-Boot & `lab-host` `remeizu*` Audit (MX6 / M5c / U10 / U20 / PRO 6 / PRO 7)
 
 Date: 2026-12-21  
-Scope: Read-only audit of upstream `torvalds/linux` master & Linux `6.18.54` (`/srv/forge/android/linux-remeizu`), GitHub (`ReMeizu`, `meizuosc`, community MT6797/MT6757/MT6799 repos), postmarketOS / U-Boot / EDK2 / `mtkclient`, and Vlad's `n8n` repositories (`/home/n8n/remeizu*`, `/srv/forge/android/meizu-fleet`, `/srv/forge/android/meizu_mx6_m95`).
+Scope: Read-only audit of upstream `torvalds/linux` master & Linux `6.18.54` (`/srv/forge/android/linux-remeizu`), GitHub (`ReMeizu`, `meizuosc`, community MT6797/MT6757/MT6799 repos), postmarketOS / U-Boot / EDK2 / `mtkclient`, and Vlad's `lab-host` repositories (`/work/lab/remeizu*`, `/srv/forge/android/meizu-fleet`, `/srv/forge/android/meizu_mx6_m95`).
 
 > **Note on verification methodology:** Initial web search snippets falsely claimed `mt6797.dtsi` is absent from upstream Linux. All mainline findings below were verified directly against `api.github.com/repos/torvalds/linux`, `raw.githubusercontent.com/torvalds/linux/master`, and `git grep -l -i` inside `/srv/forge/android/linux-remeizu` (Linux `6.18.54`). All secrets and device serial numbers are intentionally omitted.
 
@@ -33,12 +33,12 @@ Upstream `mt67xx` DTS files present:
 | **DT Bindings Docs** | `mediatek,{mmsys,apmixedsys,infracfg,syscon,topckgen,pwrap,uart,mtk-wdt}.yaml`, `arm/mediatek.yaml`, `i2c-mt65xx.yaml`, `mt6577-sysirq.yaml`, `mt6779-pinctrl.yaml`, `scpsys.txt`, `mt6797-afe-pcm.txt`, `mt6797-mt6351.txt` | Upstream schema bindings exist for core blocks |
 
 **Important accuracy check on drivers WITHOUT dedicated `mt6797` entries in upstream `torvalds/linux` master:**
-- `drivers/mmc/host/mtk-sd.c`: **NO** `mediatek,mt6797-mmc` yet (closest is `mediatek,mt6795-mmc`). Vlad's `n8n` MX6 wave patch adds an explicit MT6797 variant (`12-bit CKDIV` / `PAD_TUNE0`).
+- `drivers/mmc/host/mtk-sd.c`: **NO** `mediatek,mt6797-mmc` yet (closest is `mediatek,mt6795-mmc`). Vlad's `lab-host` MX6 wave patch adds an explicit MT6797 variant (`12-bit CKDIV` / `PAD_TUNE0`).
 - `drivers/watchdog/mtk_wdt.c`: **NO** `mt6797_data` / `mt6797-wdt` entry — uses generic fallback `mediatek,mt6589-wdt` in `mt6797.dtsi` (whereas `mt6795-wdt` exists).
 - `drivers/gpu/drm/mediatek/mtk_drm_drv.c`: **NO** `mt6797` compatible strings (only `mt2701/2712/7623/8167/8173/8183/8186/8188/8192/8195/8365`). Out-of-tree MT6797 DRM/DSI patches live in `ixoo/gemini-pda-mainline`, `miromraz/gemini-pda-linux`, and `TechGigant/linux-nikel`.
 - `drivers/gpu/drm/panfrost/`: No SoC-specific `mt6797` string required in `panfrost_drv.c`; Mali-T880 works via generic Midgard/Panfrost once `MFG` / `MFG_CORE0..3` power domains and clocks are wired (demonstrated working in `miromraz/gemini-pda-linux` and `TechGigant/nikel`).
 - `drivers/tty/serial/8250/8250_mtk.c`, `drivers/i2c/busses/i2c-mt65xx.c`, `drivers/irqchip/irq-mtk-sysirq.c`, `drivers/iio/adc/mt6577_auxadc.c`: **NO** `mt6797`-specific code; rely on `mediatek,mt6577-*` fallbacks.
-- `drivers/mfd/mt6397-core.c`, `drivers/rtc/rtc-mt6397.c`, `drivers/input/keyboard/mtk-pmic-keys.c`: **NO** `mt6351`/`mt6797` matches yet in upstream (Vlad's `n8n` MX6 wave tracks adding MT6351 support).
+- `drivers/mfd/mt6397-core.c`, `drivers/rtc/rtc-mt6397.c`, `drivers/input/keyboard/mtk-pmic-keys.c`: **NO** `mt6351`/`mt6797` matches yet in upstream (Vlad's `lab-host` MX6 wave tracks adding MT6351 support).
 - `drivers/dma/mediatek/mtk-uart-apdma.c`, `drivers/iommu/mtk_iommu.c`, `drivers/nvmem/mtk-efuse.c`, `drivers/usb/mtu3/mtu3_core.c`, `drivers/usb/musb/mediatek.c`, `drivers/spi/spi-mt65xx.c`, `drivers/pwm/pwm-mediatek.c`, `drivers/thermal/mediatek/auxadc_thermal.c`: **NO** `mt6797` hits.
 - **`mt6757` and `mt6799` in upstream Linux `6.18.54`**: **`git grep -l -i mt6757` = 0 files; `git grep -l -i mt6799` = 0 files** across `arch/arm64/boot/dts/mediatek/`, `drivers/`, `sound/`, `include/dt-bindings/`, and `Documentation/devicetree/bindings/`.
 
@@ -89,11 +89,11 @@ Upstream `mt67xx` DTS files present:
 ### 2.2 Other MediaTek & Exynos Meizu Phones
 
 - **Meizu M5c (`MT6737M`)**: `ReMeizu/android_device_meizu_m5c` (2026-12-20), `ReMeizu/android_kernel_meizu_m5c` (**Linux 4.9**, 2026-12-09), `ReMeizu/android_vendor_meizu_m5c` (2026-11-28), `XRedCubeX/android_kernel_meizu_m5c-old` (3.18.19), `XRedCubeX/twrp_meizu_m5c`, `Dekompilyator/twrp_meizu_m5c`, `Dekompilyator/android_device_meizu_m5c` (LOS 14.1).
-- **Meizu U10 (`MT6750`) / U20 (`MT6755`)**: ZERO public GitHub repos from third parties (`meizu u10` search returned 0; `meizuosc` never published U10/U20/M5c/PRO 6/PRO 7). Covered inside Vlad's `ReMeizu/android_device_meizu_a15` (`u10/`), `ReMeizu/remeizu-releases` (`u20-lineage-16.0-20261005`), and locally on `n8n` (see §3).
+- **Meizu U10 (`MT6750`) / U20 (`MT6755`)**: ZERO public GitHub repos from third parties (`meizu u10` search returned 0; `meizuosc` never published U10/U20/M5c/PRO 6/PRO 7). Covered inside Vlad's `ReMeizu/android_device_meizu_a15` (`u10/`), `ReMeizu/remeizu-releases` (`u20-lineage-16.0-20261005`), and locally on `lab-host` (see §3).
 - **Meizu M3X (`m3x` / `M682Q`, `MT6757`)**: `waitlex/m3x-rom` (2026-12-21) — LineageOS 17.1 bring-up using Xperia XA1 `mt6757-common` fork + extracted blobs (unbuilt/unbooted).
 - **Meizu PRO 6 / PRO 6s (`MT6797T`)**: ZERO public kernel/TWRP/LineageOS repos on GitHub (only `cpuinfo` logs and `PutinVladimir/ChangeIdMeizu`).
 - **Meizu PRO 6 Plus (`m96`, Exynos 8890)**: ZERO public kernel/TWRP/LineageOS/postmarketOS repos on GitHub (all Exynos 8890 community repos target Samsung `universal8890`/`herolte`/`hero2lte`).
-- **Meizu PRO 7 Standard (`M1792L`, `MT6757CD`)**: `ReMeizu/remeizu-releases` tag `pro7s-lineage-20.0-20261219` (published firmware); no public mainline `mt6757` repos beyond Vlad's local `n8n` K6.18 patchset.
+- **Meizu PRO 7 Standard (`M1792L`, `MT6757CD`)**: `ReMeizu/remeizu-releases` tag `pro7s-lineage-20.0-20261219` (published firmware); no public mainline `mt6757` repos beyond Vlad's local `lab-host` K6.18 patchset.
 - **Meizu M3 Note / M6 / M6T / M5s / M2 Note (`meizuosc` + `ReMeizu`)**: `meizuosc/{m571,m681,m681-intl,mx5,m75,m576,m462,m463,m35x,mblu2,m9,m03x,m040}`, `ReMeizu/{android_device_meizu_m681,l681,m3note,m6,m6t,m5s,m2note}`, `ReMeizu/android_kernel_meizu_{l681,m6,m5s,mt6755}`, `ReMeizu/linux-remeizu` (Linux 6.18).
 - **Note (Qcom bonus in `ReMeizu` & GitHub)**: `ReMeizu/meizu-m1721-pmaports` (M6 Note MSM8953), `524854300/UniXNU-16T` (Meizu 16T `m928q` SM8150 XNU/iOS bringup, pushed 2026-12-21!).
 
@@ -119,7 +119,7 @@ This ecosystem is **DRAMATICALLY** further ahead for `MT6797` than for `MT6757` 
 | `lk2nd` | Qualcomm-only | Not applicable to MediaTek (MTK uses LK / Kaeru-patched LK / U-Boot) |
 | `postmarketOS/pmaports` | upstream | No maintained MT6797/MT6757/MT6799 `pmaports` package; postmarketOS wiki notes MT6797 BROM dumping & `mtkclient` support |
 
-### 2.4 `bkerler/mtkclient` BROM Support (verified in `/home/n8n/mtkclient/mtkclient/config/brom_config.py`)
+### 2.4 `bkerler/mtkclient` BROM Support (verified in `/work/lab/mtkclient/mtkclient/config/brom_config.py`)
 
 All three SoCs have confirmed `XFLASH` DA mode configs and 600–612B payload binaries in `mtkclient/payloads/`:
 
@@ -133,11 +133,11 @@ All three SoCs have confirmed `XFLASH` DA mode configs and 600–612B payload bi
 
 ---
 
-## 3. Vlad's `n8n` Existing Assets (`remeizu*` & `/srv/forge/android/meizu-fleet`)
+## 3. Vlad's `lab-host` Existing Assets (`remeizu*` & `/srv/forge/android/meizu-fleet`)
 
-`n8n` already hosts massive prior engineering work across ALL these devices:
+`lab-host` already hosts massive prior engineering work across ALL these devices:
 
-- **`/home/n8n/remeizu-thorium`** (+ 6 worktrees: `board-handoff`, `m3note-profiles`, `m3note-rom`, `ota-identifiers`, `u10-u20-native-hal`, `mx6-a13-ota-boot-write-oct09`):
+- **`/work/lab/remeizu-thorium`** (+ 6 worktrees: `board-handoff`, `m3note-profiles`, `m3note-rom`, `ota-identifiers`, `u10-u20-native-hal`, `mx6-a13-ota-boot-write-oct09`):
   - Device trees under `device/meizu/{l681,m1note,m3note,m3s,m5,m5note,m681,m6t,meizu_m6,mt6755-common,u10,u20}`.
   - `planning/fleet.json` defines 6 families all targeting `ReMeizu/linux-remeizu@remeizu-6.18` (`v6.18.54`): `mt6750-mt6755`, `mt6735-mt6737`, `mt6753`, `mt6752`, `mt6797`, `msm8953`.
   - **WMT work (M3 Note / U10 / U20):** `remeizu-thorium-m3note-rom` commit `7169579` ("M681 WMT starts once after NVRAM, Wi-Fi HAL waits for CONSYS"). `designs/U10_WIFI_WMT_20261010.md` root-caused U10 `6620_launcher` failing on `/dev/stpwmt` (`EACCES`, missing `ueventd.mt6755.rc` rules). Plus `forge-work/u10-u20-wmt-config-native-oct09` & `u10-wmt-lifetime-oct09`.
@@ -149,8 +149,8 @@ All three SoCs have confirmed `XFLASH` DA mode configs and 600–612B payload bi
   - **`A15_CONNSYS_PM_DOMAIN_FIX.md`**: Patch 0001 adds `MT6755_POWER_DOMAIN_CONN` (ID 3) and **`MT6797_POWER_DOMAIN_CONN` (ID 12)** + `TOPRGU` reset bit 12; Patch 0002 fixes `connsys_hw.c` register windows/PM/EMI remap for **MT6735, MT6755, and MT6797**!
   - **`PRO7S_K618_UNIFIED_KERNEL_BUILD.md`** (`+ PRO7S_K618_{PINCTRL_SCPSYS_CLK,PMIC_MT6355_RT5081,DISPLAY_SUBDISP_TOUCH,AUDIO_HIFI_SMARTPA,CONNSYS_MODEM_USB_MSDC,DUALCAM_V4L2}.md`): **43-patch stacked offline Linux `6.18.54` kernel build** for **Meizu PRO 7 Standard (`M1792L` / `MT6757CD`)** — compiles cleanly (`mt6757cd-meizu-pro7s-full.dtb`, 14 subsystems, `100/100` config `=y`, `12.26 MiB` `Image.gz-dtb`), **`hardware_tested: false`**. Includes `meizu-pro7s-lk` `simpledrm` hook, Samsung D53G + RM67162 sub-display, MT6355/RT5081, CS43130/TFA9891, CONNSYS/ECCCI/MSDC0/SSUSB, IMX386 dual-cam.
 - **`/srv/forge/android/meizu_mx6_m95/`**: Complete MX6 ground-truth folder (`DEVICE_FACTS.md` confirming **Kaeru**-patched LK bootloader accepting unsigned `boot`/`recovery` images, plain `ANDROID!` boot header v0, no MTK 512B header, base `0x40078000`, `mmcblk0` only, no `vendor` partition, plus `A11_BRINGUP_STATE.md`, `BPF_BACKPORT_3.18.md`, `FLYME13_KERNEL_PLAN.md`).
-- **`/home/n8n/m5c-flash-kit/`**: M5c BROM flashing kit (`mtkclient` `w boot`/`w recovery`, notes fastboot doesn't write and preloader handshake fails — BROM `0e8d:0003` required).
-- **`/home/n8n/remeizu-unlocker/`**: Unlocker scripts (`gui_unlocker.py`, `unlock.{sh,cmd}`).
+- **`/work/lab/m5c-flash-kit/`**: M5c BROM flashing kit (`mtkclient` `w boot`/`w recovery`, notes fastboot doesn't write and preloader handshake fails — BROM `0e8d:0003` required).
+- **`/work/lab/remeizu-unlocker/`**: Unlocker scripts (`gui_unlocker.py`, `unlock.{sh,cmd}`).
 
 ---
 
@@ -164,6 +164,6 @@ All three SoCs have confirmed `XFLASH` DA mode configs and 600–612B payload bi
 | **Open-source bootloader / TF-A / U-Boot** | **Best:** `nickfox-taterli/mt6797-{tf-a,u-boot,lk,preloader}`, `miromraz/u-boot`, `littlekernel/lk` `mt6797/uart.c`, **Kaeru** LK patch verified on MX6 | Stock LK only (no TF-A/U-Boot port) | Stock LK only |
 | **EDK2 UEFI** | None | None | None |
 | **`mtkclient` BROM support** | Yes (`0x279`, `mt6797_payload.bin`) | Yes (`0x551`, `mt6757_payload.bin`) | Yes (`0x6799`, `mt6799_payload.bin`) |
-| **Official Meizu kernel source** | **Yes** (`meizuosc/m685`, 3.18) + `ReMeizu/android_{device,vendor,kernel}_meizu_m95` | No official `meizuosc` repo (Vlad has local LOS20 kernel & `pro7s` captures on `n8n`) | No official `meizuosc` repo |
-| **Vlad's own `n8n` K6.18 work** | MX6 wave DTS/MMC/AFE/EINT/reset/MT6351 + `MT6797_POWER_DOMAIN_CONN` CONNSYS patches (unbooted) | **Biggest local offline patchset:** 43-patch stacked K6.18.54 build (`14` subsystems, compiles cleanly, **`hardware_tested: false`**) | None |
+| **Official Meizu kernel source** | **Yes** (`meizuosc/m685`, 3.18) + `ReMeizu/android_{device,vendor,kernel}_meizu_m95` | No official `meizuosc` repo (Vlad has local LOS20 kernel & `pro7s` captures on `lab-host`) | No official `meizuosc` repo |
+| **Vlad's own `lab-host` K6.18 work** | MX6 wave DTS/MMC/AFE/EINT/reset/MT6351 + `MT6797_POWER_DOMAIN_CONN` CONNSYS patches (unbooted) | **Biggest local offline patchset:** 43-patch stacked K6.18.54 build (`14` subsystems, compiles cleanly, **`hardware_tested: false`**) | None |
 | **Overall Open-Source / Mainline Winner** | **#1 by a landslide** (upstream mainline + live Panfrost/display/CPU ports + TF-A/U-Boot + official kernel + Kaeru LK) | **#2** (zero upstream, but Vlad already built a comprehensive offline 43-patch K6.18 stack + Mali-T880) | **#3 (Dead last)** (zero upstream, zero community, PowerVR GPU) |

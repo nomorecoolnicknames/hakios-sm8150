@@ -12,7 +12,7 @@
  *   - mtkloader/mtkmali.h
  *   - docs/metal-x6826b-plan.md (synchronous fence invariant)
  *
- * Hardware register maps verified directly against vendor sources on n8n:
+ * Hardware register maps verified directly against vendor sources on lab-host:
  *   - MT6757CD: pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757{-pg,}.c,
  *               mali_midgard/mali-r12p1/.../platform/mt6757/mtk_config_platform.c,
  *               pro7s-stock-boot-dtb.dts

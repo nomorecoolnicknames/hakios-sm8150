@@ -246,6 +246,6 @@
     "name": "1510019970",
     "cmdline": "bootopt=64S3,32N2,64N2",
     "format": "ANDROID! v0, gzipped Image + appended DTB (no 512B MTK wrapper)",
-    "source": "n8n:/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img; gpt-table.txt:26; fastboot-getvar-all.txt"
+    "source": "lab-host:/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img; gpt-table.txt:26; fastboot-getvar-all.txt"
   }
 }

@@ -101,7 +101,7 @@ build_macos_arm64() {
 		cmio_libs=(-framework CoreFoundation -framework CoreMedia -framework CoreMediaIO -framework CoreVideo)
 	else
 		# Linux build VM (Theos Darwin arm64 cross-toolchain)
-		local theos_bin="/mnt/forge/vlad/hakios/theos/toolchain/linux/iphone/bin"
+		local theos_bin="/work/hakios/theos/toolchain/linux/iphone/bin"
 		if [ -n "${MACOS_CC:-}" ]; then
 			cc="$MACOS_CC"
 		elif [ -x "$theos_bin/clang" ]; then
@@ -114,10 +114,10 @@ build_macos_arm64() {
 			ldid_bin="$theos_bin/ldid"
 		fi
 		if [ -z "$sdk" ]; then
-			if [ -d "/mnt/forge/vlad/hakios/theos/sdks/MacOSX13.3.sdk" ]; then
-				sdk="/mnt/forge/vlad/hakios/theos/sdks/MacOSX13.3.sdk"
-			elif [ -d "/mnt/forge/vlad/hakios/theos/sdks/iPhoneOS16.5.sdk" ]; then
-				sdk="/mnt/forge/vlad/hakios/theos/sdks/iPhoneOS16.5.sdk"
+			if [ -d "/work/hakios/theos/sdks/MacOSX13.3.sdk" ]; then
+				sdk="/work/hakios/theos/sdks/MacOSX13.3.sdk"
+			elif [ -d "/work/hakios/theos/sdks/iPhoneOS16.5.sdk" ]; then
+				sdk="/work/hakios/theos/sdks/iPhoneOS16.5.sdk"
 			else
 				echo "ERROR: No Apple userland SDK found (set MACOS_SDK)" >&2
 				exit 1

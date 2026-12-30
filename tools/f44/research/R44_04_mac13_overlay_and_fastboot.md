@@ -1,7 +1,7 @@
 # R44-04 — macOS 13.4 Rootfs Overlay, `HakiosMetal.bundle` + Shader Cache + `HakiosCamera.plugin` Delivery & Fast Boot
 
-**Scope:** Read-only research (zero edits to `build`, `gunwest`, or phone; zero Codex; zero DualSense; zero secrets).  
-**Target:** `macOS 13.4` (`mac13-f43`, `sda35@3670016`, slot `build:/mnt/rb3/hakios-spill/f43-probe/hkboot-macos-f43.slot`).
+**Scope:** Read-only research (zero edits to `build`, `phone-host`, or phone; zero Codex; zero DualSense; zero secrets).  
+**Target:** `macOS 13.4` (`mac13-f43`, `sda35@3670016`, slot `build:/work/spill/f43-probe/hkboot-macos-f43.slot`).
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## 1. Exact Boot Image & Slot Budget (`mac13-f43`)
 
-Inspected directly from `build:/mnt/rb3/hakios-spill/f43-probe/{mac13-f43-probe.img,hkboot-macos-f43.slot}` and `f12-xnuloader29/{hkboot.h,loader.c,mkboot_slot.py}`:
+Inspected directly from `build:/work/spill/f43-probe/{mac13-f43-probe.img,hkboot-macos-f43.slot}` and `f12-xnuloader29/{hkboot.h,loader.c,mkboot_slot.py}`:
 
 | Item | Size / Value | Notes |
 |---|---|---|
@@ -47,7 +47,7 @@ Inspected directly from `build:/mnt/rb3/hakios-spill/f43-probe/{mac13-f43-probe.
 - `redwood/lib/libbt_mac_kc.dylib` (`58,768 B`)
 - (`ramdisk` additionally has `lib/libbt_mac_kc.dylib` `55,744 B`; neither has `HakiosMetal`, `VayuCamDAL`, `HakiosCamera`, `hakios-metal-cache`, or `macos-jobs`.)
 
-**Note:** `ramdisk` and `resident` each have `1,354` all-zero 4 KB blocks (`5.29 MiB` free/slack), and the proven APFS repack helper is `build:/mnt/rb3/hakios-spill/pack_f24_all.py:116-151,205-206` using `pack_ios_userland.apfs_open_first` / `apfs_extract` + `cmd_i16` with `PLATFORM_MACOS` and `HAKIOS_APFS_TOOLS=/mnt/rb3/hakios-spill/ref-upstream/oosex-kernel/tools/apfs` (preserving the exact `4,194,304 B` `apfs_isc` tail!).
+**Note:** `ramdisk` and `resident` each have `1,354` all-zero 4 KB blocks (`5.29 MiB` free/slack), and the proven APFS repack helper is `build:/work/spill/pack_f24_all.py:116-151,205-206` using `pack_ios_userland.apfs_open_first` / `apfs_extract` + `cmd_i16` with `PLATFORM_MACOS` and `HAKIOS_APFS_TOOLS=/work/spill/ref-upstream/oosex-kernel/tools/apfs` (preserving the exact `4,194,304 B` `apfs_isc` tail!).
 
 ---
 
@@ -55,7 +55,7 @@ Inspected directly from `build:/mnt/rb3/hakios-spill/f43-probe/{mac13-f43-probe.
 
 ### Current `init.c` / `macos_root.h` Behavior
 
-Inspected `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/{init.c,macos_root.h,build-macos.sh}`:
+Inspected `build:/work/spill/f10-mac/ul/userland/src/{init.c,macos_root.h,build-macos.sh}`:
 - `init.c:1796-1808`: when `macos_root=` is set, `main()` calls `macos_root(mac)` -> `configure_vnodes()` -> `macos_launchd(envp)` (`/sbin/launchd`). It **does NOT call `bind_metal_plugin()`** (`init.c:263-285`, which is iOS-only and checks `metal=N` and `/lib/HakiosMetal.bundle/HakiosMetal`).
 - `macos_root.h:609-702`:
   1. Waits for `/dev/ufs_macos_sys` and `/dev/ufs_macos_data`.
@@ -113,21 +113,21 @@ Note: `build-macos.sh:192-196` builds `VayuCamDAL.plugin` (`VayuCamDAL_Create`) 
 
 ### Why `mac13_f42b` Still Spent `192.43 s` Compiling Cold (and Did It Persist?)
 
-- **Log availability note:** `mac13_f43_5140.log` was **NOT found** on `vlad-work`, `build`, or `gunwest` (only `gunwest:/tmp/mac13_{f40c,f41,f42,f42b}_5140.log` exist).
-- In `gunwest:/tmp/mac13_f42b_5140.log`, `WindowServer[40]` logged **17** `pipeline cache: render ...` lines totaling **`192.43 s`** (`max 25.68 s`, final counter **`11 hits, 32 misses`**).
+- **Log availability note:** `mac13_f43_5140.log` was **NOT found** on `dev-host`, `build`, or `phone-host` (only `phone-host:/tmp/mac13_{f40c,f41,f42,f42b}_5140.log` exist).
+- In `phone-host:/tmp/mac13_f42b_5140.log`, `WindowServer[40]` logged **17** `pipeline cache: render ...` lines totaling **`192.43 s`** (`max 25.68 s`, final counter **`11 hits, 32 misses`**).
   - The hits occurred **within the same boot/process**: e.g. line 9458 (`SimpleVertexShadow+ShadowHorizontalBlurFragment`, `0 hits, 4 misses`) compiled `SimpleVertexShadow`, then line 9491 (`SimpleVertexShadow+ShadowVerticalBlurRGBAFragment`) hit it (`1 hits, 5 misses`).
   - **Persistence status: NO.** Because `mac13_f43_cmdline.txt` has **`macos_ufs_cow=1 macos_ufs_cow_mb=1024`**, `hakios.ufs.c:728,1036` routes **every write** to `/dev/ufs_macos_data` into RAM. **Nothing written to `/private/var/db/hakios-metal-cache` survives reboot** until either seeded into `/redwood/share/hakios-metal-cache` or written with `macos_ufs_cow=0 ufs_write=1`.
 
 ### CRITICAL `MACOS_CACHE_BUILD` Key Mismatch Caught in Built `F43-09` Bundle
 
 - `f10-mac/ul/hakios-metal/Makefile:168-170` computes `MACOS_CACHE_BUILD` as the first 24 hex chars of `sha256(src/compiler.cpp + include/hakios-metal/*.hpp + *.a)`.
-- Because `F43-09` edited `src/compiler.cpp`, `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/out/macos/cache-build` is now **`1f6f31ed14d979eb6889ce44`** (NOT `e3c879ece65d8b89f3a3623e`!).
+- Because `F43-09` edited `src/compiler.cpp`, `build:/work/spill/f10-mac/ul/hakios-metal/out/macos/cache-build` is now **`1f6f31ed14d979eb6889ce44`** (NOT `e3c879ece65d8b89f3a3623e`!).
 - A scan of `obj-macos/HakiosMetal.bundle/Contents/MacOS/HakiosMetal` found **no** `e3c879ece65d8b89f3a3623e` (and confirmed `ShaderL1CacheF43`, `gStageL1Cache`, `gStageMemCache`, `cacheWriteAtomic` **are** linked in).
 - **Consequence:** Before harvesting/baking shaders, rebuild `HakiosMetal.bundle` with an **explicit pinned `MACOS_CACHE_BUILD=e3c879ece65d8b89f3a3623e`** (if reusing existing `mac13` caches) **OR** harvest shaders generated by the `1f6f31ed14d979eb6889ce44` bundle itself — otherwise 100% of seeded `.stage`/`.kernel` filenames will miss!
 
 ---
 
-## 4. Harvesting Compiled Shaders from a Live `11cc4e72` Boot
+## 4. Harvesting Compiled Shaders from a Live `<serial>` Boot
 
 ### What Ports Are Actually Live on `mac13-f43`?
 
@@ -167,12 +167,12 @@ macos_metal_clients=WindowServer,Dock,VTDecoderXPCService,Finder,SystemUIServer,
 
 ## 6. Key Files Verified
 
-- `build:/mnt/rb3/hakios-spill/f43-work/pack_mac13_f43.py` (uses `16383` — fix to `16382`!)
-- `build:/mnt/rb3/hakios-spill/f12-xnuloader29/hkboot.h:43-50`, `mkboot_slot.py:400`, `loader.c:5782`
-- `build:/mnt/rb3/hakios-spill/pack_f24_all.py:116-151,205-206` (proven `mac13` APFS `resident`/`ramdisk` repack)
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/{init.c,macos_root.h,build-macos.sh,HakiosMetalCA.m}`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/{Makefile,src/compiler.cpp,out/macos/cache-build}`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/iokit/Kernel/hakios.macgpu.cpp:49-51,261-265`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/{hakios.ufs.c,vayu_usbnet_ecm.c,vayu_eyes.c}`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/miscfs/apfs/apfs_lib.c:2719-2726,3231,3351`
-- `gunwest:/tmp/mac13_f42b_5140.log` (`10,842` lines; `mac13_f43_5140.log` absent on `vlad-work`, `build`, `gunwest`)
+- `build:/work/spill/f43-work/pack_mac13_f43.py` (uses `16383` — fix to `16382`!)
+- `build:/work/spill/f12-xnuloader29/hkboot.h:43-50`, `mkboot_slot.py:400`, `loader.c:5782`
+- `build:/work/spill/pack_f24_all.py:116-151,205-206` (proven `mac13` APFS `resident`/`ramdisk` repack)
+- `build:/work/spill/f10-mac/ul/userland/src/{init.c,macos_root.h,build-macos.sh,HakiosMetalCA.m}`
+- `build:/work/spill/f10-mac/ul/hakios-metal/{Makefile,src/compiler.cpp,out/macos/cache-build}`
+- `build:/work/spill/mac-f12/tree/iokit/Kernel/hakios.macgpu.cpp:49-51,261-265`
+- `build:/work/spill/mac-f12/tree/bsd/dev/{hakios.ufs.c,vayu_usbnet_ecm.c,vayu_eyes.c}`
+- `build:/work/spill/mac-f12/tree/bsd/miscfs/apfs/apfs_lib.c:2719-2726,3231,3351`
+- `phone-host:/tmp/mac13_f42b_5140.log` (`10,842` lines; `mac13_f43_5140.log` absent on `dev-host`, `build`, `phone-host`)

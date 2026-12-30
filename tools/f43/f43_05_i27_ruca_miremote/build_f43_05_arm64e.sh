@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f43_05_arm64e.sh -- Self-contained macbuild arm64e (pac_ret=0) builder for Round f43 (F43-05).
+# build_f43_05_arm64e.sh -- Self-contained mac-host arm64e (pac_ret=0) builder for Round f43 (F43-05).
 #
 # Builds & verifies 4 fresh iOS 27 arm64e (-fno-ptrauth-returns, pac_ret=0, ad-hoc signed) artifacts
 # in an isolated scratch directory WITHOUT editing live source trees:
@@ -9,7 +9,7 @@
 #   4. MiRemote.f43.i27.vmc.gz        (fresh arm64e MiRemote.f41 + f41_09 fixes, signed with entitlements,
 #                                      flat VMC1 archive mapping _CodeSignature/CodeResources -> _CodeResources)
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f43_05_arm64e.sh \
 #       [--ruca-src /path/to/ruca/src] \
 #       [--miremote-src ~/hakios-build/miremote] \
@@ -18,7 +18,7 @@
 #       [--out ~/hakios-build/f43-work/out]
 #
 # If --ruca-src is omitted and local staging is absent, the script prints the exact scp command
-# from `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c,vayu_ruca_policy.h,ruca_root_der.h}`
+# from `build:/work/spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c,vayu_ruca_policy.h,ruca_root_der.h}`
 # (or fetches automatically when FETCH_FROM_BUILD=1 is set).
 #
 # STRICT SECURITY CONTRACT:
@@ -58,7 +58,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "ERROR: build_f43_05_arm64e.sh must be run on macbuild (Darwin / Xcode iPhoneOS SDK)." >&2
+    echo "ERROR: build_f43_05_arm64e.sh must be run on mac-host (Darwin / Xcode iPhoneOS SDK)." >&2
     exit 1
 fi
 
@@ -147,17 +147,17 @@ if [[ -z "$RUCA_SRC" ]]; then
 fi
 
 if [[ -z "$RUCA_SRC" && "$FETCH_FROM_BUILD" == "1" ]]; then
-    echo "  Fetching RUCA sources from build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/..."
+    echo "  Fetching RUCA sources from build:/work/spill/i16-f12/ul/userland/src/..."
     scp -q \
-        "build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/inject_ruca.c" \
-        "build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/ruca_selftest.c" \
-        "build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/vayu_ruca_policy.h" \
-        "build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/ruca_root_der.h" \
+        "build:/work/spill/i16-f12/ul/userland/src/inject_ruca.c" \
+        "build:/work/spill/i16-f12/ul/userland/src/ruca_selftest.c" \
+        "build:/work/spill/i16-f12/ul/userland/src/vayu_ruca_policy.h" \
+        "build:/work/spill/i16-f12/ul/userland/src/ruca_root_der.h" \
         "$WORK/ruca/"
 else
     if [[ -z "$RUCA_SRC" ]]; then
         echo "ERROR: RUCA sources not found. Stage them or pass --ruca-src DIR (or FETCH_FROM_BUILD=1):" >&2
-        echo "  scp build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c,vayu_ruca_policy.h,ruca_root_der.h} ~/hakios-build/f43-work/ruca-src/" >&2
+        echo "  scp build:/work/spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c,vayu_ruca_policy.h,ruca_root_der.h} ~/hakios-build/f43-work/ruca-src/" >&2
         exit 1
     fi
     for f in inject_ruca.c ruca_selftest.c vayu_ruca_policy.h ruca_root_der.h; do

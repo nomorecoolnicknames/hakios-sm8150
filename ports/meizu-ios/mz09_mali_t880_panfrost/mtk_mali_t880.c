@@ -5,7 +5,7 @@
  * Adapted directly from upstream HakiOS xnu/files/bsd/dev/redwood_mali.c
  * (Infinix Hot 20 MT6768 Mali-G52 Bifrost v7) for Midgard v5 Mali-T880:
  *   - Hardware logic & register maps live in mtk_mali_t880_logic.h
- *   - MediaTek SCPSYS/MTCMOS sequences verified against real n8n vendor trees
+ *   - MediaTek SCPSYS/MTCMOS sequences verified against real lab-host vendor trees
  *     (clk-mt6757-pg.c & clk-mt6797-pg.c)
  *   - 4-level ARM_MALI_LPAE page tables (48-bit VA; leaf ATE=0x1, RD=1<<6,
  *     WR=1<<7, AS_TRANSTAB_LPAE_ADRMODE_TABLE; AS_TRANSCFG NEVER touched)

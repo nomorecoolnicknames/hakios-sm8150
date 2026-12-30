@@ -2,16 +2,16 @@
 
 ## 1. Deliverables
 
-All deliverables live strictly inside `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/`:
+All deliverables live strictly inside `/work/port/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/`:
 
-- [`mtk_pro7_wifi_en0_bridge_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/mtk_pro7_wifi_en0_bridge_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) implementing:
+- [`mtk_pro7_wifi_en0_bridge_logic.h`](mtk_pro7_wifi_en0_bridge_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) implementing:
   - Exact iOS 16.5 `Apple80211` ABI (`_Static_assert`-verified sizes/offsets matching `IO80211.framework` / `redwood_apple80211.c` / `hakios.apple80211.c`) and full `SIOCGA80211`/`SIOCSA80211` state machine.
   - Complete IEEE 802.11i / 802.1X-2004 WPA2-PSK 4-way EAPOL (`0x888E`) & Group Key Rekey (`M1/2 -> M2/2` with `vayu_wifi_gtk_fix` retransmit parity) bridge with freestanding SHA-1, HMAC-SHA1-128, PRF-384, PBKDF2-SHA1, AES-128-ECB, RFC 3394 AES Key Unwrap, RFC 2202/3394 runtime self-test, strict monotonic 64-bit replay counter check, BSSID filtering, and fail-CLOSED key wipe on error/deauth/beacon-loss.
   - Strict outdoor fail-CLOSED link-loss hygiene (`F45-10` parity): stale BSS cache pruning, beacon/RX silence watchdog (`8..20 s`), unicast-only TX failure streak (`>= 8` failures + `>= 3 s` silence while ignoring multicast/broadcast TX completions), immediate `en0` DOWN + `IFF_RUNNING` clear + `kern.meizu.wifi_sta` `state=0 active=0`, and involuntary `EVENT_LINK_CHANGED(down=1, involuntary=1, reason=4)`.
-- [`mtk_pro7_wifi_en0_bridge.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/mtk_pro7_wifi_en0_bridge.c) — XNU-8796 `bsd/dev/` module attaching `en0` (`ifnet_allocate_extended` + `ifnet_attach` + `ether_demux`/`ether_add_proto`/`ether_del_proto`/`ether_check_multi`/`ether_frameout_extended` + `ifnet_ioctl` + `ifnet_output` + `ifnet_input`), strictly gated on `meizu_wifi=1` (0 overhead and never steals `en0` on Qualcomm `vayu` or QEMU), `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.wifi_sta` + `kern.meizu.wifi_en0`, using `delay()` only (never `clock_delay_usec`).
-- [`pro7_fw_stage_tool.py`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/pro7_fw_stage_tool.py) — Clean-room Python 3 stdlib utility (zero embedded vendor blobs!) verifying stock PRO 7/7S `WIFI_RAM_CODE_6757` (accepting stock alias `WIFI_RAM_CODE_6755` per `wlan/gen2/os/linux/hif/ahb/ahb.c:455`) + `ROMv2_lm_patch_1_0_hdr.bin` (+ optional `ROMv2_lm_patch_1_1_hdr.bin` & `WMT_SOC.cfg`) from either an extracted stock directory or raw ext4 `system.img`, and atomically staging into `/private/var/meizu-fw/`.
-- [`test_p7w3_03_wifi_en0.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/test_p7w3_03_wifi_en0.c) — Host C11 ASan/UBSan test suite (`157` assertions).
-- [`test_p7w3_03_fw_stage.py`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_03_wifi_en0_bridge/test_p7w3_03_fw_stage.py) — Clean-room Python `unittest` suite (`14` test cases using 100% synthetic fixtures + synthetic ext4 image).
+- [`mtk_pro7_wifi_en0_bridge.c`](mtk_pro7_wifi_en0_bridge.c) — XNU-8796 `bsd/dev/` module attaching `en0` (`ifnet_allocate_extended` + `ifnet_attach` + `ether_demux`/`ether_add_proto`/`ether_del_proto`/`ether_check_multi`/`ether_frameout_extended` + `ifnet_ioctl` + `ifnet_output` + `ifnet_input`), strictly gated on `meizu_wifi=1` (0 overhead and never steals `en0` on Qualcomm `vayu` or QEMU), `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.wifi_sta` + `kern.meizu.wifi_en0`, using `delay()` only (never `clock_delay_usec`).
+- [`pro7_fw_stage_tool.py`](pro7_fw_stage_tool.py) — Clean-room Python 3 stdlib utility (zero embedded vendor blobs!) verifying stock PRO 7/7S `WIFI_RAM_CODE_6757` (accepting stock alias `WIFI_RAM_CODE_6755` per `wlan/gen2/os/linux/hif/ahb/ahb.c:455`) + `ROMv2_lm_patch_1_0_hdr.bin` (+ optional `ROMv2_lm_patch_1_1_hdr.bin` & `WMT_SOC.cfg`) from either an extracted stock directory or raw ext4 `system.img`, and atomically staging into `/private/var/meizu-fw/`.
+- [`test_p7w3_03_wifi_en0.c`](test_p7w3_03_wifi_en0.c) — Host C11 ASan/UBSan test suite (`157` assertions).
+- [`test_p7w3_03_fw_stage.py`](test_p7w3_03_fw_stage.py) — Clean-room Python `unittest` suite (`14` test cases using 100% synthetic fixtures + synthetic ext4 image).
 
 ---
 
@@ -48,7 +48,7 @@ All deliverables live strictly inside `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_0
 
 ## 3. Verified Stock PRO 7S Firmware Metadata (`pro7_fw_stage_tool.py`, Zero Blobs Embedded)
 
-Verified read-only on `n8n:/srv/forge/android/pro7s-stock-dump-20261130` with `pro7_fw_stage_tool.py --verify-only --strict-sha256 --json` (`ok: true`, 4/4 exact match):
+Verified read-only on `lab-host:/srv/forge/android/pro7s-stock-dump-20261130` with `pro7_fw_stage_tool.py --verify-only --strict-sha256 --json` (`ok: true`, 4/4 exact match):
 
 | Staged Name (`/private/var/meizu-fw/`) | Stock Dump Source Path | Size (B) | Verified Header Rule | Stock SHA-256 |
 | --- | --- | ---: | --- | --- |
@@ -61,14 +61,14 @@ Verified read-only on `n8n:/srv/forge/android/pro7s-stock-dump-20261130` with `p
 
 ## 4. Verification Results
 
-All builds and tests ran inside isolated `mktemp -d /mnt/rb3/hakios-spill/p7w3_03.XXXXXX` sandboxes (`trap "rm -rf $TD" EXIT`) on `build` VM with zero live tree mutations, zero phone access, zero secrets, and zero binaries left in workspace:
+All builds and tests ran inside isolated `mktemp -d /work/spill/p7w3_03.XXXXXX` sandboxes (`trap "rm -rf $TD" EXIT`) on `build` VM with zero live tree mutations, zero phone access, zero secrets, and zero binaries left in workspace:
 
 | Check | Toolchain & Flags | Result |
 | --- | --- | --- |
 | Host C11 Suite (GCC + ASan/UBSan) | `gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -fsanitize=address,undefined` (`setarch $(uname -m) -R`) | **157 passed, 0 failed** (0 ASan/UBSan findings) |
 | Host C11 Suite (Clang + ASan/UBSan) | `clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -fsanitize=address,undefined` (`setarch $(uname -m) -R`) | **157 passed, 0 failed** (0 ASan/UBSan findings) |
 | Clean-Room FW Stager Unit Tests | `python3 -m unittest discover -p test_p7w3_03_fw_stage.py -v` | **14 passed, 0 failed** (`0.036s`) |
-| Real Stock Dump Dry-Run (`n8n`) | `pro7_fw_stage_tool.py --source .../pro7s-stock-dump-20261130 --verify-only --strict-sha256 --json` | **PASS** — 4/4 artifacts valid & exact stock SHA-256 match |
+| Real Stock Dump Dry-Run (`lab-host`) | `pro7_fw_stage_tool.py --source .../pro7s-stock-dump-20261130 --verify-only --strict-sha256 --json` | **PASS** — 4/4 artifacts valid & exact stock SHA-256 match |
 | Real XNU-8796 ARM64 Kernel Compile | `xnu-clang` + `i16-f12/tree` `bsd/DEVELOPMENT/.CFLAGS` (`+pan` stripped) + `-mcpu=cortex-a53 -mno-outline-atomics -Wall -Wextra -Werror` | **PASS** — `mtk_pro7_wifi_en0_bridge.o` (`258,416` bytes, `Mach-O 64-bit arm64 object`, 0 warnings, 0 errors) |
 | ARMv8.0-A Cortex-A53 ISA Audit | `llvm-objdump -d mtk_pro7_wifi_en0_bridge.o` | **PASS** — **`7,976` instructions, `0` PAN, `0` LSE** |
 | Symbol Hygiene Audit | `llvm-nm -u mtk_pro7_wifi_en0_bridge.o` | **PASS** — `_delay` only (`0` `clock_delay_usec`), exact `_mtk_pro7_wifi_bridge_{scan,install_key,tx_eth}` & `_sysctl__kern_meizu_children` linkage |

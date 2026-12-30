@@ -1,8 +1,8 @@
 # P7-01 — Unified Meizu PRO 7 (`MT6757CD`) XNU-8796 Kernel Integration Patcher & Subsystem Wiring
 
-**Deliverable Directory:** `/home/vlad/brawl2/meizu-pro7-work/p7_01_unified_kernel/`  
-**Target XNU Tree Verified (Ephemeral Shadow Copy, Live Tree Never Mutated):** `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
-**Wave 1 Sources Integrated (Read-Only, Never Mutated):** `/home/vlad/brawl2/meizu-ios-work/mz02..mz11`  
+**Deliverable Directory:** `/work/port/meizu-pro7-work/p7_01_unified_kernel/`  
+**Target XNU Tree Verified (Ephemeral Shadow Copy, Live Tree Never Mutated):** `build:/work/spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
+**Wave 1 Sources Integrated (Read-Only, Never Mutated):** `/work/port/meizu-ios-work/mz02..mz11`  
 **Upstream Reference Inspected:** `wt-upstream-main` (`remotes/upstream/mtk:xnu/files/osfmk/arm64/loader_return.c`, `xnu/redwood.patch`)
 
 ---
@@ -61,7 +61,7 @@ All 9 Wave 1 freestanding logic headers (`mtk_meizu_*_logic.h`, `mtk_usb_udc_log
 
 ### 4.1 2-Pass Patcher Idempotency & Lexical Balance
 
-Verified on an ephemeral shadow copy (`mktemp -d /mnt/rb3/hakios-spill/p7_01.XXXXXX`, cleaned on exit; live tree untouched):
+Verified on an ephemeral shadow copy (`mktemp -d /work/spill/p7_01.XXXXXX`, cleaned on exit; live tree untouched):
 - `--check`: **45 / 45 targets OK** (every anchor unique, every C/C++/H file lexically brace-balanced).
 - `--apply` Pass 1 vs Pass 2: **45 / 45 files SHA-256 byte-for-byte identical** (`diff -u` empty).
 - `--verify-applied`: **45 / 45 targets verified OK**.
@@ -127,24 +127,24 @@ Run on `build` VM against a dedicated working copy (never directly on `i16-f12/t
 
 ```bash
 # 1. Create dedicated PRO 7 build tree copy on build VM
-cp -a /mnt/rb3/hakios-spill/i16-f12/tree /mnt/rb3/hakios-spill/pro7s-xnu-tree
+cp -a /work/spill/i16-f12/tree /work/spill/pro7s-xnu-tree
 
 # 2. Apply unified P7-01 master kernel patcher (2-pass idempotent + verified)
 python3 apply_pro7_full_kernel.py \
-    --tree /mnt/rb3/hakios-spill/pro7s-xnu-tree \
+    --tree /work/spill/pro7s-xnu-tree \
     --mz-root /path/to/meizu-ios-work \
     --apply
 python3 apply_pro7_full_kernel.py \
-    --tree /mnt/rb3/hakios-spill/pro7s-xnu-tree \
+    --tree /work/spill/pro7s-xnu-tree \
     --mz-root /path/to/meizu-ios-work \
     --verify-applied
 
 # 3. Build ARMv8.0-A Meizu PRO 7 kernel (PAN=0, -mcpu=cortex-a53, 8 cores / 2 clusters)
-cd /mnt/forge/vlad/hakios/legacy
+cd /work/hakios/legacy
 source ./xnu-env.sh
-export THEOS=/mnt/forge/vlad/hakios/theos
-export PATH=/mnt/forge/vlad/hakios/env/bin:/mnt/forge/vlad/hakios/env/llvm18:$PATH
-export XNU_SRC=/mnt/rb3/hakios-spill/pro7s-xnu-tree
+export THEOS=/work/hakios/theos
+export PATH=/work/hakios/env/bin:/work/hakios/env/llvm18:$PATH
+export XNU_SRC=/work/spill/pro7s-xnu-tree
 make -C "$XNU_SRC" -j8 \
     SDKROOT="$XNU_SDK_PATH" \
     ARCH_CONFIGS=ARM64 \
@@ -155,7 +155,7 @@ make -C "$XNU_SRC" -j8 \
 
 # 4. Resulting unified PRO 7 kernel image:
 cp "$XNU_SRC/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837" \
-   /mnt/rb3/hakios-spill/meizu-artifacts/mach.development.pro7s
+   /work/spill/meizu-artifacts/mach.development.pro7s
 ```
 
 ### Safe Boot-Arg Matrix (One Variable Per Run)

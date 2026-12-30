@@ -302,7 +302,7 @@ int
 main(int argc, char **argv)
 {
 	const char *cmd_path = (argc > 1) ? argv[1] :
-	    "/home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/mac13_f42_cmdline.txt";
+	    "mac13_f42_cmdline.txt";
 
 	test_union_eof_bug_and_fix();
 	test_row_stride_and_display_fix();

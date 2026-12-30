@@ -8,22 +8,22 @@ Every hardware register write is strictly opt-in behind boot-arg `meizu_mali=0|1
 
 ---
 
-## 1. Deliverables Inventory (`/home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/`)
+## 1. Deliverables Inventory (`/work/port/meizu-ios-work/mz09_mali_t880_panfrost/`)
 
 | File | Role |
 |---|---|
-| [mtk_mali_t880_logic.h](file:///home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/mtk_mali_t880_logic.h) | Pure freestanding C11 hardware logic (`-DKERNEL` + host `-Wpedantic -Werror`): MT6757CD MP2 & MT6797 MP4 `SCPSYS`/MTCMOS + `TOPCKGEN` + `INFRACFG_AO` bus-prot + `MFGCFG` BG3D sequences, Midgard v5 `GPU_ID` & quirks, 4-level `ARM_MALI_LPAE` 48-bit MMU + AS `LOCK`/`FLUSH_PT`/`FLUSH_MEM`/`UPDATE` engine, JS0/JS1/JS2 Job Manager + sync fence + fault decoder + soft-reset recovery, Panfrost DRM `GET_PARAM`/IOVA/ioctl compatibility layer |
-| [mtk_mali_t880.c](file:///home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/mtk_mali_t880.c) | XNU-8796 `bsd/dev/` kernel driver cleanly adapted from upstream `redwood_mali.c`, exporting the drop-in `redwood_mali_*` kernel ABI for `RedwoodMali.cpp` + `redwood_drm.c` behind `meizu_mali=0|1|2` & `meizu_mali_sync=1` |
-| [panfrost_midgard_meizu_audit.md](file:///home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/panfrost_midgard_meizu_audit.md) | Hunk-by-hunk audit of upstream `tools/mesa/{panfrost-darwin,air-panfrost,panfrost-redwood-perf,panfrost-osmesa-air}.patch`, `air_metal.c`, `redwood_drm.c`, and Midgard v5 16-bit / `midgard_compile_shader_nir()` behavior |
-| [apply_mz09_panfrost_midgard.py](file:///home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/apply_mz09_panfrost_midgard.py) | Idempotent `--check` / `--dry-run` / `--apply` patcher adapting `panfrost-darwin.patch` & `air-panfrost.patch` to Midgard v5 (`--arches 5,7` or `--arches 5`) |
-| [test_mz09_mali_t880.c](file:///home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/test_mz09_mali_t880.c) | 8-suite host C11 ASan+UBSan verification harness with simulated MediaTek `TOPCKGEN`/`INFRACFG`/`SPM`/`MFGCFG`/`Mali-T880` MMIO bank and 4 KB page-table pool |
+| [mtk_mali_t880_logic.h](mtk_mali_t880_logic.h) | Pure freestanding C11 hardware logic (`-DKERNEL` + host `-Wpedantic -Werror`): MT6757CD MP2 & MT6797 MP4 `SCPSYS`/MTCMOS + `TOPCKGEN` + `INFRACFG_AO` bus-prot + `MFGCFG` BG3D sequences, Midgard v5 `GPU_ID` & quirks, 4-level `ARM_MALI_LPAE` 48-bit MMU + AS `LOCK`/`FLUSH_PT`/`FLUSH_MEM`/`UPDATE` engine, JS0/JS1/JS2 Job Manager + sync fence + fault decoder + soft-reset recovery, Panfrost DRM `GET_PARAM`/IOVA/ioctl compatibility layer |
+| [mtk_mali_t880.c](mtk_mali_t880.c) | XNU-8796 `bsd/dev/` kernel driver cleanly adapted from upstream `redwood_mali.c`, exporting the drop-in `redwood_mali_*` kernel ABI for `RedwoodMali.cpp` + `redwood_drm.c` behind `meizu_mali=0|1|2` & `meizu_mali_sync=1` |
+| [panfrost_midgard_meizu_audit.md](panfrost_midgard_meizu_audit.md) | Hunk-by-hunk audit of upstream `tools/mesa/{panfrost-darwin,air-panfrost,panfrost-redwood-perf,panfrost-osmesa-air}.patch`, `air_metal.c`, `redwood_drm.c`, and Midgard v5 16-bit / `midgard_compile_shader_nir()` behavior |
+| [apply_mz09_panfrost_midgard.py](apply_mz09_panfrost_midgard.py) | Idempotent `--check` / `--dry-run` / `--apply` patcher adapting `panfrost-darwin.patch` & `air-panfrost.patch` to Midgard v5 (`--arches 5,7` or `--arches 5`) |
+| [test_mz09_mali_t880.c](test_mz09_mali_t880.c) | 8-suite host C11 ASan+UBSan verification harness with simulated MediaTek `TOPCKGEN`/`INFRACFG`/`SPM`/`MFGCFG`/`Mali-T880` MMIO bank and 4 KB page-table pool |
 
 ---
 
 ## 2. Critical Hardware Audit: Midgard v5 (`Mali-T880`) vs Bifrost v7 (`Mali-G52`)
 
 ### 2.1 `GPU_ID` Correction (`0x0880` vs `0x0820`)
-Verified directly from both `n8n` vendor Midgard kernels (`mali_kbase_gpu_id.h:35-38`) and Mesa 25.0.7 (`src/panfrost/lib/pan_props.c:52-60`):
+Verified directly from both `lab-host` vendor Midgard kernels (`mali_kbase_gpu_id.h:35-38`) and Mesa 25.0.7 (`src/panfrost/lib/pan_props.c:52-60`):
 - **`0x0880` (`GPU_ID_PI_TFRX`) = ARM Mali-T880** (`MODEL(0x880, 0, "T880", ...)` — Midgard v5, hierarchical tiling enabled, 8192 px max texture).
 - **`0x0820` (`GPU_ID_PI_T82X`) = ARM Mali-T820** (`no_hierarchical_tiling = true`).
 - `mtk_mali_t880_logic.h` reads the real hardware `GPU_ID`, accepts Midgard v5 family IDs (`0x0880`, `0x0860`, `0x0830`, `0x0820`, `0x0750`), applies the Mali-T880 r2p0+ (`rev >= 0x2000`) `GPU_JM_CONFIG` (`0xF00`) job-throttle erratum (`0x3F << 3`), and **strictly rejects Bifrost/Valhall (`prod >= 0x1000`, e.g., `0x7212` G52)**.
@@ -44,9 +44,9 @@ Verified directly against `pro7s-kernel-lts44/.../mali_kbase_mmu_mode_lpae.c` an
 
 ---
 
-## 3. Verified Vendor `SCPSYS` / `MFG` Power Sequences (`n8n` Citations)
+## 3. Verified Vendor `SCPSYS` / `MFG` Power Sequences (`lab-host` Citations)
 
-Every single register offset, status bit, SRAM PDN/ACK bit, clock mux shift, bus-protection bit, and GIC SPI was verified directly from the real Meizu stock DTBs and vendor kernels on `n8n` (notice how **all three** differ from `MT6768` in upstream `mtkmali.h`!):
+Every single register offset, status bit, SRAM PDN/ACK bit, clock mux shift, bus-protection bit, and GIC SPI was verified directly from the real Meizu stock DTBs and vendor kernels on `lab-host` (notice how **all three** differ from `MT6768` in upstream `mtkmali.h`!):
 
 | Parameter | MT6768 (Upstream `mtkmali.h`, Bifrost) | **MT6757CD (PRO 7 Std, Mali-T880 MP2)** | **MT6797 (MX6, Mali-T880 MP4)** |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Every single register offset, status bit, SRAM PDN/ACK bit, clock mux shift, bus
 
 ## 4. Build, Sanitizer, Cross-Compile & Patch Verification Results
 
-Executed cleanly on `build` (`remeizu-build-base`) and locally (zero live trees mutated):
+Executed cleanly on `build` (`build-host`) and locally (zero live trees mutated):
 
 | Verification Step | Command / Toolchain | Result |
 |---|---|---|

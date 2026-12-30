@@ -17,7 +17,7 @@ Fixes the `AFC_OP_DATA` wire-framing bug on `vayu_lockdown_bridge` (for both **i
 
 ---
 
-## 2. Deliverables (`/home/vlad/brawl2/f42-work/f42_01_afc_readdir/`)
+## 2. Deliverables (`/work/port/f42-work/f42_01_afc_readdir/`)
 
 | File | Description |
 |---|---|

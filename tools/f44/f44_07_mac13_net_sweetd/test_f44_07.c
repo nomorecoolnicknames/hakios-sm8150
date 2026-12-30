@@ -7,7 +7,7 @@
  *      word-exact `kern.bootargs` parser, `/Users/<name>` validator, and live sandbox
  *      verification of `01777` Metal shader cache dirs + `/Users/<user>/Library/Preferences/ByHost`.
  *   3. `sweetd` compatibility: constant-time token compare, token validation, `10.11.0.0/24`
- *      peer filter, and `gunwest:~/vayu-claude/eyes/eyes.py` wire-protocol framing.
+ *      peer filter, and `phone-host:~/vayu-claude/eyes/eyes.py` wire-protocol framing.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
@@ -258,13 +258,13 @@ test_sweetd_compatibility(void)
 	CHECK(!vayu_sweetd_consttime_eq("short", "short"), "consttime_eq enforces min len 16");
 
 	/* Peer IPv4 10.11.0.0/24 check matching sweetd.c:522 */
-	CHECK(vayu_sweetd_peer_allowed(0x0a0b0001U), "allow 10.11.0.1 (gunwest host)");
+	CHECK(vayu_sweetd_peer_allowed(0x0a0b0001U), "allow 10.11.0.1 (phone-host host)");
 	CHECK(vayu_sweetd_peer_allowed(0x0a0b00feU), "allow 10.11.0.254");
 	CHECK(!vayu_sweetd_peer_allowed(0x0a0b0101U), "reject 10.11.1.1");
 	CHECK(!vayu_sweetd_peer_allowed(0xc0a80101U), "reject 192.168.1.1 (Wi-Fi LAN)");
 	CHECK(!vayu_sweetd_peer_allowed(0x7f000001U), "reject 127.0.0.1");
 
-	/* Wire framing check matching gunwest:~/vayu-claude/eyes/eyes.py:105,113 */
+	/* Wire framing check matching phone-host:~/vayu-claude/eyes/eyes.py:105,113 */
 	char req[256];
 	int rn = snprintf(req, sizeof(req), "RUN %s %d %d\n%s\n%s\n", tok_a, 30, 2, "/bin/echo", "ok");
 	CHECK(rn > 0 && strncmp(req, "RUN ", 4) == 0 && strstr(req, "\n/bin/echo\nok\n") != NULL,

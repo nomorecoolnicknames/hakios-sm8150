@@ -6,7 +6,7 @@ Scope: **Meizu PRO 7 Standard (`pro7s` / `M1792L`, MediaTek `MT6757CD` / Helio P
 
 ## 1. Deliverables Summary
 
-All files live exclusively under `/home/vlad/brawl2/meizu-pro7-work/p7_04_pro7_sensors/`:
+All files live exclusively under `/work/port/meizu-pro7-work/p7_04_pro7_sensors/`:
 
 | File | Role |
 |---|---|
@@ -19,7 +19,7 @@ All files live exclusively under `/home/vlad/brawl2/meizu-pro7-work/p7_04_pro7_s
 
 ## 2. Silicon-Verified Physical Sensor Inventory on Vlad's Meizu PRO 7 (`M1792L`)
 
-Cross-verified across the stock DTB (`pro7s-stock-boot-dtb.dts`), vendor kernel (`n8n:/srv/forge/android/pro7s-kernel-lts44/`), and live silicon boot/runtime dumps (`n8n:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/twrp-dmesg.txt` & `designs/pro7s-re/VENDOR_CAMERA_SENSORS_RE.md`):
+Cross-verified across the stock DTB (`pro7s-stock-boot-dtb.dts`), vendor kernel (`lab-host:/srv/forge/android/pro7s-kernel-lts44/`), and live silicon boot/runtime dumps (`lab-host:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/twrp-dmesg.txt` & `designs/pro7s-re/VENDOR_CAMERA_SENSORS_RE.md`):
 
 ### 2.1 Primary Soldered Silicon (Confirmed Live on `M1792L`)
 
@@ -70,7 +70,7 @@ Fuses ICM-20608-D accel (`az <= -7.8 m/s^2` enter, `-5.5 m/s^2` hysteresis exit,
 
 ---
 
-## 5. Verification Results (Build VM `remeizu-build-base`, Isolated `mktemp` Dir)
+## 5. Verification Results (Build VM `build-host`, Isolated `mktemp` Dir)
 
 | Check | Toolchain & Flags | Result |
 |---|---|---|

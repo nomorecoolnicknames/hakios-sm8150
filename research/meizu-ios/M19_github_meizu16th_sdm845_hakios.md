@@ -2,13 +2,13 @@
 
 **Date:** 2026-12-21  
 **Role:** Read-only research (`M19`). Zero Codex, zero DualSense, zero secrets.  
-**Context:** While researching MediaTek **Meizu PRO 7** and **MX6**, `gunwest` also shows **`Bus 001 Device 111: ID 2a45:0c01 Meizu Corp. 16th`** plugged in directly. `2a45` is Meizu's USB Vendor ID (`0c01` = composite MTP/ADB debugging state). Unlike PRO 7 and MX6, **Meizu 16th (`m1882`) is a Qualcomm Snapdragon 845 (`SDM845`) flagship** — the exact same SoC generation immediately preceding our working **POCO X3 Pro (`vayu`, `SM8150`)**.
+**Context:** While researching MediaTek **Meizu PRO 7** and **MX6**, `phone-host` also shows **`Bus 001 Device 111: ID 2a45:0c01 Meizu Corp. 16th`** plugged in directly. `2a45` is Meizu's USB Vendor ID (`0c01` = composite MTP/ADB debugging state). Unlike PRO 7 and MX6, **Meizu 16th (`m1882`) is a Qualcomm Snapdragon 845 (`SDM845`) flagship** — the exact same SoC generation immediately preceding our working **POCO X3 Pro (`vayu`, `SM8150`)**.
 
 ---
 
 ## Executive Summary
 
-1. **Upstream `oosexgang/hakios-xnu-kernel` (`build:/mnt/rb3/hakios-spill/upstream-oosexgang/hakios-xnu-kernel`, commit `e72c3ed`):**
+1. **Upstream `oosexgang/hakios-xnu-kernel` (`build:/work/spill/upstream-oosexgang/hakios-xnu-kernel`, commit `e72c3ed`):**
    - Contains **no** in-tree `sdm845` device package under `arch/arm64/boot/dts/` (only `_template`, `qemu-virt`, and `redmi-note-10-je` / SM4350).
    - **However**, its common driver layer explicitly targets **"every Snapdragon since the SDM845"** (`Documentation/chipsets.md`, `Documentation/kconfig.md`, `Documentation/drivers.md`, `drivers/board/cpufreq_hw.h` with `HAKIOS_CPUFREQ_OSM = 1` for SDM845–SM8250).
    - It also ships `arch/arm64/tools/pacstrip.c` + `arch/arm64/kernel/a64emu.c` so **`arm64e` userland (iOS 26/27 / Darwin 26/27)** runs on **non-PAC ARMv8.2-A cores** — verified on `renoir` (SM7350) and our `vayu` (SM8150).
@@ -32,7 +32,7 @@
 
 ## 1. HakiOS & XNU SDM845 Ecosystem (Local + Upstream + GitHub)
 
-### 1.1 Upstream `oosexgang/hakios-xnu-kernel` (`build:/mnt/rb3/hakios-spill/upstream-oosexgang/hakios-xnu-kernel`)
+### 1.1 Upstream `oosexgang/hakios-xnu-kernel` (`build:/work/spill/upstream-oosexgang/hakios-xnu-kernel`)
 
 Inspected read-only at commit `e72c3ed` (`Documentation/drivers.md: the system's sleep and XTRA`, 2026-12-08):
 
@@ -133,7 +133,7 @@ Inspected read-only at commit `e72c3ed` (`Documentation/drivers.md: the system's
 | **Official Meizu kernel source?** | ❌ No (`meizuosc` issues #36/#42 unanswered), but `MeizuCustoms` exists | ✅ `meizuosc/m685` (old 3.18 Android 6/7 tree) | ⚠️ Limited/outdated MTK BSPs |
 | **Bootloader unlock difficulty** | 🔴 **Hard if still locked** (no universal free auth-free EDL loader; test-point / paid token / FRP patch risk) | 🟡 Easier via **`mtkclient` / `kamakiri`** BROM exploit (old MT6797) | 🟡/🔴 Varies (P25 BROM exploit possible; X30 much rarer/harder) |
 | **Reuse from Vlad's `vayu` repo** | **~75–85%** (85–90% core SoC/Wi-Fi/BT/GPU/UFS/USB) | **<10%** (different vendor, arch, GPU, modem, storage) | **<10%** (different vendor, arch, GPU, modem, storage) |
-| **Cool factor / quirk** | Clean notchless Samsung AMOLED, dual speakers, `3.5mm`, already plugged into `gunwest` | Historic deca-core MTK | Rear secondary AMOLED display (would require custom driver) |
+| **Cool factor / quirk** | Clean notchless Samsung AMOLED, dual speakers, `3.5mm`, already plugged into `phone-host` | Historic deca-core MTK | Rear secondary AMOLED display (would require custom driver) |
 
 ### Final Recommendation
 
@@ -152,12 +152,12 @@ Inspected read-only at commit `e72c3ed` (`Documentation/drivers.md: the system's
 ## References (Verified Sources)
 
 - Local:
-  - `/home/vlad/brawl2/STATE.md` (`vayu` iOS 16.5 / iOS 27 / macOS 13.4 status)
-  - `/home/vlad/brawl2/research-community.md` (lines 130–185: `fajita` PR #37, `dipper`, IPA 4.1 vs 4.11)
-  - `/home/vlad/brawl2/forks-scan/forks.tsv` (`kiwiiiii-eth/hakios-xnu-kernel` `fajita` branch, `miguelgargs/hackios-xnu-kernel`)
-  - `/home/vlad/brawl2/hakios-sm8150/soc.dtsi`, `device.conf`, `/home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/`
-  - `/home/vlad/brawl2/ref-upstream/oosex-kernel/Documentation/darwin26-boot.md`, `glossary.md`, `chipsets.md`, `drivers.md`, `kconfig.md`
-- Build VM (`build:/mnt/rb3/hakios-spill/upstream-oosexgang/hakios-xnu-kernel`, commit `e72c3ed`):
+  - `/work/port/STATE.md` (`vayu` iOS 16.5 / iOS 27 / macOS 13.4 status)
+  - `/work/port/research-community.md` (lines 130–185: `fajita` PR #37, `dipper`, IPA 4.1 vs 4.11)
+  - `/work/port/forks-scan/forks.tsv` (`kiwiiiii-eth/hakios-xnu-kernel` `fajita` branch, `miguelgargs/hackios-xnu-kernel`)
+  - `/work/port/hakios-sm8150/soc.dtsi`, `device.conf`, `/work/port/hackios-xnu-kernel-vayu/drivers/`
+  - `/work/port/ref-upstream/oosex-kernel/Documentation/darwin26-boot.md`, `glossary.md`, `chipsets.md`, `drivers.md`, `kconfig.md`
+- Build VM (`build:/work/spill/upstream-oosexgang/hakios-xnu-kernel`, commit `e72c3ed`):
   - `arch/arm64/kernel/a64emu.c`, `arch/arm64/tools/pacstrip.c`
   - `drivers/board/board.h`, `drivers/board/cpufreq.c`, `drivers/board/cpufreq_hw.h`
   - `components/metal/docs/air.md:2207`

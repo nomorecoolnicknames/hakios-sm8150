@@ -1,15 +1,15 @@
-# R46-03 — Deep Forensic Audit of macOS 13.4 (`mac13-f45`) on POCO X3 Pro (`vayu`, `11cc4e72`)
+# R46-03 — Deep Forensic Audit of macOS 13.4 (`mac13-f45`) on POCO X3 Pro (`vayu`, `<serial>`)
 
 **Auditor:** R46-03 (read-only; zero live-tree mutations, zero phone/adb/fastboot commands, zero Codex/subagents, zero secrets, zero gamepad ideas)  
 **Primary live evidence:**
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`6,520,384 B`, `43,621` lines, boot span `200.4 s`: `17:36:30.369` → `17:39:50.745`)
-- `gunwest:/home/gun/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log` (`4.8 MB`, `33,391` lines — baseline diff)
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-shaders.json` (`562` saved: `548` `.stage`, `14` `.kernel`, `0` errors)
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_{130s,185s,240s}_upright.png` & `mac13_f45_rear_flash.jpg`
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/flash_f45_verified.log`
-- `build:/mnt/rb3/hakios-spill/f45-work/` (`mac13_f45_cmdline.txt`, `pack_mac13_f45.py`, `f10-mac-ul-f45/`, `mac13-f45-out/`, `build-mac13-f45.log`)
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/`
-- Local deliverables: [`f44_08_mac13_pack_and_harvest`](file:///home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/REPORT.md), [`f45_02_mac13_aqua_polish`](file:///home/vlad/brawl2/f45-work/f45_02_mac13_aqua_polish/REPORT.md), [`f45_04_mac13_camera`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/REPORT.md), [`f46_04_mac13_wifi_persist`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/REPORT.md)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`6,520,384 B`, `43,621` lines, boot span `200.4 s`: `17:36:30.369` → `17:39:50.745`)
+- `phone-host:/work/phone/vayu-claude/part4/f44-probe/mac13-f44b-run/mac13_f44b_5140.log` (`4.8 MB`, `33,391` lines — baseline diff)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-shaders.json` (`562` saved: `548` `.stage`, `14` `.kernel`, `0` errors)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_{130s,185s,240s}_upright.png` & `mac13_f45_rear_flash.jpg`
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/flash_f45_verified.log`
+- `build:/work/spill/f45-work/` (`mac13_f45_cmdline.txt`, `pack_mac13_f45.py`, `f10-mac-ul-f45/`, `mac13-f45-out/`, `build-mac13-f45.log`)
+- `build:/work/spill/mac-f12/tree/`
+- Local deliverables: [`f44_08_mac13_pack_and_harvest`](REPORT.md), [`f45_02_mac13_aqua_polish`](REPORT.md), [`f45_04_mac13_camera`](REPORT.md), [`f46_04_mac13_wifi_persist`](REPORT.md)
 
 ---
 
@@ -49,8 +49,8 @@
 
 ### P0-1. Black Desktop Wallpaper: `metal_cc=255` Is **100% Dead** (`HAKIOS_METAL_CC` Is Never `setenv()`'d)
 - **Root cause (proven in both source and shader cache):**
-  - `build:/mnt/rb3/hakios-spill/f45-work/mac13_f45_cmdline.txt` **does** pass `metal_cc=255`.
-  - `build:/mnt/rb3/hakios-spill/f45-work/mac13-f45-out/HakiosMetal.bundle/Contents/MacOS/HakiosMetal` (`8,861,464 B`) **does** contain the T5+T6 code (`1024 entries`, `ir3 doubled a compute stage requiring single waves`, `argumentBufferLayoutConstants`).
+  - `build:/work/spill/f45-work/mac13_f45_cmdline.txt` **does** pass `metal_cc=255`.
+  - `build:/work/spill/f45-work/mac13-f45-out/HakiosMetal.bundle/Contents/MacOS/HakiosMetal` (`8,861,464 B`) **does** contain the T5+T6 code (`1024 entries`, `ir3 doubled a compute stage requiring single waves`, `argumentBufferLayoutConstants`).
   - **HOWEVER**, all three readers in `f10-mac-ul-f45` **only** call `getenv("HAKIOS_METAL_CC")`:
     - `f10-mac-ul-f45/userland/src/HakiosMetalCA.m:1933`: `const char *cc = getenv("HAKIOS_METAL_CC");`
     - `f10-mac-ul-f45/userland/src/HakiosMetalCA.m:3819`: `const char *cc = getenv("HAKIOS_METAL_CC");`
@@ -62,7 +62,7 @@
   - `L13487` (`85×`): `HakiosMetal[Dock 190]: compiled VTMTSComputeFunction: 53 resources, 1024 threads a threadgroup at most, execution width 64, 0 bytes of threadgroup memory`
   - `L16361` (`4×`): `HakiosMetal[Dock 190]: fps: ... passes timed by the GPU: 250 ms in all; the slowest: dispatch 16x13 0 59.57 ms; dispatch 16x13 0 56.88 ms; dispatch 16x13 0 56.3`
   - **Shader cache proof:** `mac13-f44b` (`603` shaders) vs `mac13-f45` (`562` shaders) share **`443` identical shader cache filenames** (`overlap=443`)! Because `compiler.cpp:1610` mixes `"metal_cc"` into the cache key whenever `compilerSwitches() != 0`, identical hashes mathematically prove `compilerSwitches() == 0` in `mac13-f45`!
-- **Secondary pack trap:** `build:/mnt/rb3/hakios-spill/f45-work/pack_mac13_f45.py:80` still defaults `DEFAULT_METAL_BUNDLE` to the stale pre-T5/T6 bundle `/mnt/rb3/hakios-spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle` (`8,822,424 B`, `0` hits for `1024 entries`).
+- **Secondary pack trap:** `build:/work/spill/f45-work/pack_mac13_f45.py:80` still defaults `DEFAULT_METAL_BUNDLE` to the stale pre-T5/T6 bundle `/work/spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle` (`8,822,424 B`, `0` hits for `1024 entries`).
 - **Fix:**
   1. In `HakiosMetalCA.m` right next to `F44_03_BOOTARG_FB_FETCH_NULL` (`:3055`), whole-token parse `metal_cc=` from `hm_bootargs()` (supporting decimal & `0x` hex via `strtoul(..., 0)`) and call `setenv("HAKIOS_METAL_CC", buf, 0);` + `hm_print("metal_cc: active (0x%x)\n", ccVal);`.
   2. Update `pack_mac13_f45.py:80` `DEFAULT_METAL_BUNDLE` to the T5+T6 bundle (and verify `1024 entries` in the staged bundle).
@@ -101,11 +101,11 @@
 
 ### P0-4. Deterministic 1-Hour (`3600 s`) Wi-Fi + Modem Kill Switch (`vayu_wifi_persist=1` Not Integrated)
 - **Evidence:** `mac13_f45_cmdline.txt` still has `vayu_modem=3 vayu_modem_listen=3600 vayu_modem_keep_wifi=1` and **no** `vayu_wifi_persist=1` (and `mac-f12/tree/bsd/dev/vayu_modem.c` is unpatched from Nov 24). Also note `vayu_modem_fw_wait` is absent from `mac13_f45_cmdline.txt` (and ignored by unpatched `vayu_modem.c`).
-- **Impact:** After 1 hour of healthy uptime, `step_link()` exits the finite `3600 s` loop with `modem_fatal == false`, unconditionally calling `vayu_wifi_stop()`, `vayu_qrtr_detach()`, `vayu_glink_down()`, and `vayu_pas_stop()` — killing `en0` and `awdl0` for the rest of the boot (exact root cause proved in [`f46_04_mac13_wifi_persist/REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_04_mac13_wifi_persist/REPORT.md)).
+- **Impact:** After 1 hour of healthy uptime, `step_link()` exits the finite `3600 s` loop with `modem_fatal == false`, unconditionally calling `vayu_wifi_stop()`, `vayu_qrtr_detach()`, `vayu_glink_down()`, and `vayu_pas_stop()` — killing `en0` and `awdl0` for the rest of the boot (exact root cause proved in [`f46_04_mac13_wifi_persist/REPORT.md`](REPORT.md)).
 - **Fix:** Apply `f46_04_mac13_wifi_persist/apply_f46_04_mac13_wifi_persist.py` to `mac-f12/tree` and add `vayu_wifi_persist=1` (and `vayu_modem_fw_wait=30`) to cmdline.
 
 ### P0-5. Kernel Build Broken in `mac-f12/tree` (`Private.symbolset` Export Error)
-- **Evidence:** `build:/mnt/rb3/hakios-spill/f45-work/build-mac13-f45.log` tail:
+- **Evidence:** `build:/work/spill/f45-work/build-mac13-f45.log` tail:
   - `make[4]: *** [.../config/Private.symbolset] Error 1` — `exported name not in import list:` for `IOUnifiedAddressTranslator::*`, `OSAction_IOUserClient_KernelCompletion::*`, `_pmap_cs_configuration`, `_pmap_iommu_*`, `_sart_get_desc`, `_t6000dart_*`, `_t8020dart_*`, `_t8110dart_*`, `_uat_get_desc`.
 - **Note:** `mac13-f45-probe.img` booted a previously-built kernel (which is why `vayu_bt_hb_fix` code exists in `mac-f12/tree/iokit/Kernel/vayu.bt.dt.cpp` while `build-mac13-f45.log` failed during `config_all_bootstrap`). Clean up `Private.symbolset` / rebuild path before attempting `f46` kernel builds so `f46_04` and `vayu_venus` actually compile into the shipped kernel!
 
@@ -128,7 +128,7 @@
 
 ### P1-2. `HakiosCamera.plugin` Returns `kCMIOHardwareIllegalOperationError` (`1852797029` = `'nope'`) `153×`
 - **Log quotes:** `L19578–L19586`, `L23115–L23123` (`9×` per `ControlCenter` launch, `153×` total vs `9×` in `f44b`!).
-- **Source proof:** `build:/mnt/rb3/hakios-spill/f45-work/f45_04_mac13_camera/vayu_mac_cmio_bridge.c:1335-1375` — `vayu_cmio_object_set_data()` only handles `DeviceMaster`, `FormatDescription`, and `FrameRate`, returning **`kCMIOHardwareIllegalOperationError` (`'nope'` = `1852797029`)** for everything else (e.g., `kCMIOObjectPropertyListenerAdded`, `kCMIODevicePropertyExcludeNonDALAccess`, `kCMIODevicePropertyHogMode`, `kCMIOHardwarePropertyAllowScreenCaptureDevices`).
+- **Source proof:** `build:/work/spill/f45-work/f45_04_mac13_camera/vayu_mac_cmio_bridge.c:1335-1375` — `vayu_cmio_object_set_data()` only handles `DeviceMaster`, `FormatDescription`, and `FrameRate`, returning **`kCMIOHardwareIllegalOperationError` (`'nope'` = `1852797029`)** for everything else (e.g., `kCMIOObjectPropertyListenerAdded`, `kCMIODevicePropertyExcludeNonDALAccess`, `kCMIODevicePropertyHogMode`, `kCMIOHardwarePropertyAllowScreenCaptureDevices`).
 - **Also verify end-to-end app enumeration:** `HakiosCamera.plugin` **was** union-mounted cleanly (`L1480–L1481`), and `mac13_cam_photo` **worked** (`960×540` JFIF, `91,663 B`, mean `52.61`, `100%` nonzero!). However, there is **no** live log proof of Photo Booth / QuickTime / Firefox WebRTC opening a stream from `HakiosCamera.plugin` (`vayu_mac_cmio_bridge.c` didn't emit any probe/open/frame log).
 - **Fix:**
   1. In `vayu_cmio_object_set_data()` (and matching `IsPropertySettable`), log unknown `mSelector` FourCC once (rate-limited) and properly handle read-only vs optional CMIO selectors (`kCMIOHardwareUnknownPropertyError` when absent, `kCMIOHardwareNoError` for benign notifications/no-ops like `ExcludeNonDALAccess`/`AllowScreenCaptureDevices` if appropriate).

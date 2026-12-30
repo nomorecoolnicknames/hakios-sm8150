@@ -4,8 +4,8 @@
  *
  * Build & run:
  *   cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
- *      -I. -I/home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice \
- *      -I/home/vlad/brawl2/f39-work/m06_i27_hw_parity \
+ *      -I. -I/work/port/f42-work/f42_03_i16_cell_hotspot_voice \
+ *      -I/work/port/f39-work/m06_i27_hw_parity \
  *      test_f43_06.c -o test_f43_06 && ./test_f43_06
  */
 #include <stdbool.h>

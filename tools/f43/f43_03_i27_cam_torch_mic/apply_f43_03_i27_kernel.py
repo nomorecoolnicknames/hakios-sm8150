@@ -3,7 +3,7 @@
 apply_f43_03_i27_kernel.py -- Idempotent XNU 12377 (iOS 27 / vayu-shared) kernel patcher
 for Round f43-03: Camera (IMX582 + OV8856 + S5K3T2) + CSIPHY IRQ Diag + Lazy Ring + Audio call_mic_share.
 
-Targets macbuild:~/hakios-build/vayu-shared/ (or a local scratch copy of bsd/{sys,dev}).
+Targets mac-host:~/hakios-build/vayu-shared/ (or a local scratch copy of bsd/{sys,dev}).
 Changes:
   1. Installs bsd/sys/vayu_cam27_f43_logic.h (pure C11 freestanding state machines).
   2. Patches bsd/dev/vayu_camera.c:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pack_mac13_f44.py — Build & verify macOS 13.4 (f44) boot image and HKBOOT slot.
 
-Cleanly based on build:/mnt/rb3/hakios-spill/f43-work/pack_mac13_f43.py with F44 upgrades:
+Cleanly based on build:/work/spill/f43-work/pack_mac13_f43.py with F44 upgrades:
   1. Fixes the R44-04 off-by-one slot bound: enforces HKBOOT_SLOT_MACOS_MAX_PAYLOAD_BLOCKS = 16382
      so the macOS slot payload ALWAYS ends strictly before HKLAYOUT at sda35@3686399.
   2. Rebuilds the `resident` (md0) APFS `Boot` volume with `mkapfs.py -z --plain fw`
@@ -67,23 +67,23 @@ CAMERA_TAB_FILES = (
 )
 
 # Default paths on the `build` VM
-DEFAULT_SPILL_DIR = "/mnt/rb3/hakios-spill"
-DEFAULT_APFS_TOOLS = "/mnt/rb3/hakios-spill/ref-upstream/oosex-kernel/tools/apfs"
-DEFAULT_SRC_IMG = "/mnt/rb3/hakios-spill/f43-probe/mac13-f43-probe.img"
-DEFAULT_KERNEL = "/mnt/rb3/hakios-spill/mac-f44/mach.development.bcm2837.mac13.f44"
-DEFAULT_BASE_CMDLINE = "/mnt/rb3/hakios-spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt"
-DEFAULT_OUT_DIR = "/mnt/rb3/hakios-spill/f44-probe"
-DEFAULT_MKBOOT_SLOT = "/mnt/rb3/hakios-spill/f12-xnuloader29/mkboot_slot.py"
-DEFAULT_PACK_PROBE_VERIFY = "/mnt/rb3/hakios-spill/pack_probe_verify.py"
-DEFAULT_FW_SOURCE_IMG = "/mnt/rb3/hakios-spill/f43-probe/triboot-f43b-i16-daily-flash.img"
+DEFAULT_SPILL_DIR = "/work/spill"
+DEFAULT_APFS_TOOLS = "/work/spill/ref-upstream/oosex-kernel/tools/apfs"
+DEFAULT_SRC_IMG = "/work/spill/f43-probe/mac13-f43-probe.img"
+DEFAULT_KERNEL = "/work/spill/mac-f44/mach.development.bcm2837.mac13.f44"
+DEFAULT_BASE_CMDLINE = "/work/spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt"
+DEFAULT_OUT_DIR = "/work/spill/f44-probe"
+DEFAULT_MKBOOT_SLOT = "/work/spill/f12-xnuloader29/mkboot_slot.py"
+DEFAULT_PACK_PROBE_VERIFY = "/work/spill/pack_probe_verify.py"
+DEFAULT_FW_SOURCE_IMG = "/work/spill/f43-probe/triboot-f43b-i16-daily-flash.img"
 
-DEFAULT_METAL_BUNDLE = "/mnt/rb3/hakios-spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle"
-DEFAULT_CAMERA_PLUGIN = "/mnt/rb3/hakios-spill/f43-work/f43_10_mac_cmio_and_bench/out/HakiosCamera.plugin"
-DEFAULT_CAM_PHOTO = "/mnt/rb3/hakios-spill/f43-work/f43_10_mac_cmio_and_bench/out/mac13_cam_photo"
-DEFAULT_SWEETD_BIN = "/mnt/rb3/hakios-spill/f44-work/out/mac13/sweetd"
-DEFAULT_WIFI_UP_BIN = "/mnt/rb3/hakios-spill/f44-work/out/mac13/vayu-wifi-up"
-DEFAULT_SWEETD_PLIST = "/mnt/rb3/hakios-spill/f10-mac/ul/userland/com.hakios.sweetd.plist"
-DEFAULT_WIFI_PLIST = "/mnt/rb3/hakios-spill/f44-work/out/mac13/com.hakios.wifi-native.plist"
+DEFAULT_METAL_BUNDLE = "/work/spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle"
+DEFAULT_CAMERA_PLUGIN = "/work/spill/f43-work/f43_10_mac_cmio_and_bench/out/HakiosCamera.plugin"
+DEFAULT_CAM_PHOTO = "/work/spill/f43-work/f43_10_mac_cmio_and_bench/out/mac13_cam_photo"
+DEFAULT_SWEETD_BIN = "/work/spill/f44-work/out/mac13/sweetd"
+DEFAULT_WIFI_UP_BIN = "/work/spill/f44-work/out/mac13/vayu-wifi-up"
+DEFAULT_SWEETD_PLIST = "/work/spill/f10-mac/ul/userland/com.hakios.sweetd.plist"
+DEFAULT_WIFI_PLIST = "/work/spill/f44-work/out/mac13/com.hakios.wifi-native.plist"
 
 # Core F43 camera/torch/CMIO flags carried forward from pack_mac13_f43.py
 F43_CARRY_ARGS = (

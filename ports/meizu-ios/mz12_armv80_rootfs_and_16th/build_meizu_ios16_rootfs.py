@@ -574,7 +574,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--no-stock-android", action="store_true",
                     help="Do not count stock Android Image+ramdisk inside boot.img budget")
     ap.add_argument("--pack", type=Path, help="Output APFS image path (invokes mkapfs.py)")
-    ap.add_argument("--mkapfs", type=Path, default=Path("/home/vlad/brawl2/wt-upstream-main/tools/apfs/mkapfs.py"),
+    ap.add_argument("--mkapfs", type=Path, default=Path("/work/port/wt-upstream-main/tools/apfs/mkapfs.py"),
                     help="Path to HakiOS mkapfs.py")
     ap.add_argument("--json-report", type=Path, help="Write structured JSON audit/budget report")
     return ap

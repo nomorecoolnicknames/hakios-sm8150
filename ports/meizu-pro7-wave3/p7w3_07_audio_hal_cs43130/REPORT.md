@@ -1,6 +1,6 @@
 # P7W3-07 — Meizu PRO 7 `HakiosAudio` CoreAudio HAL <-> `MTK_AFE` + `CS43130` Hi-Fi DAC & 3.5 mm Jack Auto-Routing Bridge
 
-> **Deliverables directory:** `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_07_audio_hal_cs43130/`
+> **Deliverables directory:** `/work/port/meizu-pro7-wave3/p7w3_07_audio_hal_cs43130/`
 > **Files:**
 > - `mtk_pro7_audio_hal_bridge_logic.h` — Pure freestanding C11 (`-DKERNEL` + host, 0 FP, 0 LSE) SPSC PCM ring, 16/24->32-bit AFE conversion, 8 ms anti-pop ramp, `CS43130` perceptual logarithmic volume curve, headphone `-6 dB` load-impedance cap, `TFA98xx` `-18 dB` hard clamp, automatic routing FSM (jack + call + F37 mic-share pause), and P7-10 `SYS_AUDIO` + `INFRA_SW_CG` + `GPIO11` bring-up logic.
 > - `mtk_pro7_audio_hal_bridge.c` — XNU-8796 `bsd/dev/` kernel module bridging `hakios.audio.c` / `/dev/hakios-audio` and `/dev/hakios-mic` directly to `MTK_AFE` (`0x11220000`) + `CS43130` (`I2C2 0x30`) + `TFA98xx` (`I2C2 0x34`), strictly gated on `meizu_audio=1|2`, exposing `kern.meizu.audio_route` & `kern.meizu.audio_vol` via `SYSCTL_DECL(_kern_meizu);` and using `delay()` exclusively.
@@ -11,7 +11,7 @@
 
 ## 1. HakiOS CoreAudio HAL ABI Mapping (`/dev/hakios-audio` & `/dev/hakios-mic`)
 
-Verified directly against `/mnt/rb3/hakios-spill/i16-f12/tree/bsd/sys/hakios.audio.h`, `bsd/dev/hakios.audio.c`, `bsd/dev/hakios.mic.c`, `bsd/dev/vayu_audio.c` (F37 `mic_paused_for_call`), and upstream `redwood_audio.c`:
+Verified directly against `/work/spill/i16-f12/tree/bsd/sys/hakios.audio.h`, `bsd/dev/hakios.audio.c`, `bsd/dev/hakios.mic.c`, `bsd/dev/vayu_audio.c` (F37 `mic_paused_for_call`), and upstream `redwood_audio.c`:
 
 | HakiOS CoreAudio HAL Interface | Exact ABI | Bridge Implementation (`mtk_pro7_audio_hal_bridge.c`) |
 |---|---|---|
@@ -58,11 +58,11 @@ Executed in `pro7_audio_power_clocks_enable()` **before** any `MTK_AFE (0x112200
 
 ## 4. Verification Results (`build` VM Ephemeral Sandbox)
 
-All verification commands executed inside `TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w3_07.XXXXXX)` with `trap "rm -rf $TD" EXIT` (zero live tree mutations, zero binaries left in workspace):
+All verification commands executed inside `TD=$(mktemp -d /work/spill/p7w3_07.XXXXXX)` with `trap "rm -rf $TD" EXIT` (zero live tree mutations, zero binaries left in workspace):
 
 | Gate | Toolchain / Flags | Result |
 |---|---|---|
 | **1. Host GCC ASan + UBSan** | `gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -O1` (`setarch $(uname -m) -R`) | **PASS — `2,081 / 2,081` assertions (0 failures, 0 warnings)** |
 | **2. Host Clang ASan + UBSan** | `clang -std=c11 -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -O1` (`setarch $(uname -m) -R`) | **PASS — `2,081 / 2,081` assertions (0 failures, 0 warnings)** |
-| **3. Real `xnu-clang` Mach-O Build** | `/mnt/rb3/hakios-spill/f11-xnudeps/host/bin/xnu-clang` + `i16-f12` `bsd/DEVELOPMENT/.CFLAGS` (`+pan` stripped) + `-mcpu=cortex-a53 -mno-outline-atomics -Wall -Wextra -Werror` | **PASS — `Mach-O 64-bit arm64 object`, `172,840` bytes, 0 warnings, 0 errors** |
+| **3. Real `xnu-clang` Mach-O Build** | `/work/spill/f11-xnudeps/host/bin/xnu-clang` + `i16-f12` `bsd/DEVELOPMENT/.CFLAGS` (`+pan` stripped) + `-mcpu=cortex-a53 -mno-outline-atomics -Wall -Wextra -Werror` | **PASS — `Mach-O 64-bit arm64 object`, `172,840` bytes, 0 warnings, 0 errors** |
 | **4. ARMv8.0 Cortex-A53 Disasm Audit** | `llvm-objdump -d` + `llvm-objdump -r` + `llvm-nm` on `mtk_pro7_audio_hal_bridge.o` | **`3,976` insns, `PAN = 0`, `LSE = 0`, `FP = 0`, `ARMv8.0 LDAR/STLR = 9`, `clock_delay_usec = 0` (`_delay` used), `_sysctl__kern_meizu_children` + `audio_route` + `audio_vol` verified** |

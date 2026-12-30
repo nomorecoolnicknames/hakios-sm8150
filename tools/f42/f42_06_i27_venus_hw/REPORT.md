@@ -39,9 +39,9 @@
 
 ## Deliverables
 
-- [vayu_venus_f42_logic.h](file:///home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/vayu_venus_f42_logic.h) — Pure C11 zero-float host-testable state machine for mode 4 forward/reverse plans, `g_gdsc_mask` gating, deferred tolerant MMCC handshake, boot-arg resolution, and PIL/FW checks.
-- [apply_f42_06_venus.py](file:///home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/apply_f42_06_venus.py) — Lexer-aware brace-checked, 2-pass idempotent patcher for `vayu-shared` (`--tree` or individual file flags, `--check`, `--self-test`).
-- [test_f42_06_venus.c](file:///home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/test_f42_06_venus.c) — C11 ASan+UBSan unit test suite (143 checks).
+- [vayu_venus_f42_logic.h](vayu_venus_f42_logic.h) — Pure C11 zero-float host-testable state machine for mode 4 forward/reverse plans, `g_gdsc_mask` gating, deferred tolerant MMCC handshake, boot-arg resolution, and PIL/FW checks.
+- [apply_f42_06_venus.py](apply_f42_06_venus.py) — Lexer-aware brace-checked, 2-pass idempotent patcher for `vayu-shared` (`--tree` or individual file flags, `--check`, `--self-test`).
+- [test_f42_06_venus.c](test_f42_06_venus.c) — C11 ASan+UBSan unit test suite (143 checks).
 
 ## Verification Results
 
@@ -57,7 +57,7 @@
 ## How to Apply on `vayu-shared` (XNU-12377)
 
 ```bash
-python3 /home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/apply_f42_06_venus.py \
+python3 /work/port/f42-work/f42_06_i27_venus_hw/apply_f42_06_venus.py \
   --tree ~/hakios-build/vayu-shared
 ```
 

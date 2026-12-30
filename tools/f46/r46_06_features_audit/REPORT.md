@@ -1,8 +1,8 @@
 # R46-06 Cross-OS Feature, Strict RUCA Security & Daily-Driver Polish Audit (`f45` -> `f46`)
 
-- **Device:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, `11cc4e72`)
+- **Device:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, `<serial>`)
 - **Scope:** iOS 16.5 (`i16-f45`), iOS 27 (`i27-f45`), macOS 13.4 (`mac13-f45`), and staged `f46` packages (`f46_01_ruca_nspk_fix`, `f46_02_i27_net_call`, `f46_04_mac13_wifi_persist`)
-- **Mode:** Strictly READ-ONLY audit across local workspace, `build:/mnt/rb3/hakios-spill/`, `macbuild:~/hakios-build/`, and `gunwest:/home/gun/vayu-claude/part4/f45-probe/` logs.
+- **Mode:** Strictly READ-ONLY audit across local workspace, `build:/work/spill/`, `mac-host:~/hakios-build/`, and `phone-host:/work/phone/vayu-claude/part4/f45-probe/` logs.
 - **Compliance:** Zero Codex calls, zero subagents, zero phone/`adb`/`fastboot` commands, zero mutations to live trees, zero DualSense/gamepad ideas, zero secrets.
 
 ---
@@ -21,11 +21,11 @@
 
 ### Verified Clean (PASS)
 - **Zero global TrustStore modifications:** Confirmed `0` `.mobileconfig`, `TrustStore.sqlite3`, `/trustd/`, or `/Keychains/` writes in:
-  - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/inject_ruca.c`
-  - `macbuild:~/hakios-build/f43-work/ruca-src/inject_ruca.c`
-  - `/home/vlad/brawl2/f46-work/f46_01_ruca_nspk_fix/{apply_f46_01_ruca_fix.py,vayu_ruca_f46_logic.h}`
+  - `build:/work/spill/i16-f12/ul/userland/src/inject_ruca.c`
+  - `mac-host:~/hakios-build/f43-work/ruca-src/inject_ruca.c`
+  - `/work/port/f46-work/f46_01_ruca_nspk_fix/{apply_f46_01_ruca_fix.py,vayu_ruca_f46_logic.h}`
   - Live `i16_f45_5140.log` and `i27_f45_5140.log`
-- **Policy engine byte-identical across all 3 trees:** `vayu_ruca_policy.h` SHA-256 = `096190e02f2d3476ab75bfdd3a808f34870efeb26e68c261bae1c33ff23b4e64` on local `f41_09`, `build` `i16-f12`, and `macbuild` `f43-work`.
+- **Policy engine byte-identical across all 3 trees:** `vayu_ruca_policy.h` SHA-256 = `096190e02f2d3476ab75bfdd3a808f34870efeb26e68c261bae1c33ff23b4e64` on local `f41_09`, `build` `i16-f12`, and `mac-host` `f43-work`.
 - **Zero `mode=1` accidental fallback on `EPERM`:** Both `i16` and `i27` `inject_ruca.c:65-68` enforce `F42_09_RUCA_EPERM_STRICT`:
   ```c
   if (errno == EPERM) return VAYU_RUCA_MODE_STRICT_RU;
@@ -57,9 +57,9 @@
 
 - **[P1] `i16-f45` broader `@apps` injection target + missing `f46-01` hardening & `O_CLOEXEC`/short-`read()`**
   - **Evidence:**
-    - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/init.c:2238`:
+    - `build:/work/spill/i16-f12/ul/userland/src/init.c:2238`:
       `";/redwood/lib/libhakios.ruca.dylib MobileSafari SafariViewService com.apple.WebKit.Networking nsurlsessiond Sileo ruca_selftest @apps"` (whereas `i27` `vayu_exec_inject_merge.f43.h` strictly limits to the 6 named targets).
-    - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/inject_ruca.c:92-104`: `open()` lacks `O_CLOEXEC`, single `read()` doesn't loop on short reads, and `inject_ruca.c` lacks `f46-01`'s fresh `SecTrustRef`, pinned Sub CA intermediate, and `retry_err` diagnostic logging.
+    - `build:/work/spill/i16-f12/ul/userland/src/inject_ruca.c:92-104`: `open()` lacks `O_CLOEXEC`, single `read()` doesn't loop on short reads, and `inject_ruca.c` lacks `f46-01`'s fresh `SecTrustRef`, pinned Sub CA intermediate, and `retry_err` diagnostic logging.
     - `i16_f45_5140.log` has zero `init: domain-scoped Russian CA enabled` log line captured.
   - **Fix:** Backport fixed `f46-01` `inject_ruca.c` to `i16` (`O_CLOEXEC`, full-`read` loop, clean fresh `SecTrustRef`); verify `vayu_ruca_scoped=2` runtime log and `ruca_selftest` `10/10 PASS` on `i16-f46`; confirm whether `@apps` is desired solely for Russian banking apps.
 
@@ -78,7 +78,7 @@
 ## 2. Cameras & Flash (IMX582 1x, OV8856 0.5x, S5K3T2 Front, PM8150L Torch)
 
 - **[P1] `i16-f45` flash-exposure race (0 ms pre-flash settle)**
-  - **Evidence:** `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/camera_device.c:1265-1276, 3582-3591`. `StillImageCaptureNow` calls `torch_flash_set(dst, 500, 500)` and **immediately** increments `dst->stills_wanted++`, with no LED ramp / AE settle delay (unlike `mac13_cam_photo.c:20`, which waits `150 ms`). Line `3583` turns flash OFF immediately when `s->stills_wanted == 0`, so an already-exposing pre-flash frame can be captured as the still photo.
+  - **Evidence:** `build:/work/spill/i16-f12/ul/userland/src/camera_device.c:1265-1276, 3582-3591`. `StillImageCaptureNow` calls `torch_flash_set(dst, 500, 500)` and **immediately** increments `dst->stills_wanted++`, with no LED ramp / AE settle delay (unlike `mac13_cam_photo.c:20`, which waits `150 ms`). Line `3583` turns flash OFF immediately when `s->stills_wanted == 0`, so an already-exposing pre-flash frame can be captured as the still photo.
   - **Fix:** Record `flash_armed_at = now_ms()` when lighting the flash and skip 1–2 frames (`~100–150 ms` settle) before grabbing the still frame, then turn PM8150L OFF on post-capture exit. (Also note `camera_device.c:1384` still guards `movie_light()` on `s->torch_sync && s->recording`.)
 
 - **[P1] `i27-f45` cameras inactive in daily boot-args & zero `i27` `Camera.app` `[0.5x | 1x]` zoom pill hooks**
@@ -87,7 +87,7 @@
 
 - **[P1] Missing/hardcoded EXIF orientation & metadata (`i16` + `mac13`)**
   - **Evidence:**
-    - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/camera_isp.c:4506`: hardcodes IFD0 `0x0112` Orientation = `1`, ignoring stream `DeviceOrientation`; Exif IFD (`:4511-4523`) omits Flash tag `0x9209`.
+    - `build:/work/spill/i16-f12/ul/userland/src/camera_isp.c:4506`: hardcodes IFD0 `0x0112` Orientation = `1`, ignoring stream `DeviceOrientation`; Exif IFD (`:4511-4523`) omits Flash tag `0x9209`.
     - Live `f45-work/shots/mac13_f45_rear_flash.jpg` (`91 663 B`, `SOF0` `960x540` landscape): contains only `FFE0 JFIF 1.01`, `FFDB`, `FFC0`, `FFC4`, `FFDA` — **zero `APP1`/EXIF** (no Orientation, Make, Model, ExposureTime, ISO, Flash, or DateTime).
   - **Fix:** Pass `DeviceOrientation` + `flash_fired` into `isp_exif_app1()` (`i16`) and emit a minimal `APP1` EXIF header in `mac13_jpeg_enc.h` (`mac13`).
 
@@ -107,11 +107,11 @@
 - **[P1] `i16-f45` AirDrop split state: `vayu_airdrop_f38=0` skips `sharingd` `nearby-idswake` overlay**
   - **Evidence:**
     - `i16_f45_5140.log`: `vayu-bt: adv_bridge: mode 1 (0xfce9/0xfd54 -> legacy LE 0x2006/0x2008/0x200a; vayu_airdrop_f38=0)`.
-    - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/init.c:3747-3754` (`airdrop_daemons_prepare()`): returns early when `vayu_airdrop_f38=0` and `vayu_sharingd_fix=0`, **skipping the `/tmp/hakios_airdrop_ld` `com.apple.sharingd.plist` overlay granting `com.apple.private.alloy.nearby-idswake`**!
+    - `build:/work/spill/i16-f12/ul/userland/src/init.c:3747-3754` (`airdrop_daemons_prepare()`): returns early when `vayu_airdrop_f38=0` and `vayu_sharingd_fix=0`, **skipping the `/tmp/hakios_airdrop_ld` `com.apple.sharingd.plist` overlay granting `com.apple.private.alloy.nearby-idswake`**!
   - **Fix:** Add `vayu_airdrop_f38=1` (or `vayu_sharingd_fix=1`) to `i16-f46` cmdline so `sharingd` receives its MachService alongside the already-active `awdl0` + BLE `adv_bridge`.
 
 - **[P1] `i27-f45` AWDL missing `awdl_tx_enabled()` / `in6_domifattach` parity & `vayu_airdrop_f38` absent**
-  - **Evidence:** `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_wifi_awdl.c` only carries `F41_09_I27_AWDL_INC` (`:44`) and `F41_09_I27_AWDL_UMBRELLA` (`:226`). Unlike `i16` `vayu_wifi_awdl.c:112-128`, it lacks `awdl_tx_enabled()` (`F41_09_AWDL_TX_RESOLVE`) and explicit `in6_domifattach` gating for link-local `fe80::` mDNS (`ff02::fb:5353` `_airdrop._tcp`).
+  - **Evidence:** `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_wifi_awdl.c` only carries `F41_09_I27_AWDL_INC` (`:44`) and `F41_09_I27_AWDL_UMBRELLA` (`:226`). Unlike `i16` `vayu_wifi_awdl.c:112-128`, it lacks `awdl_tx_enabled()` (`F41_09_AWDL_TX_RESOLVE`) and explicit `in6_domifattach` gating for link-local `fe80::` mDNS (`ff02::fb:5353` `_airdrop._tcp`).
   - **Note (PASS):** `i27-f45` `vayu_bt.c` **does** carry all `F42-09` Continuity fixes (`bt_vsc_tx_emit`, `g_adv_bridge_reset_pending`, `before_randaddr`, `adv_bridge_note_host_cmd`, `g_adv_bridge_mode == 0` bypass), verified live in `i27_f45_5140.log` (`vayu-bt: i27 continuity: airpods=1 adv_bridge=1 (H4 framed RX + 0x3e/0x0d)`).
   - **Fix:** Port `awdl_tx_enabled()` + `in6_domifattach(awdl0)` parity into `vayu-shared/bsd/dev/vayu_wifi_awdl.c` and test `vayu_airdrop_f38=1` as a single-variable `i27-f46` probe.
 
@@ -134,8 +134,8 @@
 - **[P1] `i27-f45` `MiRemote.app` has no `/dev/vayu-ir` kernel node & misleading demo hint; `Info.plist` enables global cleartext HTTP**
   - **Evidence:**
     - `i27_f45_5140.log` has **0** `vayu-ir` lines (`vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1` / `vayu_ir27=1` absent from `i27-f45` daily boot-args).
-    - `macbuild:~/hakios-build/miremote/MiRemoteApp.m:260,1360`: shows `"(демо · нужен vayu_ir=1)"`, omitting `vayu_ir_clk=1 vayu_ir_pins=1` (all three are needed for SM8150 QUP0 SE1).
-    - `macbuild:~/hakios-build/miremote/Info.plist:31`: **`NSAllowsArbitraryLoads = true`**, permitting cleartext `http://` globally (including `onImportURL` at `MiRemoteOnlineCustom.m:920-933`), even though Flipper-IRDB GitHub API and jsDelivr CDN fallback are strictly `https://`.
+    - `mac-host:~/hakios-build/miremote/MiRemoteApp.m:260,1360`: shows `"(демо · нужен vayu_ir=1)"`, omitting `vayu_ir_clk=1 vayu_ir_pins=1` (all three are needed for SM8150 QUP0 SE1).
+    - `mac-host:~/hakios-build/miremote/Info.plist:31`: **`NSAllowsArbitraryLoads = true`**, permitting cleartext `http://` globally (including `onImportURL` at `MiRemoteOnlineCustom.m:920-933`), even though Flipper-IRDB GitHub API and jsDelivr CDN fallback are strictly `https://`.
   - **Note (PASS):** `MiRemoteOnlineCustom.m` has RFC 3986 path encoding (`MROCEncodeIRDBPath`), HTTP 2xx checks, jsDelivr CDN fallback (CGNAT 403 safe), Latin-1 `.ir` decoding fallback, and `NECext` 16-bit preservation via `VAYU_IR_PROTO_NEC32`.
   - **Fix:** Add `vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1` to `i27-f46` daily (or test single-var probe), tighten ATS (`NSAllowsArbitraryLoads = false`, enforce `https://` in `onImportURL`), and update the hint string.
 
@@ -150,4 +150,4 @@
   - **Fix:** Leave PMIC safe by default; if Vlad requests stronger haptics later, evaluate vendor `VMAX_CFG` behind an opt-in boot-arg after thermal/HW review.
 
 - **[P2] `MiRemote` version metadata**
-  - **Evidence:** `macbuild:~/hakios-build/miremote/Info.plist:28` still reports `CFBundleVersion = 28` while `MiRemoteOnlineCustom.m:758,782` reports `2.8` / `2.9`. Bump cleanly to `29` / `2.9.0` for `f46`.
+  - **Evidence:** `mac-host:~/hakios-build/miremote/Info.plist:28` still reports `CFBundleVersion = 28` while `MiRemoteOnlineCustom.m:758,782` reports `2.8` / `2.9`. Bump cleanly to `29` / `2.9.0` for `f46`.

@@ -1,11 +1,11 @@
 # i16-f43 Cmdline Restoration & Compaction Audit (vayu, SM8150)
 #
 # Baseline inspected:
-#   - f40: build:/mnt/rb3/hakios-spill/f40-probe/triboot-f40-i16-daily-flash.img
+#   - f40: build:/work/spill/f40-probe/triboot-f40-i16-daily-flash.img
 #          raw len = 3573 B  (+355 B loader suffix = 3928 B / 3950 B cap)
-#   - f41: build:/mnt/rb3/hakios-spill/f41-probe/triboot-f41-i16-daily-flash.img
+#   - f41: build:/work/spill/f41-probe/triboot-f41-i16-daily-flash.img
 #          raw len = 3588 B  (+355 B loader suffix = 3943 B / 3950 B cap)
-#   - f42: build:/mnt/rb3/hakios-spill/f42-probe/triboot-f42-i16-daily-flash.img
+#   - f42: build:/work/spill/f42-probe/triboot-f42-i16-daily-flash.img
 #          raw len = 3438 B  (+355 B loader suffix = 3793 B / 3950 B cap)
 #
 # Budget constraint:

@@ -137,11 +137,11 @@
    - Pass 2 (повторный прогон): `kernel: 0 applied, 31 skipped`, exit `0`, `sha256sum` всех 17 модифицированных файлов **побайтово идентичны** между Pass 1 и Pass 2.
 2. **C11 unit-тест `test_n09_i27.c`:**
    - Проверен статически на отсутствие коллизий символов/макросов между всеми 4 заголовками (`0 collisions`) и строгое соответствие C11 (`_Static_assert(sizeof(struct vayu_n09_fp_info_abi) == 120u)`).
-   - **Примечание о среде `vlad-work`:** на локальной машине `vlad-work` не установлен C-компилятор (`gcc`/`clang` отсутствуют, `/usr/local/bin/cc` — обёртка `claude`), а запуск сборочной VM запрещён правилами задачи. Команда для мгновенной компиляции и прогона на сборочной VM:
+   - **Примечание о среде `dev-host`:** на локальной машине `dev-host` не установлен C-компилятор (`gcc`/`clang` отсутствуют, `/usr/local/bin/cc` — обёртка `claude`), а запуск сборочной VM запрещён правилами задачи. Команда для мгновенной компиляции и прогона на сборочной VM:
      ```bash
      cc -std=c11 -Wall -Wextra -Werror -O2 \
-        -I/home/vlad/brawl2/f38-work/ctx/i27_ul/f33 \
-        -o /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27 \
-        /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27.c \
-     && /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27
+        -I/work/port/f38-work/ctx/i27_ul/f33 \
+        -o /work/port/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27 \
+        /work/port/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27.c \
+     && /work/port/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27
      ```

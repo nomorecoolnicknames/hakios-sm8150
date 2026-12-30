@@ -7,16 +7,16 @@
  * C11 (`-std=c11 -Wall -Wextra -Wpedantic -Werror`) with zero libc dependencies.
  *
  * Primary verified hardware sources (read-only audit, zero guessing):
- *   [D1] /home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts
- *   [K1] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
- *   [K2] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
- *   [K3] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
- *   [K4] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h
- *   [K5] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h
- *   [K6] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
- *   [K7] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h
- *   [K8] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/include/hal_api.h
- *   [P1] /home/vlad/brawl2/meizu-pro7-work/p7_10_pro7_clks_pins_runbook/mtk_pro7_clk_pin_defs.h
+ *   [D1] /work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts
+ *   [K1] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
+ *   [K2] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
+ *   [K3] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
+ *   [K4] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h
+ *   [K5] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h
+ *   [K6] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
+ *   [K7] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h
+ *   [K8] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/include/hal_api.h
+ *   [P1] /work/port/meizu-pro7-work/p7_10_pro7_clks_pins_runbook/mtk_pro7_clk_pin_defs.h
  *
  * SAFETY INVARIANT:
  *   All hardware access (reads AND writes) is strictly gated behind `meizu_vdec=1`

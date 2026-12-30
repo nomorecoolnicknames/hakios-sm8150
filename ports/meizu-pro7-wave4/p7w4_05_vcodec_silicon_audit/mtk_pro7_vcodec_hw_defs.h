@@ -10,27 +10,27 @@
  * is cited to exact file:line in the stock PRO 7S DTB, vendor Linux 4.4 tree,
  * and live PRO 7S silicon captures:
  *
- *   [D1] /home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts
- *   [D2] n8n:/srv/forge/android/pro7s-kernel-lts44/arch/arm64/boot/dts/mediatek/mt6757.dtsi
- *   [K1] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
- *   [K2] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.h
- *   [K3] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
- *   [K4] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
- *   [K5] n8n:/srv/forge/android/pro7s-kernel-lts44/include/dt-bindings/clock/mt6757-clk.h
- *   [K6] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h
- *   [K7] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h
- *   [K8] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_platform.h
- *   [K9] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_hw.c
- *  [K10] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h
- *  [K11] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
- *  [K12] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_common.c
- *  [K13] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_reg.h
- *  [K14] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_enc.c
- *  [K15] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_dec.c
- *  [K16] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/freqhopping/mt6757/mtk_freqhopping.c
- *  [K17] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/mmdvfs_mgr_v2.c
- *  [L1]  n8n:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/interrupts.txt
- *  [L2]  n8n:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/k2-console-ramoops.txt
+ *   [D1] /work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts
+ *   [D2] lab-host:/srv/forge/android/pro7s-kernel-lts44/arch/arm64/boot/dts/mediatek/mt6757.dtsi
+ *   [K1] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c
+ *   [K2] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.h
+ *   [K3] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
+ *   [K4] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
+ *   [K5] lab-host:/srv/forge/android/pro7s-kernel-lts44/include/dt-bindings/clock/mt6757-clk.h
+ *   [K6] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h
+ *   [K7] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_port.h
+ *   [K8] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_platform.h
+ *   [K9] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_hw.c
+ *  [K10] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_reg.h
+ *  [K11] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c
+ *  [K12] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_common.c
+ *  [K13] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_reg.h
+ *  [K14] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_enc.c
+ *  [K15] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/jpeg/v2/jpeg_drv_dec.c
+ *  [K16] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/freqhopping/mt6757/mtk_freqhopping.c
+ *  [K17] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/mmdvfs_mgr_v2.c
+ *  [L1]  lab-host:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/interrupts.txt
+ *  [L2]  lab-host:/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/k2-console-ramoops.txt
  */
 
 #ifndef MTK_PRO7_VCODEC_HW_DEFS_H

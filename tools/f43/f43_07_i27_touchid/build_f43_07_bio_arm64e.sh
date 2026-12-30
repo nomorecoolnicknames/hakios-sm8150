@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build_f43_07_bio_arm64e.sh -- Build & ad-hoc sign iOS 27 (24A446) arm64e Touch ID userland
-# binaries on macbuild:
+# binaries on mac-host:
 #   - vayu_biod.f43.i27              (/private/bootstrap/bin/vayu_biod.f43.i27)
 #   - libhakios.bio.f43.i27.dylib    (/private/bootstrap/lib/libhakios.bio.f43.i27.dylib)
 #   - passcoded.f43.i27              (/private/bootstrap/bin/passcoded.f43.i27)
@@ -15,7 +15,7 @@
 #   - Never edits live source trees: stages copies into $STAGE_DIR first, then patches them
 #     with apply_f43_07_i27_sweetkeystore.py --patch-userland-dir.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   SRC_DIR=/path/to/staged-i16-userland-src OUT_DIR=~/hakios-build/f43-work/out ./build_f43_07_bio_arm64e.sh
 #   ./build_f43_07_bio_arm64e.sh --dry-run
 
@@ -217,7 +217,7 @@ fi
 for f in "${REQUIRED_FILES[@]}"; do
     if [[ ! -f "${SRC_DIR}/${f}" ]]; then
         echo "ERROR: missing required source ${SRC_DIR}/${f}" >&2
-        echo "Hint: copy from build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/{vayu_biod.c,inject_bio.c,passcoded.m,hakios_bio.h,vayu_fp.h}" >&2
+        echo "Hint: copy from build:/work/spill/i16-f12/ul/userland/src/{vayu_biod.c,inject_bio.c,passcoded.m,hakios_bio.h,vayu_fp.h}" >&2
         exit 1
     fi
 done

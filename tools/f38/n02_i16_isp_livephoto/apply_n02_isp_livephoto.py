@@ -21,7 +21,7 @@ import os
 import shutil
 import sys
 
-DEFAULT_UL_SRC = "/mnt/rb3/hakios-spill/i16-f12/ul/userland/src"
+DEFAULT_UL_SRC = "/work/spill/i16-f12/ul/userland/src"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 MARKER = "/* f38_n02_isp_livephoto */"

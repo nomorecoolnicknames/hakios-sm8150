@@ -1,13 +1,13 @@
 # R44-08 — macOS 13.4 Camera CMIO, Flash Torch, Touch ID, Cellular & Multi-OS Venus Portability Audit
 
 - **Date:** 2026-12-21
-- **Mode:** Strictly read-only inspection (`build`, `macbuild`, `vlad-work`; zero edits to build/gunwest/phone; zero Codex; zero DualSense; zero secrets).
+- **Mode:** Strictly read-only inspection (`build`, `mac-host`, `dev-host`; zero edits to build host/phone host/phone; zero Codex; zero DualSense; zero secrets).
 - **Trees Audited:**
-  - `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (XNU-8796 / Darwin `22.5.0`, **macOS 13.4**)
-  - `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (XNU-8796 / Darwin `22.5.0`, **iOS 16.5**)
-  - `macbuild:~/hakios-build/vayu-shared/` (XNU-12377, **iOS 27**)
-  - Built binaries & artifacts: `build:/mnt/rb3/hakios-spill/mac-f43/mach.development.bcm2837.mac13.f43`, `build:/mnt/rb3/hakios-spill/f43-probe/mac13-f43-probe.img`, `build:/mnt/rb3/hakios-spill/f43-work/logs/build_mac13_f43.log`, `build:/mnt/rb3/hakios-spill/f43-work/pack_mac13_f43.py`, and local [`f43-work/f43_10_mac_cmio_and_bench/`](file:///home/vlad/brawl2/f43-work/f43_10_mac_cmio_and_bench/REPORT.md).
-- **Missing log note:** `mac13_f43_5140.log` was not present on `build` or `vlad-work`, and `gunwest` was not directly resolvable from `build` (`Temporary failure in name resolution`). Live `mac13-f43` behavior references [`reports/f43-results.md`](file:///home/vlad/brawl2/reports/f43-results.md) and [`reports/HARDWARE-OS-MATRIX.md`](file:///home/vlad/brawl2/reports/HARDWARE-OS-MATRIX.md); all driver/config/binary claims below are verified directly against source files, `build_mac13_f43.log`, `mac13-f43-probe.img`, and compiled `.o`/kernel binaries.
+  - `build:/work/spill/mac-f12/tree/` (XNU-8796 / Darwin `22.5.0`, **macOS 13.4**)
+  - `build:/work/spill/i16-f12/tree/` (XNU-8796 / Darwin `22.5.0`, **iOS 16.5**)
+  - `mac-host:~/hakios-build/vayu-shared/` (XNU-12377, **iOS 27**)
+  - Built binaries & artifacts: `build:/work/spill/mac-f43/mach.development.bcm2837.mac13.f43`, `build:/work/spill/f43-probe/mac13-f43-probe.img`, `build:/work/spill/f43-work/logs/build_mac13_f43.log`, `build:/work/spill/f43-work/pack_mac13_f43.py`, and local [`f43-work/f43_10_mac_cmio_and_bench/`](../../f43/f43_10_mac_cmio_and_bench/REPORT.md).
+- **Missing log note:** `mac13_f43_5140.log` was not present on `build` or `dev-host`, and `phone-host` was not directly resolvable from `build` (`Temporary failure in name resolution`). Live `mac13-f43` behavior references [`reports/f43-results.md`](../../../docs/f43-results.md) and [`reports/HARDWARE-OS-MATRIX.md`](../../../docs/HARDWARE-OS-MATRIX.md); all driver/config/binary claims below are verified directly against source files, `build_mac13_f43.log`, `mac13-f43-probe.img`, and compiled `.o`/kernel binaries.
 
 ---
 
@@ -27,7 +27,7 @@
 ## 1. Camera + Flash Torch on macOS 13.4
 
 ### 1.1 Exact Active Boot-Args in `mac13-f43-probe.img`
-Inspection of the actual `cmdline` payload (`3 356 B`) inside `build:/mnt/rb3/hakios-spill/f43-probe/mac13-f43-probe.img` (injected by `f43-work/pack_mac13_f43.py`):
+Inspection of the actual `cmdline` payload (`3 356 B`) inside `build:/work/spill/f43-probe/mac13-f43-probe.img` (injected by `f43-work/pack_mac13_f43.py`):
 - **PRESENT:** `torch=3 vayu_torch_fix=1 vayu_camera=6 vayu_camera_xnu_tlmm=1 vayu_cam_uw=1 vayu_cam_idle_fix=1 vayu_mac_cmio=1` (plus `fw_part=1` earlier in `mac13_f43_cmdline.txt`).
 - **MISSING:** `vayu_cam_pins=1`, `vayu_cam_uw_pin=1`, `fw_var=1` (and `vayu_cam_uw_fix=1` / `vayu_cam_front_fix=1`, which aren't even in `mac-f12`'s `vayu_camera.c`).
 
@@ -46,10 +46,10 @@ Inspection of the actual `cmdline` payload (`3 356 B`) inside `build:/mnt/rb3/ha
     1. `ram_file("fw", name)` (payload ramdisk/resident) — **NOT FOUND** in either `ramdisk` (`20 500 480 B`) or `resident` (`20 492 288 B`) of `mac13-f43-probe.img`.
     2. `part_file("fw", name)` (`fw_part=1`) — reads `image/<name>` from Android FAT firmware partitions. Standard Android `modem` partition does **not** ship HakiOS's `VYCTAB01` `.tab` files!
     3. `var_file("fw", name)` (`fw_var=1`) — reads `/private/var/hakios/fw/<name>` from rootfs. **Requires `fw_var=1`**, which is NOT in `mac13_f43_cmdline.txt`!
-  - On `build`, only `f21-stage/fw/camera-ov8856.tab` and `f22-stage/fw/camera-ov8856.tab` were found under `/mnt/rb3/hakios-spill/` (maxdepth 5); `camera-imx582.tab` and `camera-s5k3t2.tab` must be placed in `/private/var/hakios/fw/` on `sda35` (with `fw_var=1`) or bundled in the payload so `cam_tab_load()` succeeds on macOS 13.4.
+  - On `build`, only `f21-stage/fw/camera-ov8856.tab` and `f22-stage/fw/camera-ov8856.tab` were found under `/work/spill/` (maxdepth 5); `camera-imx582.tab` and `camera-s5k3t2.tab` must be placed in `/private/var/hakios/fw/` on `sda35` (with `fw_var=1`) or bundled in the payload so `cam_tab_load()` succeeds on macOS 13.4.
 
 ### 1.3 Flash Torch (`hakios.torch.c` — NOT `vayu_torch.c`)
-- `mac-f12` and `i16-f12` both use `bsd/dev/hakios.torch.c` (`bsd/conf/files:140` / `:135`). `vayu_torch.c` exists only on `macbuild` (`XNU-12377`).
+- `mac-f12` and `i16-f12` both use `bsd/dev/hakios.torch.c` (`bsd/conf/files:140` / `:135`). `vayu_torch.c` exists only on `mac-host` (`XNU-12377`).
 - Init/quiesce in `mac-f12`: `hakios_torch_init()` at `bsd/dev/hakios.audio.c:411`, `hakios_torch_quiesce()` at `osfmk/arm64/loader_return.c:556`.
 - **File gap between `mac-f12` and `i16-f12`:**
   - `mac-f12/tree/bsd/dev/hakios.torch.c`: `42 780 B` (Dec 1, `md5 3d1044ca...`) — **no `bsd/sys/hakios.torch.h`**, **no `HAKIOS_TORCH_SYNC` ioctl**, `d_ioctl = eno_ioctl` (line 856), **older `vayu_torch_fix=1`** (missing `RT_STS_RAMPED` 80 ms ramp-up verification, `forcing` latch bypass on `dark()`, and `V2_FIX_MAX_SECS` 10 s/30 s clamp).
@@ -82,7 +82,7 @@ Inspection of the actual `cmdline` payload (`3 356 B`) inside `build:/mnt/rb3/ha
 - **Gap vs `i16-f12` (`F43-11`):**
   - `mac-f12`'s `vayu_fp.c` (`77 KB`) and `vayu_fp_ta.c` (`43 KB`) are **much older** than `i16-f12`'s (`139 KB` / `127 KB`).
   - Verified **absent** in `mac-f12` / `mac13-f43`: `vayu_fp_f43_logic.h`, `cmnlib LOAD_SERV_IMG` auto-start, `gpfile` SFS persistence (`/private/var/db/vayu-fp-sfs`), `ta_no_assign`, `fp_ta_arm_gf_codes()` (`GF_CMD table armed`), `vayu_fp_gf_real`, and `ENOTCONN` TA-unarmed guard.
-  - Also note: `/mnt/rb3/hakios-spill/mac-f12/ul/` does not exist on `build`, so macOS `biometrickitd` (`userland/src/biometrickitd.m` referenced in `VayuBiometricSensor.cpp:3`) is not staged in `mac-f12`.
+  - Also note: `/work/spill/mac-f12/ul/` does not exist on `build`, so macOS `biometrickitd` (`userland/src/biometrickitd.m` referenced in `VayuBiometricSensor.cpp:3`) is not staged in `mac-f12`.
 - **Portability of `F43-11`:** The **kernel** side (`vayu_fp_ta.c` + `vayu_fp.c` + `vayu_fp_f43_logic.h`) is directly portable to `mac-f12`, **provided** `VayuBiometricSensor.cpp`'s `vayu_fp_kpi_*()` ABI symbols (`status`, `detect`, `capture`, `ta`, `subscribe`, `unsubscribe`, `reset`, `wake`) are preserved (and `macos_bio` aliases are mapped onto the new umbrella), **plus** macOS needs its `biometrickitd` daemon staged on `sda35` and `F43-11`'s fatal-error classification (`-EINVAL`/`-ENOTCONN` != `NO_MATCH`).
 
 ---
@@ -113,10 +113,10 @@ Verified directly from `mac-f12/tree/bsd/conf/files`, `f43-work/logs/build_mac13
 ## 4. SM8150 Venus (`vayu_venus.c`) Multi-OS Portability (`iOS 16.5`, `macOS 13.4`, `iOS 27`)
 
 ### 4.1 Source Equivalence Check
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_venus.c` == `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_venus.c`:
+- `build:/work/spill/mac-f12/tree/bsd/dev/vayu_venus.c` == `build:/work/spill/i16-f12/tree/bsd/dev/vayu_venus.c`:
   - **100% BYTE-IDENTICAL:** `124 284 B`, `3 178 lines`, `md5 = 588587a074a3c03cb50335a8e541c6cd`.
 - Headers `vayu_venus.h` (`md5 831a1b88...`), `vayu_venus_hfi.h` (`md5 2ee44dcd...`), and `vayu_venus_pwr.h` (`md5 c9d53b20...`) are also **100% byte-identical** between `mac-f12` and `i16-f12`.
-  - Note: `i16-f12` additionally carries `vayu_venus_hfi_ext.h` (`md5 0fb645fe...`) and `vayu_venus_ioctl.h` (`md5 ffb4d30a...`), matching `macbuild`'s exact MD5s. `mac-f12` does not have those two headers yet.
+  - Note: `i16-f12` additionally carries `vayu_venus_hfi_ext.h` (`md5 0fb645fe...`) and `vayu_venus_ioctl.h` (`md5 ffb4d30a...`), matching `mac-host`'s exact MD5s. `mac-f12` does not have those two headers yet.
 - Both `mac13-f43` and `i16-f43` already wire `vayu_venus_init()` (`hakios.input.c:417` / `:408`) and `vayu_venus_quiesce()` (`loader_return.c:564` / `:565`).
 - Neither `mac-f12` nor `i16-f12` has **any** of the iOS 27 Venus fixes yet:
   - Missing `F42-06` (power mode 4, 19-step `GDSC_THEN_REST`, deferred MMCC, gated `gcc video_axi0`/`axi1`).
@@ -142,7 +142,7 @@ Verified directly from `mac-f12/tree/bsd/conf/files`, `f43-work/logs/build_mac13
     ```
   - `ml_io_map_unmappable()` -> `io_map()` -> `pmap_map(..., VM_WIMG_WCOMB)` -> `ARM_PTE_ATTRINDX(CACHE_ATTRINDX_WRITECOMB)` (`MAIR_WRITECOMB = 0x44`, **Normal Memory, Outer/Inner Non-Cacheable**).
   - **HOWEVER:** Because `__ARM_PTE_PHYSMAP__ == 0`, the **WB L2 block physmap alias** (and `g_shared_kva`'s cached mapping) **still exist** for those same physical pages! XNU-8796 merely lacks XNU-12377's `vayu_dma_compat.h` rule 2 policy prohibiting it — it does **not** eliminate the ARMv8 mismatched-attribute speculative-fill hazard.
-  - Conversely, `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c:1941` uses **pure WB `vayu_dma_alloc()` + explicit 64 B cache-line-isolated `vayu_dma_sync_for_device()` / `vayu_dma_sync_for_cpu()`**, eliminating NC/WB attribute mismatch altogether.
+  - Conversely, `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c:1941` uses **pure WB `vayu_dma_alloc()` + explicit 64 B cache-line-isolated `vayu_dma_sync_for_device()` / `vayu_dma_sync_for_cpu()`**, eliminating NC/WB attribute mismatch altogether.
 
 ### 4.3 Multi-OS Venus Porting Verdict
 - **YES, the exact same Venus fix stack (`F42-06` + `F43-02` + `F43-02B` + `R44-01` + `R44-02`) is 100% portable to BOTH `iOS 16.5` (`i16-f12`) AND `macOS 13.4` (`mac-f12`)** — and because `mac-f12` and `i16-f12` have **byte-identical** `vayu_venus.c` + `vayu_venus*.h`, **a single XNU-8796 backport patch hits both OSes simultaneously**.

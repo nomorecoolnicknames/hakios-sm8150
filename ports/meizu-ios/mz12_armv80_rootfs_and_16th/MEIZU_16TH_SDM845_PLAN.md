@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21  
 **Task:** MZ12 Part 2 (Read-only engineering blueprint; zero touches to physical M1882 hardware)  
-**Sources:** `n8n:~/m1882/{CURRENT_BLOCKERS.md,docs/TARGET_M1882.md,docs/FINAL_PLAN.md,docs/ABL_UNLOCK_RE.md,docs/HITENTRY_MEASUREMENT.md,docs/SDM845_UNLOCK_ANALYSIS.md}` (read-only), `/home/vlad/brawl2/meizu-ios-research/M19_github_meizu16th_sdm845_hakios.md`, `/home/vlad/brawl2/hakios-sm8150/{soc.dtsi,board.dts,device.conf,uefi/README.md}`, `/home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/`.  
+**Sources:** `lab-host:~/m1882/{CURRENT_BLOCKERS.md,docs/TARGET_M1882.md,docs/FINAL_PLAN.md,docs/ABL_UNLOCK_RE.md,docs/HITENTRY_MEASUREMENT.md,docs/SDM845_UNLOCK_ANALYSIS.md}` (read-only), `/work/port/meizu-ios-research/M19_github_meizu16th_sdm845_hakios.md`, `/work/port/hakios-sm8150/{soc.dtsi,board.dts,device.conf,uefi/README.md}`, `/work/port/hackios-xnu-kernel-vayu/drivers/`.  
 *(Zero real serial numbers, PSNs, chip serials, IMEIs, or auth tokens are reproduced here.)*
 
 ---
@@ -18,7 +18,7 @@
 
 ---
 
-## 1. Bootloader Lock Status (`n8n:~/m1882/` Verified Facts)
+## 1. Bootloader Lock Status (`lab-host:~/m1882/` Verified Facts)
 
 ### 1.1 Measured Hardware / Firmware State (NO Free Permanent Unlock)
 - **State:** `ro.boot.flash.locked=1`, AVB `GREEN`, QFPROM secure boot **ENABLED** (`hw_id 0008b0e101380000`, `OEM_PK_HASH 315cbf03ebef8a25…`).

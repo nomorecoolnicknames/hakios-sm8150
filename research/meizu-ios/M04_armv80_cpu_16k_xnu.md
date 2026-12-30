@@ -1,6 +1,6 @@
 # M04 — ARMv8.0-A CPU & 16 KB Page-Size Compatibility Audit (`Cortex-A53/A35/A72/A73` vs `Cortex-A55/A75` on XNU-8796 & XNU-12377)
 
-**Scope:** Read-only architectural & source-code audit comparing the CPU clusters of four Meizu targets against our live HakiOS **XNU-8796** tree (`build:/mnt/rb3/hakios-spill/i16-f12/tree/`, `mach.development.bcm2837`), our **iOS 16.5 userland DSC** (`build:/mnt/forge/vlad/hakios/legacy/sysimage/20F66__iPhone10,3_6/`), and our **XNU-12377 / iOS 27** tree (`build:/mnt/rb3/hakios-spill/gh-export/src-ios27/`).
+**Scope:** Read-only architectural & source-code audit comparing the CPU clusters of four Meizu targets against our live HakiOS **XNU-8796** tree (`build:/work/spill/i16-f12/tree/`, `mach.development.bcm2837`), our **iOS 16.5 userland DSC** (`build:/work/hakios/legacy/sysimage/20F66__iPhone10,3_6/`), and our **XNU-12377 / iOS 27** tree (`build:/work/spill/gh-export/src-ios27/`).
 
 > **Executive Summary:** **4 KB hardware page tables do NOT block XNU-8796 (iOS 16.5) or XNU-12377 (iOS 27).** Our own `mach.development.bcm2837` kernel already runs **4 KB hardware page tables** (`ARM_PGSHIFT = 12`, `TCR_TG0/TG1 = 4KB`) with **16 KB VM pages** via XNU's built-in `TEST_PAGE_RATIO_4` (4×4 KB PTEs per 16 KB page). The **real** blockers on ARMv8.0-A are: (1) disabling `__ARM_PAN_AVAILABLE__` / `+pan` (24 `msr pan` + 14 `mrs pan` instructions exist in `bcm2837` today and trap at EL1 on ARMv8.0-A), (2) verifying 3-cluster 10-core `MAX_CPUS`/`MAX_CPU_CLUSTERS` topology for `MT6797`/`MT6799`, (3) confirming `libdispatch`/`libsystem_malloc` LSE fast-paths are runtime-gated on `commpage` (2:1 `ldxr/stxr`:`LSE` ratio observed in `20F66`), and (4) on **XNU-12377 (iOS 27)**, heavy `arm64e` + ARMv8.1/8.2 trap emulation (`sweet_a64e.c`/`a64e_isa_emu.c`) and the known `TEST_PAGE_RATIO_4` intermittent panic above 1 GiB RAM noted in `A5XELTE`/`SWEET`.
 
@@ -45,7 +45,7 @@
 
 ## 3. How HakiOS XNU-8796 (`bcm2837`) Already Runs 16 KB iOS 16.5 on 4 KB Hardware Pages
 
-Inspected directly in `build:/mnt/rb3/hakios-spill/i16-f12/tree/`:
+Inspected directly in `build:/work/spill/i16-f12/tree/`:
 
 ### 3.1 Hardware Granule = 4 KB (NOT 16 KB)
 - `pexpert/pexpert/arm64/BCM2837.h` does **not** define `__ARM_16K_PG__`.
@@ -139,7 +139,7 @@ Inspected directly in `build:/mnt/rb3/hakios-spill/i16-f12/tree/`:
 
 ## 5. XNU-12377 / iOS 27 (`arm64e`, ARMv8.3+) Considerations
 
-Inspected in `build:/mnt/rb3/hakios-spill/gh-export/src-ios27/`:
+Inspected in `build:/work/spill/gh-export/src-ios27/`:
 
 1. **`VAYU` (SM8150) vs ARMv8.0-A precedent (`A5XELTE`/`HEROLTE`/`STARLTE`):**
    - `pexpert/pexpert/arm64/VAYU.h:50`: uses **`#define __ARM_16K_PG__ 1`** (native 16 KB HW pages), `__ARM_PAN_AVAILABLE__ 1`, and `-march=armv8.2-a+crypto` (`makedefs/MakeInc.def:110`).
@@ -162,7 +162,7 @@ Inspected in `build:/mnt/rb3/hakios-spill/gh-export/src-ios27/`:
 
 ## 6. Heterogeneous 3-Cluster 10-Core (`MT6797` / `MT6799`) Scheduling & `MPIDR_EL1`
 
-Inspected in `build:/mnt/rb3/hakios-spill/i16-f12/tree/`:
+Inspected in `build:/work/spill/i16-f12/tree/`:
 
 - **Current `BCM2837` limits (`pexpert/pexpert/arm64/board_config.h:94-95,120-122`):**
   - `MAX_CPUS = 8` → **TOO SMALL** for 10-core `MT6797`/`MT6799` (needs **`10`**, matching `T6000` at lines 33–35!).

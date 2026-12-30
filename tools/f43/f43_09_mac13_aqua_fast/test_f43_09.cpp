@@ -694,7 +694,7 @@ int main(int argc, char** argv) {
     {
         std::ifstream probe(cmdlinePath);
         if (!probe.good()) {
-            cmdlinePath = "/home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt";
+            cmdlinePath = "/work/port/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt";
         }
     }
     testOsmLadderDirection();

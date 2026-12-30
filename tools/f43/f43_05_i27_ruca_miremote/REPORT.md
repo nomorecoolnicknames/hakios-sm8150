@@ -1,7 +1,7 @@
 # Track F43-05 Report — iOS 27 Strict RUCA v2 (`10/10`) & Fresh `arm64e` `MiRemote.f41`
 
 - **Target:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860) — iOS 27 (`24A446`, XNU-12377)
-- **Deliverables directory:** `/home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/`
+- **Deliverables directory:** `/work/port/f43-work/f43_05_i27_ruca_miremote/`
 - **Constraints honored:** Zero Codex calls, zero DualSense/gamepad code, zero secrets, zero live-tree edits, zero `.mobileconfig` / `TrustStore.sqlite3` / `/trustd/` / `/Keychains/` writes; MinCifry RUCA strictly scoped to Russian services only (`vayu_ruca_scoped=2`, fail-strict Mode 2 on `EPERM`).
 
 ---
@@ -10,17 +10,17 @@
 
 | Component | Exact Issue Closed | F43-05 Implementation |
 |---|---|---|
-| [`vayu_exec_inject_merge.f43.h`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/vayu_exec_inject_merge.f43.h) | iOS 27 `vayu_exec_inject_merge.h` lacked `VEIM_LIB_RUCA`, `Sileo` target, `veim_merge_ruca_only()`, and a hard forbidden-daemon guard. | Added `VEIM_LIB_RUCA` (`/private/bootstrap/lib/libhakios.ruca.dylib`) with `VEIM_RUCA_TARGETS[6]` strictly limited to `MobileSafari`, `SafariViewService`, `com.apple.WebKit.Networking`, `nsurlsessiond`, `Sileo`, `ruca_selftest`; added `veim_merge_ruca_only()` and `veim_ruca_config_is_safe()` refusing `trustd`, `securityd`, `securityd_system`, `launchd`, `SpringBoard`, `backboardd`, `keybagd`, `installd`, `*`. |
-| [`vayu_preboot_f43_logic.h`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/vayu_preboot_f43_logic.h) | `vayu_preboot.f42.c` used `strstr()` without token boundaries or last-wins precedence, used `char ba[4096]` in `preboot_f38_dirs()`, and only logged RUCA without merging `kern.exec_inject`. | Pure C11 freestanding header implementing exact whitespace token-boundary last-wins parsers (`vp43_ruca_mode`, `vp43_replay_dirs_enabled`), `vp43_plan_ruca_exec_inject()` (4095 B cap, opt-in `1|2` only, dylib-presence check, safety audit), `vp43_ruca_eperm_fallback_mode()`, and global-TrustStore prohibition audit. |
-| [`vayu_preboot.f43.c`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/vayu_preboot.f43.c) | RUCA block only logged and never called `veim_merge_ruca_only()`. | (1) Wired `preboot_f43_ruca_exec_inject(bootargs)` calling `vp43_plan_ruca_exec_inject()` + `sysctlbyname("kern.exec_inject", ...)` (fail-safe: aborts if reading current `kern.exec_inject` fails, preserving `libprefs27`/`libwall27`/`libhakios-replay`); (2) Preserved `F42_09_PREBOOT_MIREMOTE_CLEAN_CS` (`_CodeSignature` purge before `MiRemote.vmc.gz` unpack). |
-| [`apply_f43_05_ruca_i27_compat.py`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/apply_f43_05_ruca_i27_compat.py) | `inject_ruca.c` checked `/redwood/...` first without `O_CLOEXEC`, didn't log which cert source/mode loaded, and left legacy unused functions emitting `-Wunused-function` on Xcode 27.2. | 2-pass idempotent, brace-checked patcher ensuring `inject_ruca.c` probes BOTH `/private/bootstrap/etc/certs/ru-scoped/russian_trusted_root_ca.der` AND `/redwood/etc/certs/ru-scoped/russian_trusted_root_ca.der` (`O_RDONLY | O_CLOEXEC`) before SHA-256-pinned embedded `kRucaEmbeddedRootDer`, enforces `F42_09_RUCA_EPERM_STRICT` (`EPERM -> VAYU_RUCA_MODE_STRICT_RU`), silences unused legacy helpers, and optionally probes root DER source in `ruca_selftest.c`. |
-| [`build_f43_05_arm64e.sh`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/build_f43_05_arm64e.sh) | `f41-work/out/MiRemote.f41` was `arm64` (not `arm64e`), and older `MiRemote.i27.app/MiRemote` had `327` PAC return instructions (`pacibsp/autibsp/retab`); no self-contained `macbuild` builder existed for i27 RUCA + preboot + `MiRemote.f43.i27.vmc.gz`. | Self-contained `macbuild` script building all 4 artifacts in an isolated `mktemp` scratch dir (zero live-tree edits) with `-arch arm64e -fno-ptrauth-returns`, ad-hoc `codesign`, automated `arm64e` + `pac_ret=0` + `codesign --verify` + `__DATA,__interpose` + VMC1 round-trip verification. |
+| [`vayu_exec_inject_merge.f43.h`](vayu_exec_inject_merge.f43.h) | iOS 27 `vayu_exec_inject_merge.h` lacked `VEIM_LIB_RUCA`, `Sileo` target, `veim_merge_ruca_only()`, and a hard forbidden-daemon guard. | Added `VEIM_LIB_RUCA` (`/private/bootstrap/lib/libhakios.ruca.dylib`) with `VEIM_RUCA_TARGETS[6]` strictly limited to `MobileSafari`, `SafariViewService`, `com.apple.WebKit.Networking`, `nsurlsessiond`, `Sileo`, `ruca_selftest`; added `veim_merge_ruca_only()` and `veim_ruca_config_is_safe()` refusing `trustd`, `securityd`, `securityd_system`, `launchd`, `SpringBoard`, `backboardd`, `keybagd`, `installd`, `*`. |
+| [`vayu_preboot_f43_logic.h`](vayu_preboot_f43_logic.h) | `vayu_preboot.f42.c` used `strstr()` without token boundaries or last-wins precedence, used `char ba[4096]` in `preboot_f38_dirs()`, and only logged RUCA without merging `kern.exec_inject`. | Pure C11 freestanding header implementing exact whitespace token-boundary last-wins parsers (`vp43_ruca_mode`, `vp43_replay_dirs_enabled`), `vp43_plan_ruca_exec_inject()` (4095 B cap, opt-in `1|2` only, dylib-presence check, safety audit), `vp43_ruca_eperm_fallback_mode()`, and global-TrustStore prohibition audit. |
+| [`vayu_preboot.f43.c`](vayu_preboot.f43.c) | RUCA block only logged and never called `veim_merge_ruca_only()`. | (1) Wired `preboot_f43_ruca_exec_inject(bootargs)` calling `vp43_plan_ruca_exec_inject()` + `sysctlbyname("kern.exec_inject", ...)` (fail-safe: aborts if reading current `kern.exec_inject` fails, preserving `libprefs27`/`libwall27`/`libhakios-replay`); (2) Preserved `F42_09_PREBOOT_MIREMOTE_CLEAN_CS` (`_CodeSignature` purge before `MiRemote.vmc.gz` unpack). |
+| [`apply_f43_05_ruca_i27_compat.py`](apply_f43_05_ruca_i27_compat.py) | `inject_ruca.c` checked `/redwood/...` first without `O_CLOEXEC`, didn't log which cert source/mode loaded, and left legacy unused functions emitting `-Wunused-function` on Xcode 27.2. | 2-pass idempotent, brace-checked patcher ensuring `inject_ruca.c` probes BOTH `/private/bootstrap/etc/certs/ru-scoped/russian_trusted_root_ca.der` AND `/redwood/etc/certs/ru-scoped/russian_trusted_root_ca.der` (`O_RDONLY | O_CLOEXEC`) before SHA-256-pinned embedded `kRucaEmbeddedRootDer`, enforces `F42_09_RUCA_EPERM_STRICT` (`EPERM -> VAYU_RUCA_MODE_STRICT_RU`), silences unused legacy helpers, and optionally probes root DER source in `ruca_selftest.c`. |
+| [`build_f43_05_arm64e.sh`](build_f43_05_arm64e.sh) | `f41-work/out/MiRemote.f41` was `arm64` (not `arm64e`), and older `MiRemote.i27.app/MiRemote` had `327` PAC return instructions (`pacibsp/autibsp/retab`); no self-contained `mac-host` builder existed for i27 RUCA + preboot + `MiRemote.f43.i27.vmc.gz`. | Self-contained `mac-host` script building all 4 artifacts in an isolated `mktemp` scratch dir (zero live-tree edits) with `-arch arm64e -fno-ptrauth-returns`, ad-hoc `codesign`, automated `arm64e` + `pac_ret=0` + `codesign --verify` + `__DATA,__interpose` + VMC1 round-trip verification. |
 
 ---
 
 ## 2. Verification Results
 
-### 2.1 Freestanding C11 & Host ASan + UBSan Suite ([`test_f43_05.c`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/test_f43_05.c))
+### 2.1 Freestanding C11 & Host ASan + UBSan Suite ([`test_f43_05.c`](test_f43_05.c))
 Verified on `build` (`Ubuntu 22.04`, GCC 11.4.0 + Clang):
 - **Freestanding C11 (`-std=c11 -ffreestanding -O2 -Wall -Wextra -Werror`):** `vayu_exec_inject_merge.f43.h` + `vayu_preboot_f43_logic.h` — **PASS (GCC & Clang, 0 warnings)**.
 - **GCC ASan + UBSan (`-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined`):** **`1746 PASS, 0 FAIL`**.
@@ -31,13 +31,13 @@ Verified on `build` (`Ubuntu 22.04`, GCC 11.4.0 + Clang):
   - `veim_merge_ruca_only()` + `vp43_plan_ruca_exec_inject()`: preserves `libvayu-preboot`, `libprefs27`, `libwall27`, `libhakios-replay`; injects ONLY the 6 allowed targets; refuses poisoned `trustd`/`securityd`/`launchd`/`SpringBoard`/`backboardd`/`*` configs; 2-pass idempotency; partial RUCA group completion; exact `4095 B` fit vs `4096 B` clean `VP43_RUCA_ERR_OVERFLOW` (`out[0] == '\0'`).
   - Token-boundary last-wins boot-arg tests + 500-iteration deterministic fuzzing (`vayu_replay_dirs=1/0` vs `vayu_i27_f38=1/0`, `vayu_ruca_scoped=2/1/0`, 3.9 KB long cmdline).
 
-### 2.2 Patcher Idempotency Self-Test ([`apply_f43_05_ruca_i27_compat.py`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/apply_f43_05_ruca_i27_compat.py))
-- Ran `--self-test` on scratch copies of `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c}`:
+### 2.2 Patcher Idempotency Self-Test ([`apply_f43_05_ruca_i27_compat.py`](apply_f43_05_ruca_i27_compat.py))
+- Ran `--self-test` on scratch copies of `build:/work/spill/i16-f12/ul/userland/src/{inject_ruca.c,ruca_selftest.c}`:
   - `inject_ruca.c`: Pass 1 = `3 edit(s)`, Pass 2 = `0 edit(s)` (byte-identical, balanced braces).
   - `ruca_selftest.c`: Pass 1 = `1 edit(s)`, Pass 2 = `0 edit(s)` (byte-identical, balanced braces).
 
-### 2.3 End-to-End Scratch `macbuild` Xcode 27.2 `arm64e` Verification ([`build_f43_05_arm64e.sh`](file:///home/vlad/brawl2/f43-work/f43_05_i27_ruca_miremote/build_f43_05_arm64e.sh))
-Executed in a disposable `/tmp` directory on `macbuild` (`Apple clang 21.0.0`, `iPhoneOS27.2.sdk`, zero edits to live trees):
+### 2.3 End-to-End Scratch `mac-host` Xcode 27.2 `arm64e` Verification ([`build_f43_05_arm64e.sh`](build_f43_05_arm64e.sh))
+Executed in a disposable `/tmp` directory on `mac-host` (`Apple clang 21.0.0`, `iPhoneOS27.2.sdk`, zero edits to live trees):
 
 | Artifact | Arch | `pac_ret` | Codesign | Size | Extra Verification |
 |---|---:|---:|---|---:|---|
@@ -51,7 +51,7 @@ Executed in a disposable `/tmp` directory on `macbuild` (`Apple clang 21.0.0`, `
 
 ## 3. Staging & Runtime Notes for iOS 27 Ramdisk Integration
 
-1. Build on `macbuild`:
+1. Build on `mac-host`:
    ```bash
    bash build_f43_05_arm64e.sh \
      --ruca-src ~/hakios-build/f43-work/ruca-src \

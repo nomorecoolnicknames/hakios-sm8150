@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build_f46_03_i27_biod.sh -- Build & ad-hoc sign iOS 27 (24A446) arm64e Touch ID userland
-# binaries on macbuild for Track F46-03:
+# binaries on mac-host for Track F46-03:
 #   - vayu_biod.f46.i27              (/private/bootstrap/bin/vayu_biod.f46.i27)
 #   - libhakios.bio.f46.i27.dylib    (/private/bootstrap/lib/libhakios.bio.f46.i27.dylib)
 #   - passcoded.f46.i27              (/private/bootstrap/bin/passcoded.f46.i27)
@@ -15,7 +15,7 @@
 #     syncs `vayu_fp_f46_logic.h`).
 #   - Verifies every output binary via `lipo -archs`, `otool -tV` (pac_ret=0), and `codesign`.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   SRC_DIR=~/hakios-build/f43-work/i16-src OUT_DIR=~/hakios-build/f46-work/out_bio \
 #     ./build_f46_03_i27_biod.sh
 #   ./build_f46_03_i27_biod.sh --dry-run
@@ -218,7 +218,7 @@ fi
 for f in "${REQUIRED_FILES[@]}"; do
     if [[ ! -f "${SRC_DIR}/${f}" ]]; then
         echo "ERROR: missing required source ${SRC_DIR}/${f}" >&2
-        echo "Hint: stage from macbuild:~/hakios-build/f43-work/i16-src/{vayu_biod.c,inject_bio.c,passcoded.m,hakios_bio.h,vayu_fp.h}" >&2
+        echo "Hint: stage from mac-host:~/hakios-build/f43-work/i16-src/{vayu_biod.c,inject_bio.c,passcoded.m,hakios_bio.h,vayu_fp.h}" >&2
         exit 1
     fi
 done

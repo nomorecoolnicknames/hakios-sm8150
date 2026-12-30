@@ -1,18 +1,18 @@
 # F47-08 — macOS 13.4 Polish: Stop `ControlCenter` 5.65 s Loop, Add Real EXIF + Wider AWB, Add CMIO BT.601 Colorimetry, and Audit `mac13` AirDrop/AWDL
 
-**Deliverables directory:** [`/home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/`](file:///home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/)
-- [`vayu_mac13_f47_polish_logic.h`](file:///home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/vayu_mac13_f47_polish_logic.h) — Pure freestanding C11/C++17 header (boot-arg gate, slot guard, ControlCenter plist guard, Q8.8 AWB clamp, standards-compliant JPEG `APP1` EXIF 2.31 writer, CMIO `'420v'` BT.601 colorimetry gate)
-- [`apply_f47_08_mac13_polish.py`](file:///home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/apply_f47_08_mac13_polish.py) — 2-pass idempotent, brace/AST/`plistlib`-checked patcher (`--check` 100% read-only)
-- [`test_f47_08.c`](file:///home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/test_f47_08.c) — GCC + Clang ASan+UBSan unit & end-to-end test suite (`79/79` standalone, `88/88` E2E with patched camera sources)
-- [`REPORT.md`](file:///home/vlad/brawl2/f47-work/f47_08_mac13_cc_exif_airdrop/REPORT.md) — This report
+**Deliverables directory:** [`/work/port/f47-work/f47_08_mac13_cc_exif_airdrop/`](.)
+- [`vayu_mac13_f47_polish_logic.h`](vayu_mac13_f47_polish_logic.h) — Pure freestanding C11/C++17 header (boot-arg gate, slot guard, ControlCenter plist guard, Q8.8 AWB clamp, standards-compliant JPEG `APP1` EXIF 2.31 writer, CMIO `'420v'` BT.601 colorimetry gate)
+- [`apply_f47_08_mac13_polish.py`](apply_f47_08_mac13_polish.py) — 2-pass idempotent, brace/AST/`plistlib`-checked patcher (`--check` 100% read-only)
+- [`test_f47_08.c`](test_f47_08.c) — GCC + Clang ASan+UBSan unit & end-to-end test suite (`79/79` standalone, `88/88` E2E with patched camera sources)
+- [`REPORT.md`](REPORT.md) — This report
 
-**Compliance:** 100% read-only against all live `build` / `gunwest` trees (all patcher & cross-compile tests ran in ephemeral `/tmp/f47_08_*` dirs cleaned on exit via `trap`), zero phone/adb/fastboot commands, zero Codex calls, zero external controller code, zero secrets. All runtime behavior changes are strictly opt-in behind **`macos_f47_polish=1`** (default `0`). Slot headroom strictly `< 16,383 × 4K` blocks (`sda35@3686399` untouched).
+**Compliance:** 100% read-only against all live `build` / `phone-host` trees (all patcher & cross-compile tests ran in ephemeral `/tmp/f47_08_*` dirs cleaned on exit via `trap`), zero phone/adb/fastboot commands, zero Codex calls, zero external controller code, zero secrets. All runtime behavior changes are strictly opt-in behind **`macos_f47_polish=1`** (default `0`). Slot headroom strictly `< 16,383 × 4K` blocks (`sda35@3686399` untouched).
 
 ---
 
 ## 1. Live Forensic Audit of `mac13_f46_5140.log`
 
-**Source inspected (read-only):** `gunwest:/home/gun/vayu-claude/part4/f46-probe/mac13-f46-run/mac13_f46_5140.log` (`8.3 MiB`, `59,854` lines) and `mac13_f46_rear_flash.jpg` (`93,620 B`).
+**Source inspected (read-only):** `phone-host:/work/phone/vayu-claude/part4/f46-probe/mac13-f46-run/mac13_f46_5140.log` (`8.3 MiB`, `59,854` lines) and `mac13_f46_rear_flash.jpg` (`93,620 B`).
 
 ### 1.1 `ControlCenter` 5.65 s Restart Storm — **STILL ACTIVE in `mac13-f46`**
 - **PID count & cadence:** **`17` unique PIDs** (`188, 306, 312, 325, 327, 351, 353, 369, 382, 384, 397, 399, 412, 414, 427, 448, 472`), **`2,562`** log lines mentioning `com.apple.controlcenter`, **`40`** `exitStatus=0` records.

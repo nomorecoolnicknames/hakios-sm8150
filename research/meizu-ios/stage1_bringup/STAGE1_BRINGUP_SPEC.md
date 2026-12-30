@@ -3,17 +3,17 @@
 **Task:** F45-08  
 **Date:** 2026-12-21  
 **Targets:**
-1. **Meizu PRO 7 Standard (`M1792L` / `pro7s`, `MT6757CD` Helio P25)** — **attached on `gunwest` `1-9.4` right now** (`unlocked: yes, secure: no`, Orange State, full partition dump + 43-patch K6.18.54 on `n8n`) → **fastest first live RAM-boot test!**
+1. **Meizu PRO 7 Standard (`M1792L` / `pro7s`, `MT6757CD` Helio P25)** — **attached on `phone-host` `1-9.4` right now** (`unlocked: yes, secure: no`, Orange State, full partition dump + 43-patch K6.18.54 on `lab-host`) → **fastest first live RAM-boot test!**
 2. **Meizu MX6 (`m95` / `M685`, `MT6797` Helio X20)** — **#1 MediaTek GPU/mainline target** (`Kaeru`-patched LK, official upstream `mt6797.dtsi`, verified `GICv3`, 2×A72 + 8×A53, Mali-T880 MP4 Panfrost).
 
-**Companion C header:** [mtk_meizu_board_defs.h](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/mtk_meizu_board_defs.h)  
-**Feasibility synthesis:** [meizu-ios-feasibility.md](file:///home/vlad/brawl2/reports/meizu-ios-feasibility.md)
+**Companion C header:** [mtk_meizu_board_defs.h](mtk_meizu_board_defs.h)  
+**Feasibility synthesis:** [meizu-ios-feasibility.md](../../../docs/meizu-ios-feasibility.md)
 
 > [!IMPORTANT]
 > **Hard Safety Rules (Apply to Every Milestone):**
 > - **RAM boot first:** Test every Stage-1 image via `fastboot boot` (or temporary one-shot `chainboot` only after BROM + full partition backup verification).
 > - **Zero PMIC/pin/flash writes** in Stage-1 unless behind an explicit boot-arg (`mtk_wdt` disable/pet and `UART0` IER mask only).
-> - **One variable per run.** Never touch `vayu` (`11cc4e72`) or locked `Meizu 16th` (`882HADTQW3E3C`).
+> - **One variable per run.** Never touch `vayu` (`<serial>`) or locked `Meizu 16th` (`<serial>`).
 > - **No secrets** (IMEI, real serial, Wi-Fi creds, ICCID/IMSI) in headers, DT, logs, or commits.
 
 ---
@@ -22,7 +22,7 @@
 
 Unlike `vayu` (`SM8150`), which chains `ABL → BootShim → Mu-Silicium UEFI → xnuloader (loader.efi)`, MediaTek Little Kernel (`LK`) **natively boots an ARM64 Linux `Image`** (`0x644D5241` `"ARM\x64"` magic at `+0x38`) loaded at **`0x40080000`** with MMU/caches off and `x0 = FDT`.
 
-Upstream HakiOS already proves this exact path on `MT6768` (`remotes/upstream/mtk:mtkloader/` inside `/home/vlad/brawl2/wt-upstream-main`):
+Upstream HakiOS already proves this exact path on `MT6768` (`remotes/upstream/mtk:mtkloader/` inside `/work/port/wt-upstream-main`):
 
 ```text
 BROM → Preloader → LK (unlocked / Kaeru)
@@ -58,7 +58,7 @@ BROM → Preloader → LK (unlocked / Kaeru)
 | **CPU topology (`MPIDR` `reg`)** | 8× A53 (2 clusters): `0x000..0x003`, `0x100..0x103` | 10-core (3 clusters): `0x000..0x003` (A53), `0x100..0x103` (A53), `0x200..0x201` (A72) | Verified (`_mt6797.dtsi`); **DO NOT copy `core << 8` from `MT6768`!** |
 | **`TOPRGU` Watchdog** | **`0x10007000`** *(if `0x688`: `0x10211000`!)* | **`0x10007000`** | `WDT_MODE_KEY = 0x22000000`, `RST = 0x1971`, `SWRST = 0x1209` |
 | **AP `UART0` (26 MHz, `reg-shift=2`)** | **`0x11002000`** *(verify SPI in DTB)* | **`0x11002000`** (`GIC_SPI 91` low) | Verified in `_mt6797.dtsi` & `mtkclient` |
-| **GIC version & bases** | **⚠ DISCREPANCY:** `M01`/`M05` show **GICv3** (SPI 72/163), bases **UNVERIFIED**; `M03` cites family **GIC-400** (`0x10231000` / `0x10232000`). **Check stock DTB on `n8n`!** | **GICv3** (`arm,gic-v3`): `GICD` **`0x19000000`** (`0x10000`), `GICR` **`0x19200000`** (`0x200000`) *(⚠ `M05` wrote `0x190C0000` — verify live MX6 DTB!)* | `mtk_meizu_board_defs.h` gates PRO 7 via `PRO7_GIC_IS_V3` and trusts `_mt6797.dtsi` for MX6 |
+| **GIC version & bases** | **⚠ DISCREPANCY:** `M01`/`M05` show **GICv3** (SPI 72/163), bases **UNVERIFIED**; `M03` cites family **GIC-400** (`0x10231000` / `0x10232000`). **Check stock DTB on `lab-host`!** | **GICv3** (`arm,gic-v3`): `GICD` **`0x19000000`** (`0x10000`), `GICR` **`0x19200000`** (`0x200000`) *(⚠ `M05` wrote `0x190C0000` — verify live MX6 DTB!)* | `mtk_meizu_board_defs.h` gates PRO 7 via `PRO7_GIC_IS_V3` and trusts `_mt6797.dtsi` for MX6 |
 | **`sysirq` / `intpol` banks** | `0x10200620` (**UNVERIFIED** — check DTB) | **`0x10220620`** (`0x20`) & **`0x10220690`** (`0x10`) | Upstream `_mt6797.dtsi` node label `@10200620` is a typo; real `reg` is `0x10220620` / `0x10220690` |
 | **ARM Generic Timer** | **`13 MHz`**, `vtimer = INTID 27` (`PPI 11`) | **`13 MHz`**, `vtimer = INTID 27` (`PPI 11`) | Verify `CNTFRQ_EL0` on silicon; write to ADT `timebase-frequency` |
 | **`PSCI` (`method = "smc"`)** | Probe `0xC4000003`, fallback `0x84000003` | Probe `0xC4000003`, fallback **`0x84000003`** | MX6 flat DTS explicitly lists `0x84000003` (`M03`)! |
@@ -70,7 +70,7 @@ BROM → Preloader → LK (unlocked / Kaeru)
 
 ---
 
-## 3. Exact HakiOS XNU Abstractions Required (Verified in `/home/vlad/brawl2/rb-k33/tree/`)
+## 3. Exact HakiOS XNU Abstractions Required (Verified in `/work/port/rb-k33/tree/`)
 
 | HakiOS File | Exact Current Behavior | Required Stage-1 Delta for `MT6757CD` / `MT6797` |
 |---|---|---|
@@ -125,9 +125,9 @@ memSizeActual     = XNU_MEM_SIZE;
 ## 4. Step-by-Step Milestone Plan (Milestone 0 → Milestone 3)
 
 ### Milestone 0 — Read-Only Pre-Flight & DTB Extraction (NO Code Flashed)
-**First target: Meizu PRO 7 Standard (`pro7s`, `MT6757CD`)** — already unlocked, full backup already at `n8n:/srv/forge/android/pro7s-stock-dump-20261130/partitions/` (`boot.img`, `lk.img`, `seccfg.img`, `SHA256SUMS`).
+**First target: Meizu PRO 7 Standard (`pro7s`, `MT6757CD`)** — already unlocked, full backup already at `lab-host:/srv/forge/android/pro7s-stock-dump-20261130/partitions/` (`boot.img`, `lk.img`, `seccfg.img`, `SHA256SUMS`).
 
-1. **Extract & inspect stock `boot.img` DTB** (run on `n8n` / build VM over existing dump files — zero phone risk):
+1. **Extract & inspect stock `boot.img` DTB** (run on `lab-host` / build VM over existing dump files — zero phone risk):
    ```bash
    unpack_bootimg --boot_img boot.img --out out/
    # Split trailing FDT (0xd00dfeed) if header v0 Image.gz-dtb
@@ -215,8 +215,8 @@ memSizeActual     = XNU_MEM_SIZE;
 ---
 
 ## 6. Key References
-- Local board header: [mtk_meizu_board_defs.h](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/mtk_meizu_board_defs.h)
-- Upstream MTK loader: `/home/vlad/brawl2/wt-upstream-main` ref `remotes/upstream/mtk:mtkloader/{start.S,link.ld,mtkloader.c,mtkdbg.h}`
-- Local XNU core: [BCM2837.h](file:///home/vlad/brawl2/rb-k33/tree/pexpert/pexpert/arm64/BCM2837.h), [board_config.h](file:///home/vlad/brawl2/rb-k33/tree/pexpert/pexpert/arm64/board_config.h), [boot.h](file:///home/vlad/brawl2/rb-k33/tree/pexpert/pexpert/arm64/boot.h), [gic_v3_irq.c](file:///home/vlad/brawl2/rb-k33/tree/osfmk/arm64/gic_v3_irq.c), [psci_smp.c](file:///home/vlad/brawl2/rb-k33/tree/osfmk/arm64/psci_smp.c), [pe_serial.c](file:///home/vlad/brawl2/rb-k33/tree/pexpert/arm/pe_serial.c), [pe_identify_machine.c](file:///home/vlad/brawl2/rb-k33/tree/pexpert/arm/pe_identify_machine.c)
-- Upstream Linux `mt6797.dtsi`: [_mt6797.dtsi](file:///home/vlad/brawl2/meizu-ios-research/_mt6797.dtsi)
-- Research reports: [meizu-ios-feasibility.md](file:///home/vlad/brawl2/reports/meizu-ios-feasibility.md), [M01](file:///home/vlad/brawl2/meizu-ios-research/M01_meizu_fleet_audit.md), [M02](file:///home/vlad/brawl2/meizu-ios-research/M02_hakios_xnu_android_vacuum.md), [M03](file:///home/vlad/brawl2/meizu-ios-research/M03_mtk_bootchain_xnuloader.md), [M04](file:///home/vlad/brawl2/meizu-ios-research/M04_armv80_cpu_16k_xnu.md), [M05](file:///home/vlad/brawl2/meizu-ios-research/M05_mtk_gic_timer_wdt.md), [M06](file:///home/vlad/brawl2/meizu-ios-research/M06_mtk_pmic_pwrap_power.md), [M09](file:///home/vlad/brawl2/meizu-ios-research/M09_mtk_display_pro7_rear_amoled.md), [M10](file:///home/vlad/brawl2/meizu-ios-research/M10_meizu_touch_mback_touchid.md), [M17](file:///home/vlad/brawl2/meizu-ios-research/M17_github_pro7_sources_patches.md), [M18](file:///home/vlad/brawl2/meizu-ios-research/M18_github_mx6_mt6797_mainline.md), [M20](file:///home/vlad/brawl2/meizu-ios-research/M20_meizu_ios_master_roadmap.md)
+- Local board header: [mtk_meizu_board_defs.h](mtk_meizu_board_defs.h)
+- Upstream MTK loader: `/work/port/wt-upstream-main` ref `remotes/upstream/mtk:mtkloader/{start.S,link.ld,mtkloader.c,mtkdbg.h}`
+- Local XNU core: BCM2837.h, board_config.h, boot.h, gic_v3_irq.c, psci_smp.c, pe_serial.c, pe_identify_machine.c
+- Upstream Linux `mt6797.dtsi`: [_mt6797.dtsi](../_mt6797.dtsi)
+- Research reports: [meizu-ios-feasibility.md](../../../docs/meizu-ios-feasibility.md), [M01](../M01_meizu_fleet_audit.md), [M02](../M02_hakios_xnu_android_vacuum.md), [M03](../M03_mtk_bootchain_xnuloader.md), [M04](../M04_armv80_cpu_16k_xnu.md), [M05](../M05_mtk_gic_timer_wdt.md), [M06](../M06_mtk_pmic_pwrap_power.md), [M09](../M09_mtk_display_pro7_rear_amoled.md), [M10](../M10_meizu_touch_mback_touchid.md), [M17](../M17_github_pro7_sources_patches.md), [M18](../M18_github_mx6_mt6797_mainline.md), [M20](../M20_meizu_ios_master_roadmap.md)

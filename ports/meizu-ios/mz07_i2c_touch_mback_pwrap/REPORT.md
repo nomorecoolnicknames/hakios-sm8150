@@ -6,7 +6,7 @@ Scope: **Meizu PRO 7 Standard (`pro7s` / `MT6757CD` + `MT6355`)** and **Meizu MX
 
 ## 1. Deliverables Summary
 
-All files live exclusively under `/home/vlad/brawl2/meizu-ios-work/mz07_i2c_touch_mback_pwrap/`:
+All files live exclusively under `/work/port/meizu-ios-work/mz07_i2c_touch_mback_pwrap/`:
 
 | File | Role |
 |---|---|
@@ -18,7 +18,7 @@ All files live exclusively under `/home/vlad/brawl2/meizu-ios-work/mz07_i2c_touc
 
 ---
 
-## 2. Critical Hardware Findings & Traps Caught from Real Stock DTBs & `n8n` Vendor Kernels
+## 2. Critical Hardware Findings & Traps Caught from Real Stock DTBs & `lab-host` Vendor Kernels
 
 1. **PRO 7S uses `MT6355` (NOT `MT6351`)**:
    - `pro7s_defconfig:181,183` sets `CONFIG_MTK_PMIC_NEW_ARCH=y` and `CONFIG_MTK_PMIC_CHIP_MT6355=y`; `pro7s-stock-boot-dtb.dts:2113-2120` enables `mt6355` with `status = "okay"`.
@@ -35,7 +35,7 @@ All files live exclusively under `/home/vlad/brawl2/meizu-ios-work/mz07_i2c_touc
 
 ---
 
-## 3. Verified Register Citations (`n8n` Vendor Kernels & Stock DTBs)
+## 3. Verified Register Citations (`lab-host` Vendor Kernels & Stock DTBs)
 
 ### 3.1 `mt65xx_i2c` Polled-PIO Master
 - **PRO 7S (`MT6757CD`)**:
@@ -98,7 +98,7 @@ All files live exclusively under `/home/vlad/brawl2/meizu-ios-work/mz07_i2c_touc
 
 ---
 
-## 5. Verification Results (Build VM `remeizu-build-base`)
+## 5. Verification Results (Build VM `build-host`)
 
 | Check | Toolchain & Flags | Result |
 |---|---|---|

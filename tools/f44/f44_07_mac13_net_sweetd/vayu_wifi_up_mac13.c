@@ -20,7 +20,7 @@
  *        - `/private/var/hakios/wifi/wifi.conf`
  *        - `/Library/HakiOS/etc/wifi.conf`
  *        - `/redwood/etc/vayu-wifi/wifi.conf`
- *        - Or PMK file (`/redwood/etc/vayu-wifi/{wifi,gunwest}.pmk`) when `vayu_wifi_pmk_file=1`
+ *        - Or PMK file (`/redwood/etc/vayu-wifi/{wifi,network}.pmk`) when `vayu_wifi_pmk_file=1`
  *          paired with `vayu_wifi_ssid` boot-arg or `/redwood/etc/vayu-wifi/ssid` file.
  *      Keys are handed once to the kernel via `SIOCSA80211` and immediately wiped with
  *      `vayu_wifi_up_secure_zero()`. No SSID secret, passphrase, or PMK is ever printed.
@@ -433,7 +433,7 @@ load_device_wifi_conf(const vayu_mac13_bootargs_t *ba, vayu_wifi_up_conf_t *conf
 	if (ba != NULL && ba->vayu_wifi_pmk_file) {
 		static const char *const pmk_candidates[] = {
 			"/redwood/etc/vayu-wifi/wifi.pmk",
-			"/redwood/etc/vayu-wifi/gunwest.pmk",
+			"/redwood/etc/vayu-wifi/network.pmk",
 		};
 		char ssid_buf[VAYU_WIFI_UP_SSID_MAX + 8U];
 		size_t ssid_n = 0;

@@ -1,6 +1,6 @@
 # macOS 13.4 HakiOS (f38) — Flagship Upgrade Report (POCO X3 Pro / vayu, SM8150)
 
-All deliverables live under `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/`. Every change is **strictly opt-in** behind default-off (`=0`) boot arguments (`vayu_mac_f38=1` umbrella + individual flags, where any explicit `flag=0` overrides the umbrella). Partition layout `sda35@3686399` is **untouched**, and PMIC writes (`vayu_chg_enable=1`) are **never** auto-enabled by the umbrella.
+All deliverables live under `/work/port/f38-work/neon/n10_mac13_full/`. Every change is **strictly opt-in** behind default-off (`=0`) boot arguments (`vayu_mac_f38=1` umbrella + individual flags, where any explicit `flag=0` overrides the umbrella). Partition layout `sda35@3686399` is **untouched**, and PMIC writes (`vayu_chg_enable=1`) are **never** auto-enabled by the umbrella.
 
 ---
 
@@ -100,11 +100,11 @@ All deliverables live under `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/`. E
 
 ## 5. Files Produced
 
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/REPORT.md`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/apply_n10_mac13.py`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/test_n10_mac13.c`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/test_n10_mac13` (compiled aarch64 binary)
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/vayu_mac_f38_logic.h`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/vayu_bt_adv_bridge.h`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/vayu_metal_neon_blur.h`
-- `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/vayu_mac_cmio_bridge.c`
+- `/work/port/f38-work/neon/n10_mac13_full/REPORT.md`
+- `/work/port/f38-work/neon/n10_mac13_full/apply_n10_mac13.py`
+- `/work/port/f38-work/neon/n10_mac13_full/test_n10_mac13.c`
+- `/work/port/f38-work/neon/n10_mac13_full/test_n10_mac13` (compiled aarch64 binary)
+- `/work/port/f38-work/neon/n10_mac13_full/vayu_mac_f38_logic.h`
+- `/work/port/f38-work/neon/n10_mac13_full/vayu_bt_adv_bridge.h`
+- `/work/port/f38-work/neon/n10_mac13_full/vayu_metal_neon_blur.h`
+- `/work/port/f38-work/neon/n10_mac13_full/vayu_mac_cmio_bridge.c`

@@ -1,7 +1,7 @@
 # F42-10 — macOS 13.4 `getattrlistbulk(2)` `MNT_UNION` Traversal Fix (`vayu`, SM8150)
 
-**Target kernel tree:** `build:/mnt/rb3/hakios-spill/mac-f12/tree` (XNU 22.5.0 / macOS 13.4 `arm64`, atop `F42-08`)  
-**Deliverables directory:** `/home/vlad/brawl2/f42-work/f42_10_mac13_launchdaemons_fix/`  
+**Target kernel tree:** `build:/work/spill/mac-f12/tree` (XNU 22.5.0 / macOS 13.4 `arm64`, atop `F42-08`)  
+**Deliverables directory:** `/work/port/f42-work/f42_10_mac13_launchdaemons_fix/`  
 **Constraints:** Zero physical phone access, zero Codex invocations, zero DualSense/gamepad code, zero secrets, strictly opt-in default-off (`vayu_union_eof_fix=1` / `vayu_mac_f42=1`).
 
 ---
@@ -54,7 +54,7 @@ Strictly opt-in (`default=0`, armed by `vayu_union_eof_fix=1` or `vayu_mac_f42=1
 
 - **C11 ASan+UBSan Host Tests (`-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -O2 -g`):**
   - Compiled cleanly (`0` warnings, `0` errors) and passed: **`[F42-10] 456 checks, 0 failures`** (reproducing live `mac13-f42` `bluetoothd`-only default-off bug, proving `F42-10` on across batch sizes `1..16` for both `bindfs` `readdirattr()` and native APFS `VNOP_GETATTRLISTBULK`, 4-layer stack with empty upper mount, zero-offset EOF guard, `FSOPT_LIST_SNAPSHOT` exclusion, concurrent `fp_get_data != dvp` retry, auth/MAC/non-dir/ref failure rollback with 0 refcount leaks, 16-hop cycle guard, and `5141 status` formatting).
-- **2-Pass Patcher Idempotency & Brace Check on Temp Copy of `build:/mnt/rb3/hakios-spill/mac-f12/tree`:**
+- **2-Pass Patcher Idempotency & Brace Check on Temp Copy of `build:/work/spill/mac-f12/tree`:**
   - Pre-apply `--check`: `changed=3` (`bsd/vfs/vfs_syscalls.c`, `bsd/vfs/vfs_attrlist.c`, `bsd/dev/vayu_usbnet_ecm.c`), `0` brace errors.
   - Pass 1 apply: `changed=3`, `0` brace errors.
   - Pass 2 apply: `changed=0` (**100% idempotent**), `0` brace errors.

@@ -12,15 +12,15 @@
 #   5. Runs host GCC + Clang freestanding + ASan/UBSan test_f46_09.c (standalone + co-included)
 #   6. Cleans up all temporary scratch files automatically via trap
 #
-# Run directly on `build` OR from vlad-work (auto-dispatches over SSH to `build` if xnu-clang
+# Run directly on `build` OR from dev-host (auto-dispatches over SSH to `build` if xnu-clang
 # is not local).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LIVE_SRC="${LIVE_SRC:-/mnt/rb3/hakios-spill/i16-f12/ul/userland/src}"
-XNU_ENV="${XNU_ENV:-/mnt/rb3/hakios-spill/i16-f12/ul/xnu-env.sh}"
-IOS_SDK="${IOS_SDK:-/mnt/forge/vlad/hakios/theos/sdks/iPhoneOS16.5.sdk}"
-PACK_PY_DIR="${PACK_PY_DIR:-/mnt/rb3/hakios-spill}"
+LIVE_SRC="${LIVE_SRC:-/work/spill/i16-f12/ul/userland/src}"
+XNU_ENV="${XNU_ENV:-/work/spill/i16-f12/ul/xnu-env.sh}"
+IOS_SDK="${IOS_SDK:-/work/hakios/theos/sdks/iPhoneOS16.5.sdk}"
+PACK_PY_DIR="${PACK_PY_DIR:-/work/spill}"
 
 if [ ! -d "$LIVE_SRC" ]; then
 	echo "[f46-09] Live i16 tree not local; streaming bundle to build:/tmp scratch..."
@@ -58,7 +58,7 @@ echo "Pass 2 idempotency: VERIFIED (0 byte diff across all 4 files)"
 echo "=== [3/6] Compiling arm64 iOS 16.5 dylibs (xnu-clang + iPhoneOS16.5.sdk) ==="
 # shellcheck source=/dev/null
 source "$XNU_ENV"
-export PATH="/mnt/rb3/hakios-spill/f11-xnudeps/host/bin:$PATH"
+export PATH="/work/spill/f11-xnudeps/host/bin:$PATH"
 DYN="xnu-clang -arch arm64 -isysroot $IOS_SDK -O2 -Wl,-adhoc_codesign"
 
 $DYN -dynamiclib -install_name /redwood/lib/libhakios.app.dylib -lobjc \

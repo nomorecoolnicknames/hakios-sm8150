@@ -2,7 +2,7 @@
  * vayu_mac13_f43_cpufreq_logic.h -- Pure C11/C++17 host-testable cpufreq busy-floor,
  * SM8150 OSM ladder direction, thermal/SDP safety cap, and mac13-f43 cmdline logic (Round F43-09).
  *
- * Mirrors bsd/dev/vayu_cpufreq.c in build:/mnt/rb3/hakios-spill/mac-f12/tree:
+ * Mirrors bsd/dev/vayu_cpufreq.c in build:/work/spill/mac-f12/tree:
  *   - SM8150 OSM hardware LUT rows are ascending in frequency (row 0 = slowest 300 MHz,
  *     max row = fastest), though build_ladder() never assumes hardware row order.
  *   - build_ladder() constructs d->ladder_khz[0..steps-1] in STRICTLY DESCENDING order:

@@ -4,7 +4,7 @@
   - Strict black-frame rejection (refuses PASS on black or dark frames)
   - Lit rear (>= 15) vs front (>= 10) verdict thresholds
   - Unconditional torch OFF inside `try/finally` even when rear capture fails or raises!
-  - Strict `-s 11cc4e72` enforcement for adb/fastboot helpers
+  - Strict `-s <serial>` enforcement for adb/fastboot helpers
   - No-sudo AFC READ_DIR parser, ruca_selftest 10/10 parser, launchd CPU parser, 5140 markers parser
   - Full mock 3-OS end-to-end bench runs (`ios16`, `ios27`, `macos`) producing valid JSON summaries.
 """
@@ -38,7 +38,7 @@ class FakeTransport(bench.DeviceTransport):
 
     def __init__(self, target_os: str, fail_rear_1x: bool = False, raise_on_rear_05x: bool = False,
                  black_rear: bool = False, afc_ok: bool = True, ruca_ok: bool = True):
-        super().__init__(host="10.11.0.2", serial="11cc4e72")
+        super().__init__(host="10.11.0.2", serial="VAYUTEST0001")
         self.target_os = target_os
         self.fail_rear_1x = fail_rear_1x
         self.raise_on_rear_05x = raise_on_rear_05x
@@ -136,8 +136,8 @@ class FakeTransport(bench.DeviceTransport):
 
 class TestF43Bench(unittest.TestCase):
     def test_serial_enforcement_adb_and_fastboot(self):
-        self.assertEqual(bench.build_adb_cmd("11cc4e72", "shell", "id"), ["adb", "-s", "11cc4e72", "shell", "id"])
-        self.assertEqual(bench.build_fastboot_cmd("11cc4e72", "devices"), ["fastboot", "-s", "11cc4e72", "devices"])
+        self.assertEqual(bench.build_adb_cmd("VAYUTEST0001", "shell", "id"), ["adb", "-s", "VAYUTEST0001", "shell", "id"])
+        self.assertEqual(bench.build_fastboot_cmd("VAYUTEST0001", "devices"), ["fastboot", "-s", "VAYUTEST0001", "devices"])
         with self.assertRaises(ValueError):
             bench.build_adb_cmd("", "devices")
         with self.assertRaises(ValueError):
@@ -254,7 +254,7 @@ class TestF43Bench(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 rep = bench.run_full_bench(tr, target_os, td)
                 self.assertEqual(rep["overall_verdict"], "PASS", f"{target_os} full bench failed: {rep}")
-                self.assertEqual(rep["serial"], "11cc4e72")
+                self.assertEqual(rep["serial"], "VAYUTEST0001")
                 self.assertTrue(os.path.isfile(rep["summary_json"]))
                 with open(rep["summary_json"], "r", encoding="utf-8") as fp:
                     loaded = json.load(fp)

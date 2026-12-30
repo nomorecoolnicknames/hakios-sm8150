@@ -1,7 +1,7 @@
 # P7W4-02 Report — Meizu PRO 7 `1080×1920` 16:9 SpringBoard, MobileGestalt `iPhone10,2`, Wallpaper & `mBack` Native iOS 16.5 Bridge
 
 **Target:** Meizu PRO 7 Standard (`M1792L`, `pro7s`), MT6757CD (8× Cortex-A53 ARMv8.0-A) + ARM Mali-T880 MP2 + `1080×1920` 5.2" Super AMOLED + physical/capacitive `mBack` Home button + optional 1.91" Rear AMOLED.  
-**Deliverable Directory:** `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_02_springboard_bridge/`  
+**Deliverable Directory:** `/work/port/meizu-pro7-wave4/p7w4_02_springboard_bridge/`  
 **Install Path:** `/redwood/lib/libpro7_sb_bridge.dylib` (injected via `/redwood/etc/inject.conf` / `kern.exec_inject`; **ZERO `DYLD_INSERT_LIBRARIES`**).
 
 ---
@@ -83,12 +83,12 @@ PosterBoard:/redwood/lib/libpro7_sb_bridge.dylib
 ## 4. Deliverables & Verification Results
 
 ### Deliverables
-1. [pro7_sb_geometry_logic.h](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_02_springboard_bridge/pro7_sb_geometry_logic.h) — Pure freestanding C11 header (zero libc, zero heap).
-2. [libpro7_sb_bridge.m](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_02_springboard_bridge/libpro7_sb_bridge.m) — Real `arm64-apple-ios16.5` Objective-C ARC bridge dylib.
-3. [test_p7w4_02_sb_bridge.c](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_02_springboard_bridge/test_p7w4_02_sb_bridge.c) — Host C11 ASan/UBSan verification suite (`225` assertions).
-4. [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_02_springboard_bridge/REPORT.md) — This report.
+1. [pro7_sb_geometry_logic.h](pro7_sb_geometry_logic.h) — Pure freestanding C11 header (zero libc, zero heap).
+2. [libpro7_sb_bridge.m](libpro7_sb_bridge.m) — Real `arm64-apple-ios16.5` Objective-C ARC bridge dylib.
+3. [test_p7w4_02_sb_bridge.c](test_p7w4_02_sb_bridge.c) — Host C11 ASan/UBSan verification suite (`225` assertions).
+4. [REPORT.md](REPORT.md) — This report.
 
-### Build & Audit Verification (`build` VM, ephemeral `/mnt/rb3/hakios-spill/p7w4_02.*` cleaned on exit)
+### Build & Audit Verification (`build` VM, ephemeral `/work/spill/p7w4_02.*` cleaned on exit)
 
 | Check | Command / Flags | Result |
 |---|---|---|

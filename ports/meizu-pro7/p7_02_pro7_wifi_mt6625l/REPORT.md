@@ -2,12 +2,12 @@
 
 ## 1. Deliverables
 
-All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/`:
+All deliverables live exclusively inside `/work/port/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/`:
 
-- [`mtk_pro7_wifi_logic.h`](file:///home/vlad/brawl2/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/mtk_pro7_wifi_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) `MT6625L` (`CONSYS_6757` `wlan/gen2`) driver logic, register map, CONSYS power-on/EMI remap, WMT `FUNC_CTRL(WIFI=3)`, Driver-Own/FW-Own state machine, `TC0..TC5` credit accounting, INIT FW download framing, all 7 runtime `WIFI_CMD_T` builders, `HIF_TX_HEADER_T` builder, `MCR_WRPLR` / `HIF_RX_HEADER_T` / `WIFI_EVENT_T` / 802.11 Beacon+ProbeResp demux, and Apple80211 / `en0` / `vayu_wifi_rsn` bridge.
-- [`mtk_pro7_wifi.c`](file:///home/vlad/brawl2/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/mtk_pro7_wifi.c) — XNU-8796 `bsd/dev/` kernel module with strict opt-in boot-args (`meizu_wifi=0|1`, default `0`; `meizu_wifi_step=0..12`, default `0`), read-only runtime firmware loader (`/private/var/meizu-fw/WIFI_RAM_CODE_6757`), `sysctl kern.meizu.wifi`, and `en0` / `vayu_wifi_rsn` bridge entry points.
-- [`test_p7_02_wifi.c`](file:///home/vlad/brawl2/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/test_p7_02_wifi.c) — Host C11 ASan+UBSan verification suite with full simulated `MT6625L` AHB HIF register bank + TX0/TX1/RX0/RX1 FIFOs + `CONSYS_6757` SPM/TOPCKGEN/RGU/MCU register model.
-- [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-work/p7_02_pro7_wifi_mt6625l/REPORT.md) — Hardware citations, critical `wlan/gen2` vs `wlan/gen3` findings, bring-up ladder, and verification results.
+- [`mtk_pro7_wifi_logic.h`](mtk_pro7_wifi_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`) `MT6625L` (`CONSYS_6757` `wlan/gen2`) driver logic, register map, CONSYS power-on/EMI remap, WMT `FUNC_CTRL(WIFI=3)`, Driver-Own/FW-Own state machine, `TC0..TC5` credit accounting, INIT FW download framing, all 7 runtime `WIFI_CMD_T` builders, `HIF_TX_HEADER_T` builder, `MCR_WRPLR` / `HIF_RX_HEADER_T` / `WIFI_EVENT_T` / 802.11 Beacon+ProbeResp demux, and Apple80211 / `en0` / `vayu_wifi_rsn` bridge.
+- [`mtk_pro7_wifi.c`](mtk_pro7_wifi.c) — XNU-8796 `bsd/dev/` kernel module with strict opt-in boot-args (`meizu_wifi=0|1`, default `0`; `meizu_wifi_step=0..12`, default `0`), read-only runtime firmware loader (`/private/var/meizu-fw/WIFI_RAM_CODE_6757`), `sysctl kern.meizu.wifi`, and `en0` / `vayu_wifi_rsn` bridge entry points.
+- [`test_p7_02_wifi.c`](test_p7_02_wifi.c) — Host C11 ASan+UBSan verification suite with full simulated `MT6625L` AHB HIF register bank + TX0/TX1/RX0/RX1 FIFOs + `CONSYS_6757` SPM/TOPCKGEN/RGU/MCU register model.
+- [`REPORT.md`](REPORT.md) — Hardware citations, critical `wlan/gen2` vs `wlan/gen3` findings, bring-up ladder, and verification results.
 
 ---
 
@@ -72,7 +72,7 @@ Every hardware write is gated behind explicit `meizu_wifi=1` (default `0`: zero 
 
 ## 4. Verification Results
 
-All builds and tests ran cleanly in isolated `mktemp -d /mnt/rb3/hakios-spill/p7_02.XXXXXX` sandboxes (`trap "rm -rf $TD" EXIT`) with zero mutations to any live tree on `build` or `n8n`, zero phone access, zero secrets, and zero firmware blobs:
+All builds and tests ran cleanly in isolated `mktemp -d /work/spill/p7_02.XXXXXX` sandboxes (`trap "rm -rf $TD" EXIT`) with zero mutations to any live tree on `build` or `lab-host`, zero phone access, zero secrets, and zero firmware blobs:
 
 | Check | Toolchain & Flags | Result |
 | --- | --- | --- |

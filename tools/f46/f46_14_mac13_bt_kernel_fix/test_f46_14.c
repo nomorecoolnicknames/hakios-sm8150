@@ -77,7 +77,7 @@ test_bt_kc_lazy_ui_and_transport(void)
 static void
 test_bt_kc_macho_audit(void)
 {
-	/* Good f46 Mach-O layout (matches native macbuild clang/ld64 output) */
+	/* Good f46 Mach-O layout (matches native mac-host clang/ld64 output) */
 	struct vayu_f46_14_macho_audit good = {
 		.is_arm64 = true,
 		.is_dylib = true,

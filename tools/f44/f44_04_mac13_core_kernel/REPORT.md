@@ -1,8 +1,8 @@
 # F44-04 — macOS 13.4 Core Kernel Fixes Report
 
 **Role:** F44-04 — macOS 13.4 Core Kernel Fix Coder (`SDP Hold` CPU Unlock + `bluetoothd` 120s Heartbeat Fix + `powerd` Battery Health/Time/Temp + `thermal` Typo)
-**Target kernel tree (read-only verified against live files):** `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (NO live edits made)
-**Deliverables directory:** `/home/vlad/brawl2/f44-work/f44_04_mac13_core_kernel/`
+**Target kernel tree (read-only verified against live files):** `build:/work/spill/mac-f12/tree/` (NO live edits made)
+**Deliverables directory:** `/work/port/f44-work/f44_04_mac13_core_kernel/`
 
 ---
 
@@ -10,10 +10,10 @@
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_core_f44_logic.h`](file:///home/vlad/brawl2/f44-work/f44_04_mac13_core_kernel/vayu_mac13_core_f44_logic.h) | Pure C11 freestanding logic header (C11 & C++11 clean): SDP hold ICL-lift + emergency VBAT policy, `'BluT'` heartbeat state machine & 1:1 port refcount model, battery deci-Kelvin / `TimeRemaining` / `AvgTimeToFull` / `AvgTimeToEmpty` / health condition math. |
-| [`apply_f44_04_mac_core_kernel.py`](file:///home/vlad/brawl2/f44-work/f44_04_mac13_core_kernel/apply_f44_04_mac_core_kernel.py) | Brace-checked (`{}` / `()` comment/string-stripped delta == 0), sentinel-guarded, 2-pass idempotent patcher for all 4 kernel files (`--tree` and `--check`). |
-| [`test_f44_04.c`](file:///home/vlad/brawl2/f44-work/f44_04_mac13_core_kernel/test_f44_04.c) | C11 ASan+UBSan host test suite (`130 passed, 0 failed` on both Clang 14 and GCC). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f44-work/f44_04_mac13_core_kernel/REPORT.md) | This summary and integration specification. |
+| [`vayu_mac13_core_f44_logic.h`](vayu_mac13_core_f44_logic.h) | Pure C11 freestanding logic header (C11 & C++11 clean): SDP hold ICL-lift + emergency VBAT policy, `'BluT'` heartbeat state machine & 1:1 port refcount model, battery deci-Kelvin / `TimeRemaining` / `AvgTimeToFull` / `AvgTimeToEmpty` / health condition math. |
+| [`apply_f44_04_mac_core_kernel.py`](apply_f44_04_mac_core_kernel.py) | Brace-checked (`{}` / `()` comment/string-stripped delta == 0), sentinel-guarded, 2-pass idempotent patcher for all 4 kernel files (`--tree` and `--check`). |
+| [`test_f44_04.c`](test_f44_04.c) | C11 ASan+UBSan host test suite (`130 passed, 0 failed` on both Clang 14 and GCC). |
+| [`REPORT.md`](REPORT.md) | This summary and integration specification. |
 
 ---
 
@@ -63,7 +63,7 @@ vayu_sdp_below=10 vayu_sdp_icl_lift=1 vayu_thermal_hot=80 vayu_bt_hb_fix=1 vayu_
 
 ## 4. Verification Results
 
-1. **Patcher 2-Pass Verification (on temp copies of live `build:/mnt/rb3/hakios-spill/mac-f12/tree/` files):**
+1. **Patcher 2-Pass Verification (on temp copies of live `build:/work/spill/mac-f12/tree/` files):**
    - Pass 0 (`--check`): `vayu_cpufreq=3, vayu.bt.dt=7, hakios.battery=3, hakios.thermal=1 (total=14 hunks; brace & paren deltas verified)`
    - Pass 1 (apply): `total=14 hunks` applied cleanly, 0 brace/paren deltas.
    - Pass 2 (re-apply idempotency): `total=0 hunks`.

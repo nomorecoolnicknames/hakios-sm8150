@@ -2,7 +2,7 @@
 
 **Target:** POCO X3 Pro (`vayu`, SM8150) — Rear Wide `1x` (Sony IMX582, hw sensor `1`, role `0`), Rear UltraWide `0.5x` (OmniVision OV8856, hw sensor `3`, role `1`), Front Selfie (Samsung S5K3T2, hw sensor `2`, role `2`).  
 **OS:** HakiOS iOS 27 (`24A446`, `iPhone12,1` / `N104` baseline, XNU 12377).  
-**Status:** Forensic iOS 27 `24A446` `dyld_shared_cache_arm64e` ObjC + ARM64e disassembly audit complete; dedicated `libvayu-cam05x-i27.f47.dylib` + 2-pass idempotent `vayu_preboot` `kern.exec_inject` wiring built & verified on `macbuild` (`Xcode iPhoneOS27.2.sdk`, `arm64e`, `pac_ret=0`, `pac_call=0`, `codesign` `flags=0x2` / SHA-256 / 16K pages); host GCC + Clang freestanding + ASan/UBSan + VEIM co-inclusion tests (`374/374` checks) all PASS.
+**Status:** Forensic iOS 27 `24A446` `dyld_shared_cache_arm64e` ObjC + ARM64e disassembly audit complete; dedicated `libvayu-cam05x-i27.f47.dylib` + 2-pass idempotent `vayu_preboot` `kern.exec_inject` wiring built & verified on `mac-host` (`Xcode iPhoneOS27.2.sdk`, `arm64e`, `pac_ret=0`, `pac_call=0`, `codesign` `flags=0x2` / SHA-256 / 16K pages); host GCC + Clang freestanding + ASan/UBSan + VEIM co-inclusion tests (`374/374` checks) all PASS.
 
 ---
 
@@ -52,13 +52,13 @@ Inspected directly from `build:/mnt/ios27/24A446/cache-stock/dyld_shared_cache_a
 ## 3. Daily `vayu_cam27` Readiness, Idle Memory (`0 KB`) & Cmdline Cost (for `F47-09`)
 
 ### Idle RAM & Thermal Audit (`vayu-shared/bsd/dev/vayu_camera.c`)
-- Inspected live `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_camera.c` (`L7279-7353`, `L7689-7768`, `L7936-7946`) and `vayu_cam27_f43_logic.h`:
+- Inspected live `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_camera.c` (`L7279-7353`, `L7689-7768`, `L7936-7946`) and `vayu_cam27_f43_logic.h`:
   - `vayu_cam27_f39=1` enables `g_cam27_lazy_ring = 1`, `g_uw_fix = 1`, `g_cam_idle_ms = 3000`, `g_cam27_csiphy_diag = 1`.
   - In `cam_step6()` (`L7759-7760`), `cam_fake_ring_defer()` leaves `g_cam27_ring_sm.state = VAYU_CAM_RING_UNALLOCATED` (**`0 KB` resident at idle**; allocates ring only on first `open("/dev/hakios-camera")` via `cam_fake_ring_ensure_open()`).
   - Camera clocks (`gcc camera_ahb`, `camera_xo`), CSIPHY, SMMU tables, and sensor regulators remain **OFF** until first camera open -> **zero idle RAM and zero thermal regression**.
 
 ### Exact `vayu_cam27` Cmdline Token Cost (`i27-f46-daily-probe.img` vs `F47-09` Budget)
-Inspected live `build:/mnt/rb3/hakios-spill/f46-probe/i27-f46-daily-probe.img` (`payload_len = 3614 B`, `185 words`, `live_len_worst = 3950 B`, `margin_to_4095_worst = 145 B`):
+Inspected live `build:/work/spill/f46-probe/i27-f46-daily-probe.img` (`payload_len = 3614 B`, `185 words`, `live_len_worst = 3950 B`, `margin_to_4095_worst = 145 B`):
 - `i27-f46-daily-probe.img` **already carries** all 8 base `vayu_cam27` tokens (`vayu_cam27=1 vayu_camera=6 vayu_camera_xnu_tlmm=1 vayu_cam_pins=1 vayu_cam_uw=1 vayu_cam_uw_pin=1 vayu_cam27_smmu_free=1 vayu_cam27_f39=1` = `138 B` with spaces) plus torch (`vayu_torch27=3 vayu_torch_fix=1` = `32 B`).
 
 | Token / Change | Exact Bytes (with 1 leading space) | Notes for `F47-09` Budget |
@@ -73,16 +73,16 @@ Inspected live `build:/mnt/rb3/hakios-spill/f46-probe/i27-f46-daily-probe.img` (
 
 ## 4. Deliverables & Verification Evidence
 
-All deliverables live in `/home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/`:
+All deliverables live in `/work/port/f47-work/f47_07_i27_camera_05x/`:
 
-1. [vayu_cam27_05x_f47_logic.h](file:///home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/vayu_cam27_05x_f47_logic.h) — Pure freestanding C11 logic header (boot-arg + Seatbelt opt-in plist resolver, iOS 27 `24A446` capability & 3-point platter math, OV8856 `< 1.95` / IMX582 `>= 1.95` mapping, `cameracaptured` FigCaptureSource classifiers, lens IPC codec, cmdline cost struct).
-2. [vayu_libcam05x_i27_f47.m](file:///home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/vayu_libcam05x_i27_f47.m) — Dedicated `arm64e pac_ret=0 pac_call=0` ObjC dylib (`libvayu-cam05x-i27.f47.dylib`, install name `/private/bootstrap/lib/libvayu-cam05x-i27.dylib`) handling both `Camera` (`CameraUI` + `AVFCapture`) and `cameracaptured` (`FigCaptureSourceBackingsProvider` + `BWFigCaptureStream`).
-3. [apply_f47_07_i27_cam05x.py](file:///home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/apply_f47_07_i27_cam05x.py) — 2-pass idempotent, C-brace-checked patcher wiring `VEIM_LIB_CAM05X` / `veim_merge_cam05x_only()` and `vayu_preboot` Action CAM05X (`Camera` + `cameracaptured` `kern.exec_inject` + Seatbelt marker plist).
-4. [build_f47_07_i27_cam05x.sh](file:///home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/build_f47_07_i27_cam05x.sh) — Ephemeral `/tmp` `macbuild` Xcode 27.2 `arm64e` (`pac_ret=0`, `pac_call=0`, `codesign -f -s -`) build & verification script (auto-cleans `/tmp` on exit).
-5. [test_f47_07.c](file:///home/vlad/brawl2/f47-work/f47_07_i27_camera_05x/test_f47_07.c) — Host GCC + Clang ASan+UBSan test suite (standalone + `-DVAYU_TEST_VEIM` co-included with patched `vayu_exec_inject_merge.f43.h`).
+1. [vayu_cam27_05x_f47_logic.h](vayu_cam27_05x_f47_logic.h) — Pure freestanding C11 logic header (boot-arg + Seatbelt opt-in plist resolver, iOS 27 `24A446` capability & 3-point platter math, OV8856 `< 1.95` / IMX582 `>= 1.95` mapping, `cameracaptured` FigCaptureSource classifiers, lens IPC codec, cmdline cost struct).
+2. [vayu_libcam05x_i27_f47.m](vayu_libcam05x_i27_f47.m) — Dedicated `arm64e pac_ret=0 pac_call=0` ObjC dylib (`libvayu-cam05x-i27.f47.dylib`, install name `/private/bootstrap/lib/libvayu-cam05x-i27.dylib`) handling both `Camera` (`CameraUI` + `AVFCapture`) and `cameracaptured` (`FigCaptureSourceBackingsProvider` + `BWFigCaptureStream`).
+3. [apply_f47_07_i27_cam05x.py](apply_f47_07_i27_cam05x.py) — 2-pass idempotent, C-brace-checked patcher wiring `VEIM_LIB_CAM05X` / `veim_merge_cam05x_only()` and `vayu_preboot` Action CAM05X (`Camera` + `cameracaptured` `kern.exec_inject` + Seatbelt marker plist).
+4. [build_f47_07_i27_cam05x.sh](build_f47_07_i27_cam05x.sh) — Ephemeral `/tmp` `mac-host` Xcode 27.2 `arm64e` (`pac_ret=0`, `pac_call=0`, `codesign -f -s -`) build & verification script (auto-cleans `/tmp` on exit).
+5. [test_f47_07.c](test_f47_07.c) — Host GCC + Clang ASan+UBSan test suite (standalone + `-DVAYU_TEST_VEIM` co-included with patched `vayu_exec_inject_merge.f43.h`).
 
 ### Verification Results (All Ephemeral `/tmp`, Live Trees Untouched)
-- **`macbuild` Xcode `iPhoneOS27.2.sdk` `arm64e` build (`build_f47_07_i27_cam05x.sh`):**
+- **`mac-host` Xcode `iPhoneOS27.2.sdk` `arm64e` build (`build_f47_07_i27_cam05x.sh`):**
   - `libvayu-cam05x-i27.f47.dylib`: **92,144 B**, `arm64e`, **`pac_ret=0`**, **`pac_call=0`**, `codesign --verify --strict` PASS (`flags=0x2(adhoc)`, `SHA-256`, `Page size=16384`), 0 warnings under `-Wall -Wextra -Werror`.
   - 2-pass patcher against ephemeral copy of live `vayu_preboot.f43.c` + `vayu_exec_inject_merge.f43.h`: Pass 1 applied `3+3` hunks + header, `--check` PASS, Pass 2 **0-byte SHA-256 diff**.
   - Patched `libvayu-preboot.f47.dylib`: **121,408 B**, `arm64e`, **`pac_ret=0`**, **`pac_call=0`**, `codesign --verify --strict` PASS (`flags=0x2(adhoc)`, `SHA-256`, `Page size=16384`).

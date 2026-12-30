@@ -1,16 +1,16 @@
 # Track F42-03 Report — iOS 16.5 Cellular Data / IPA Banner + Hotspot `bootpd` + Calls Edge Cases + `i16-f42` Cmdline Hygiene & `MiRemote.f41` Packaging
 
-All deliverables live strictly inside `/home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/`. Zero physical devices (`gunwest`) or live trees were touched; zero DualSense/gamepad code; zero secrets. All new kernel/userland behavior stays strictly opt-in (default `0`) with explicit `=0` override precedence.
+All deliverables live strictly inside `/work/port/f42-work/f42_03_i16_cell_hotspot_voice/`. Zero physical devices (`phone-host`) or live trees were touched; zero DualSense/gamepad code; zero secrets. All new kernel/userland behavior stays strictly opt-in (default `0`) with explicit `=0` override precedence.
 
 ---
 
 ## Deliverables
 
-1. [`vayu_f42_03_logic.h`](file:///home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/vayu_f42_03_logic.h) — Freestanding pure C11 logic (zero allocations, zero stdio/stdlib deps) for IPA runtime status banner + `flt_lift` policy, VoLTE vs MegaFon CSFB audio path selection + `vayu_voice_f41` audio/voice flag resolution, `apphangd` explicit dial error detection, and hotspot `bootpd` / `MobileInternetSharing` runtime re-enable FSM + XML `disabled.plist` sanitizer.
-2. [`apply_f42_03_kernel.py`](file:///home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/apply_f42_03_kernel.py) — Brace-checked (`{}`, `()`, `[]`), 2-pass idempotent patcher for `i16-f12/tree` on top of `f41` (`bsd/dev/vayu_ipa_data.c`, `bsd/dev/vayu_audio.c`, `bsd/dev/vayu_voice.c` + `bsd/sys/vayu_f42_03_logic.h`; plus `--ipa-file` mode verified on `i27_k` and `mac13_k` `vayu_ipa_data.c`).
-3. [`apply_f42_03_userland.py`](file:///home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/apply_f42_03_userland.py) — Brace-checked, 2-pass idempotent patcher for `i16-f12/ul/userland/src/` on top of `f41` (`apphangd.m`, `ctshimd.m` + `vayu_f42_03_logic.h`).
-4. [`test_f42_03.c`](file:///home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/test_f42_03.c) + compiled binary `test_f42_03` — C11 `-Wall -Wextra -Werror -fsanitize=address,undefined` host test suite (**74 PASS, 0 FAIL**).
-5. [`REPORT.md`](file:///home/vlad/brawl2/f42-work/f42_03_i16_cell_hotspot_voice/REPORT.md) — This report.
+1. [`vayu_f42_03_logic.h`](vayu_f42_03_logic.h) — Freestanding pure C11 logic (zero allocations, zero stdio/stdlib deps) for IPA runtime status banner + `flt_lift` policy, VoLTE vs MegaFon CSFB audio path selection + `vayu_voice_f41` audio/voice flag resolution, `apphangd` explicit dial error detection, and hotspot `bootpd` / `MobileInternetSharing` runtime re-enable FSM + XML `disabled.plist` sanitizer.
+2. [`apply_f42_03_kernel.py`](apply_f42_03_kernel.py) — Brace-checked (`{}`, `()`, `[]`), 2-pass idempotent patcher for `i16-f12/tree` on top of `f41` (`bsd/dev/vayu_ipa_data.c`, `bsd/dev/vayu_audio.c`, `bsd/dev/vayu_voice.c` + `bsd/sys/vayu_f42_03_logic.h`; plus `--ipa-file` mode verified on `i27_k` and `mac13_k` `vayu_ipa_data.c`).
+3. [`apply_f42_03_userland.py`](apply_f42_03_userland.py) — Brace-checked, 2-pass idempotent patcher for `i16-f12/ul/userland/src/` on top of `f41` (`apphangd.m`, `ctshimd.m` + `vayu_f42_03_logic.h`).
+4. [`test_f42_03.c`](test_f42_03.c) + compiled binary `test_f42_03` — C11 `-Wall -Wextra -Werror -fsanitize=address,undefined` host test suite (**74 PASS, 0 FAIL**).
+5. [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -104,7 +104,7 @@ All deliverables live strictly inside `/home/vlad/brawl2/f42-work/f42_03_i16_cel
 
 Verified from `pack_i16_f36_triboot.py` and `pack_i16_f37_triboot.py`:
 1. **Ramdisk Staging Path (mounts at `/redwood`):**
-   - Drop `MiRemote.f41` (`252 KB` signed arm64 Mach-O from `f41_macbuild_arts.tar.xz`) into the APFS ramdisk staging tree at:
+   - Drop `MiRemote.f41` (`252 KB` signed arm64 Mach-O from `f41_mac-host_arts.tar.xz`) into the APFS ramdisk staging tree at:
      - `Applications/MiRemote.app/MiRemote` (mode `0755`, verified with `piu.macho_check(body, ..., require_signature=True)`)
      - `Applications/MiRemote.app/Info.plist` (ensure `CFBundleShortVersionString` matches `2.9.0` or keep `2.8.0` aligned with the pack invariant assertion — note `pack_i16_f37_triboot.py:147` previously asserted `b"2.8.0"`!).
 2. **Critical `com.hakios.jbreg.plist` Upgrade Guard:**

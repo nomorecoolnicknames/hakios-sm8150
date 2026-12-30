@@ -4,7 +4,7 @@
  *
  * Build & run:
  *   cc -std=c11 -Wall -Wextra -Werror -O2 \
- *      -I/home/vlad/brawl2/f38-work/ctx/i27_ul/f33 \
+ *      -I/work/port/f38-work/ctx/i27_ul/f33 \
  *      -o test_n09_i27 test_n09_i27.c && ./test_n09_i27
  */
 #include <stdbool.h>

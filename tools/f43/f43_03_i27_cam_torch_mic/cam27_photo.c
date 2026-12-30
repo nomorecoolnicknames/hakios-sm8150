@@ -2,7 +2,7 @@
  * cam27_photo.c -- standalone arm64e iOS 27 Flash-Photo & Torch CLI tool for POCO X3 Pro (vayu).
  *
  * Compiles cleanly both:
- *   - iOS 27 arm64e (macbuild):
+ *   - iOS 27 arm64e (mac-host):
  *       xcrun --sdk iphoneos clang -arch arm64e -fno-ptrauth-returns -O2 -std=c11 \
  *           -Wall -Wextra -Werror -o cam27_photo cam27_photo.c -lm
  *   - Linux host unit tests:

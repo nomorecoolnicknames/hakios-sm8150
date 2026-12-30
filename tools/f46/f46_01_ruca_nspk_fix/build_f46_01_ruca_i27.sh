@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f46_01_ruca_i27.sh -- Self-contained macbuild arm64e (pac_ret=0, pac_text=0) builder for Track F46-01.
+# build_f46_01_ruca_i27.sh -- Self-contained mac-host arm64e (pac_ret=0, pac_text=0) builder for Track F46-01.
 #
 # Builds & verifies fresh iOS 27 arm64e (-fno-ptrauth-returns -fno-ptrauth-calls, pac_ret=0,
 # pac_text=0, ad-hoc signed) RUCA artifacts in an isolated mktemp scratch directory WITHOUT editing
@@ -12,7 +12,7 @@
 # verification for BOTH Layer 1 (native fresh SecTrust) and Layer 3 (in-process X.509 +
 # Apple CoreCrypto SecKeyVerifySignature fallback) against the real qr.nspk.ru cert chain.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f46_01_ruca_i27.sh \
 #       [--ruca-src ~/hakios-build/f43-work/ruca-src] \
 #       [--out ~/hakios-build/f46-work/out] \
@@ -50,7 +50,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "ERROR: build_f46_01_ruca_i27.sh must be run on macbuild (Darwin / Xcode iPhoneOS SDK)." >&2
+    echo "ERROR: build_f46_01_ruca_i27.sh must be run on mac-host (Darwin / Xcode iPhoneOS SDK)." >&2
     exit 1
 fi
 

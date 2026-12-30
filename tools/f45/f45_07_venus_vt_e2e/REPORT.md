@@ -1,7 +1,7 @@
 # Round F45-07 Report — End-to-End SM8150 Venus Hardware VideoToolbox & `vayu_screenrec` Integration (iOS 27)
 
 **Target:** POCO X3 Pro (`vayu`, SM8150-AC), iOS 27 (`XNU-12377`, `arm64e -fno-ptrauth-returns`, `pac_ret=0`)  
-**Deliverables:** `/home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/`  
+**Deliverables:** `/work/port/f45-work/f45_07_venus_vt_e2e/`  
 **Safety Policy:** Strictly opt-in (`vayu_venus_vt=2`, default OFF), automatic clean SW fallback (`VCPHEVC` / `H264SW`) whenever `/dev/vayu-venus` is absent/busy/faulted or `vayu_venus_vt < 2`, ZERO live-tree mutations, ZERO phone/adb/fastboot touches, ZERO DualSense/gamepad code, ZERO secrets.
 
 ---
@@ -27,12 +27,12 @@ Struct packing & ioctl ABI audit confirmed exact LP64/ILP32 natural alignment wi
 
 | File | Purpose |
 |---|---|
-| [vayu_venus_vt_e2e.h](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/vayu_venus_vt_e2e.h) | Pure C11/C++17 shared E2E helpers: ABI `_Static_assert`s, portrait+landscape dim policy, strict `mode >= 2` HW registration gate, FTB multi-buffer ring tracker, `CMTime` PTS/duration planner, BT.601 `32BGRA -> NV12`, VCL-only Annex-B -> AVCC/HVCC converter, and ISO 14496-15 `avcC`/`hvcC` record builders. |
-| [apply_f45_07_venus_vt_e2e.py](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/apply_f45_07_venus_vt_e2e.py) | Brace-checked, 2-pass idempotent patcher for `vayu_venus_ioctl.h`, `vayu_venus.c`, `venus_vt_ctl.c`, `libhakios_venus_vt.m` (post-F44-09), and `vayu_screenrec.m` (`--self-test` verified on temp copies of all 5 real repo files). |
-| [test_f45_07_vt_e2e.c](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/test_f45_07_vt_e2e.c) | Host C11 ASan + UBSan E2E test suite (`12,074` checks + `5,000` randomized fuzz iterations) covering ABI, portrait/landscape, `BGRA->NV12`, FTB tracker, mock `/dev/vayu-venus` HEVC & H.264 ES+MP4 mux & recursive atom validation, CSD-only packets, 5x multi-session reuse with zero fd leaks, and `EBUSY`/`ETIMEDOUT`/`ENODEV` SW fallbacks. |
-| [build_f45_07_i27.sh](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/build_f45_07_i27.sh) | `macbuild` `arm64e -fno-ptrauth-returns` build script for `venus_vt_ctl.f45`, `libhakios-venus-vt.f45.dylib`, and `vayu_screenrec.f45` with automated `otool -tV` `pac_ret=0` enforcement. |
-| [run_on_device_f45_07_verify.sh](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/run_on_device_f45_07_verify.sh) | Automated on-device verification harness covering both Phase 1 (`/dev/vayu-venus` via `venus_vt_ctl.f45`) and Phase 2 (`VTCompressionSession` HW + SW fallback via `vayu_screenrec.f45` + `libhakios-venus-vt.f45.dylib`). |
-| [REPORT.md](file:///home/vlad/brawl2/f45-work/f45_07_venus_vt_e2e/REPORT.md) | This report. |
+| [vayu_venus_vt_e2e.h](vayu_venus_vt_e2e.h) | Pure C11/C++17 shared E2E helpers: ABI `_Static_assert`s, portrait+landscape dim policy, strict `mode >= 2` HW registration gate, FTB multi-buffer ring tracker, `CMTime` PTS/duration planner, BT.601 `32BGRA -> NV12`, VCL-only Annex-B -> AVCC/HVCC converter, and ISO 14496-15 `avcC`/`hvcC` record builders. |
+| [apply_f45_07_venus_vt_e2e.py](apply_f45_07_venus_vt_e2e.py) | Brace-checked, 2-pass idempotent patcher for `vayu_venus_ioctl.h`, `vayu_venus.c`, `venus_vt_ctl.c`, `libhakios_venus_vt.m` (post-F44-09), and `vayu_screenrec.m` (`--self-test` verified on temp copies of all 5 real repo files). |
+| [test_f45_07_vt_e2e.c](test_f45_07_vt_e2e.c) | Host C11 ASan + UBSan E2E test suite (`12,074` checks + `5,000` randomized fuzz iterations) covering ABI, portrait/landscape, `BGRA->NV12`, FTB tracker, mock `/dev/vayu-venus` HEVC & H.264 ES+MP4 mux & recursive atom validation, CSD-only packets, 5x multi-session reuse with zero fd leaks, and `EBUSY`/`ETIMEDOUT`/`ENODEV` SW fallbacks. |
+| [build_f45_07_i27.sh](build_f45_07_i27.sh) | `mac-host` `arm64e -fno-ptrauth-returns` build script for `venus_vt_ctl.f45`, `libhakios-venus-vt.f45.dylib`, and `vayu_screenrec.f45` with automated `otool -tV` `pac_ret=0` enforcement. |
+| [run_on_device_f45_07_verify.sh](run_on_device_f45_07_verify.sh) | Automated on-device verification harness covering both Phase 1 (`/dev/vayu-venus` via `venus_vt_ctl.f45`) and Phase 2 (`VTCompressionSession` HW + SW fallback via `vayu_screenrec.f45` + `libhakios-venus-vt.f45.dylib`). |
+| [REPORT.md](REPORT.md) | This report. |
 
 ---
 
@@ -55,6 +55,6 @@ All host checks compiled with `-std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -Ws
 ## 4. Rollout Workflow (Once `i27-f44c` Passes `VIDC_CTRL_INIT` + HFI + M2 on Device)
 
 1. **Kernel patch (`vayu-shared`):** Run `apply_f45_07_venus_vt_e2e.py --ioctl-h bsd/sys/vayu_venus_ioctl.h --venus-c bsd/dev/vayu_venus.c`.
-2. **Userland `macbuild` (`arm64e`, `pac_ret=0`):** Run `bash build_f45_07_i27.sh` to produce `venus_vt_ctl.f45`, `libhakios-venus-vt.f45.dylib`, and `vayu_screenrec.f45`.
+2. **Userland `mac-host` (`arm64e`, `pac_ret=0`):** Run `bash build_f45_07_i27.sh` to produce `venus_vt_ctl.f45`, `libhakios-venus-vt.f45.dylib`, and `vayu_screenrec.f45`.
 3. **Boot with opt-in flags:** `vayu_venus_nc=1 vayu_venus_vt=2` (and `vayu_venus_vt=0` keeps stock SW path with zero regressions).
 4. **On-device smoke test:** Run `sh /private/var/tmp/run_on_device_f45_07_verify.sh` to verify Phase-1 live `/dev/vayu-venus` ES/MP4 output + Phase-2 `VTCompressionSession` HW & SW fallback.

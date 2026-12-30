@@ -2,13 +2,13 @@
 
 ## Summary
 
-Fixed the SM8150 Venus Apps-SMMU (`qcom,qsmmu-v500`) bug identified by R43-06 in `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (verified against live SHA-256 `51a89227e47b521123279629d53cc84e7bf2a2dfe0d2ae72ff2381d4f6c80d03`, untouched on `macbuild`), plus concrete secondary bugs discovered in the post-`smmu_up()` bring-up path (`smmu_up()`, `show_sfr()`, `venus_run()`, `venus_mem_protect()`).
+Fixed the SM8150 Venus Apps-SMMU (`qcom,qsmmu-v500`) bug identified by R43-06 in `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (verified against live SHA-256 `51a89227e47b521123279629d53cc84e7bf2a2dfe0d2ae72ff2381d4f6c80d03`, untouched on `mac-host`), plus concrete secondary bugs discovered in the post-`smmu_up()` bring-up path (`smmu_up()`, `show_sfr()`, `venus_run()`, `venus_mem_protect()`).
 
-All deliverables live exclusively in `/home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/`:
-- [`vayu_venus_smmu_f43_logic.h`](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/vayu_venus_smmu_f43_logic.h) — Pure C11 logic header (SMR construction, HYP denylist guard, bidirectional 15-bit overlap check, active-CB-skipping scan, table-PA / `VIDC_CTRL_INIT` / SCM arginfo validators).
-- [`apply_f43_02_venus_smmu.py`](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/apply_f43_02_venus_smmu.py) — Brace-checked, 2-pass idempotent Python patcher with `--dry-run`, `--check`, `--apply`, and `--self-test`.
-- [`test_f43_02.c`](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/test_f43_02.c) — C11 ASan+UBSan host test suite simulating SM8150 `qcom,qsmmu-v500` SMR/S2CR/CB registers and hypervisor write emulation (`PASS=349 FAIL=0`).
-- [`REPORT.md`](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/REPORT.md) — This report.
+All deliverables live exclusively in `/work/port/f43-work/f43_02_i27_venus_smmu/`:
+- [`vayu_venus_smmu_f43_logic.h`](vayu_venus_smmu_f43_logic.h) — Pure C11 logic header (SMR construction, HYP denylist guard, bidirectional 15-bit overlap check, active-CB-skipping scan, table-PA / `VIDC_CTRL_INIT` / SCM arginfo validators).
+- [`apply_f43_02_venus_smmu.py`](apply_f43_02_venus_smmu.py) — Brace-checked, 2-pass idempotent Python patcher with `--dry-run`, `--check`, `--apply`, and `--self-test`.
+- [`test_f43_02.c`](test_f43_02.c) — C11 ASan+UBSan host test suite simulating SM8150 `qcom,qsmmu-v500` SMR/S2CR/CB registers and hypervisor write emulation (`PASS=349 FAIL=0`).
+- [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -72,9 +72,9 @@ Checked `firmware_up()`, `struct vayu_rproc venus` (`pas_id = 9`, `pil_video_reg
      - Secondary validators (`table_pa`, `CPU_CS_SCIACMDARG0`, Qualcomm SCM 2-bit arginfo).
 
 2. **Patcher Verification**:
-   - `--self-test` on exact live `macbuild` snapshot (`sha256 51a89227...`): `PASS: 7 hunks applied cleanly, C delimiters balanced, all invariants verified, 2nd pass byte-identical.`
-   - `--dry-run` streamed directly against live `macbuild:~/hakios-build/vayu-shared`: `OK: would apply 7 hunks ... C balance & invariants PASS`.
-   - `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` confirmed unmodified (`sha256 51a89227e47b521123279629d53cc84e7bf2a2dfe0d2ae72ff2381d4f6c80d03`).
+   - `--self-test` on exact live `mac-host` snapshot (`sha256 51a89227...`): `PASS: 7 hunks applied cleanly, C delimiters balanced, all invariants verified, 2nd pass byte-identical.`
+   - `--dry-run` streamed directly against live `mac-host:~/hakios-build/vayu-shared`: `OK: would apply 7 hunks ... C balance & invariants PASS`.
+   - `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` confirmed unmodified (`sha256 51a89227e47b521123279629d53cc84e7bf2a2dfe0d2ae72ff2381d4f6c80d03`).
 
 ---
 

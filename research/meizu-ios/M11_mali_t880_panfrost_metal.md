@@ -1,6 +1,6 @@
 # M11 — ARM Mali-T880 (`MX6 MT6797` / `PRO 7 MT6757CD`) + Open-Source Mesa Panfrost (`Midgard`) for `HakiosMetal`
 
-> **Status:** Read-only research complete. Every claim below is anchored to inspected files on `vlad-work`, `build:/mnt/rb3/hakios-spill/f10-mac/ul/`, `mesa-25.0.7`, and `torvalds/linux/master` — unverified SoC details (vendor DTB bases/IRQs, unmeasured boot times) are explicitly flagged.
+> **Status:** Read-only research complete. Every claim below is anchored to inspected files on `dev-host`, `build:/work/spill/f10-mac/ul/`, `mesa-25.0.7`, and `torvalds/linux/master` — unverified SoC details (vendor DTB bases/IRQs, unmeasured boot times) are explicitly flagged.
 
 ---
 
@@ -18,7 +18,7 @@ Unlike PowerVR (closed firmware/ISA) or newer Mali CSF/Valhall (closed MCU firmw
 
 ## 1. `HakiosMetal` Integration & Mesa Panfrost Midgard Compiler Hooks
 
-### 1.1 Existing `HakiosMetal` architecture (`build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/`)
+### 1.1 Existing `HakiosMetal` architecture (`build:/work/spill/f10-mac/ul/hakios-metal/`)
 
 Total C++ source in `src/`: **13,529 LOC**
 
@@ -48,7 +48,7 @@ Total C++ source in `src/`: **13,529 LOC**
 
 ### 1.2 Mesa 25.0.7 Panfrost Midgard drop-in backend
 
-Already present inside `build:/mnt/rb3/hakios-spill/f10-mac/ul/xnu-deps/build/mesa-metal/mesa-25.0.7/src/panfrost/midgard/`:
+Already present inside `build:/work/spill/f10-mac/ul/xnu-deps/build/mesa-metal/mesa-25.0.7/src/panfrost/midgard/`:
 
 - **Size:** `src/panfrost/midgard/` = **15,436 LOC** (nearly **3× smaller** than `src/freedreno/ir3/` at **44,507 LOC**).
 - **Standalone Meson target (`src/panfrost/midgard/meson.build`):** `libpanfrost_midgard` depends only on `idep_nir`, `idep_mesautil`, `libpanfrost_util`, and `libpanfrost_midgard_disasm` — **no Gallium, no DRM**, matching `HakiosMetal`'s exact link model!
@@ -180,7 +180,7 @@ Reference upstream Linux `drivers/gpu/drm/panfrost/` line counts (`torvalds/linu
 
 ## 4. Phase-1 Day-1 UI Bringup: `GL=1` `OSMesa` (`softpipe`)
 
-Verified directly from `wt-vayu-dev/userland/src/gl_osmesa.c`, `wt-vayu-dev/userland/src/eagl.c`, and `build:/mnt/rb3/hakios-spill/f10-mac/ul/tools/mk-mesa.sh`:
+Verified directly from `wt-vayu-dev/userland/src/gl_osmesa.c`, `wt-vayu-dev/userland/src/eagl.c`, and `build:/work/spill/f10-mac/ul/tools/mk-mesa.sh`:
 
 - **`GL=1`** builds `libOSMesa.8.dylib` with **`DRIVERS="softpipe,freedreno"`** (for MediaTek: swap to `softpipe` only on Day 1, then `softpipe,panfrost` in Phase 2!).
 - **`softpipe`** is a **plain-C, single-threaded, LLVM-free software rasterizer** — zero external JIT dependencies, compiles cleanly for arm64 iOS, and exposes OpenGL ES 3.x via `OSMESA_ES_PROFILE` (`tools/mesa/osmesa-es-profile.patch`).
@@ -204,9 +204,9 @@ Verified directly from `wt-vayu-dev/userland/src/gl_osmesa.c`, `wt-vayu-dev/user
 
 ## Sources & Verified Paths
 
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/` (`VAYU.md`, `README.md`, `Makefile`, `tools/compiler.mk`, `tools/kernels.mk`, `src/compiler.cpp`, `src/gpu.cpp`, `src/iokit_transport.cpp`)
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/tools/mk-mesa.sh`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/xnu-deps/build/mesa-metal/mesa-25.0.7/` (`src/panfrost/midgard/midgard_compile.{c,h}`, `meson.build`, `src/panfrost/lib/pan_props.c`, `pan_format.c`, `src/gallium/drivers/panfrost/pan_screen.c`)
-- `/home/vlad/brawl2/f38-work/ctx/i16_k/vayu_adreno.c` (4,092 LOC), `i27_k/vayu_adreno.c` (4,772 LOC), `mac13_k/hakios.gpu.cpp` (1,700 LOC)
-- `/home/vlad/brawl2/wt-vayu-dev/drivers/gpu/hakios.gpu.cpp` (1,478 LOC), `userland/src/gl_osmesa.c` (115 LOC), `userland/src/eagl.c` (4,634 LOC)
+- `build:/work/spill/f10-mac/ul/hakios-metal/` (`VAYU.md`, `README.md`, `Makefile`, `tools/compiler.mk`, `tools/kernels.mk`, `src/compiler.cpp`, `src/gpu.cpp`, `src/iokit_transport.cpp`)
+- `build:/work/spill/f10-mac/ul/tools/mk-mesa.sh`
+- `build:/work/spill/f10-mac/ul/xnu-deps/build/mesa-metal/mesa-25.0.7/` (`src/panfrost/midgard/midgard_compile.{c,h}`, `meson.build`, `src/panfrost/lib/pan_props.c`, `pan_format.c`, `src/gallium/drivers/panfrost/pan_screen.c`)
+- `/work/port/f38-work/ctx/i16_k/vayu_adreno.c` (4,092 LOC), `i27_k/vayu_adreno.c` (4,772 LOC), `mac13_k/hakios.gpu.cpp` (1,700 LOC)
+- `/work/port/wt-vayu-dev/drivers/gpu/hakios.gpu.cpp` (1,478 LOC), `userland/src/gl_osmesa.c` (115 LOC), `userland/src/eagl.c` (4,634 LOC)
 - Upstream `torvalds/linux/master`: `drivers/gpu/drm/panfrost/{panfrost_regs.h,panfrost_gpu.c,panfrost_mmu.c,panfrost_job.c}`, `include/dt-bindings/power/mt6797-power.h`, `drivers/pmdomain/mediatek/mtk-scpsys.c`, `drivers/clk/mediatek/clk-mt6797.c`, `arch/arm64/boot/dts/mediatek/mt6797.dtsi`

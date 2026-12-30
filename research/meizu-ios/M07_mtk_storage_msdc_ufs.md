@@ -35,16 +35,16 @@
 
 ## 2. Existing HakiOS Storage Stack Reference (Critical Distinction)
 
-From local copies in `/home/vlad/brawl2`:
+From local copies in `/work/port`:
 
 | File | LOC | Role | Reusable directly on Meizu? |
 |---|---:|---|---|
-| [vayu_ufs.c](file:///home/vlad/brawl2/f38-work/ctx/i27_k/vayu_ufs.c) | 1,391 | **Mailbox client** (`ufs=2`, `ufs_shared_pa=`). Sends single-request `RDWBLOCK` RPCs to resident Qualcomm UEFI `UFSDxe` on core 0; includes `ramcow`, `diag`, `buf_guard`, `bcb_reboot`. | Only on **Meizu 16th (`SDM845`)** *if* `edk2-sdm845` provides resident `UFSDxe`. **No** on MediaTek (no resident UEFI). |
-| [vayu_ufs_mailbox.h](file:///home/vlad/brawl2/f38-work/ctx/i27_k/vayu_ufs_mailbox.h) | 98 | Shared-page ABI (`struct loader_block`, `BLOCK_MAX_PARTS = 160`, `BLOCK_MAGIC = "RDWBLOCK"`). | Only with UEFI/loader mailbox. |
-| [vayu_ufs_ramcow.h](file:///home/vlad/brawl2/f38-work/ctx/i27_k/vayu_ufs_ramcow.h) | 190 | RAM-COW volatile overlay over read-only root. | **Yes — 100% bus-agnostic!** |
-| [vayu_ufs_root.h](file:///home/vlad/brawl2/f38-work/ctx/i27_k/vayu_ufs_root.h) | 46 | Root-partition matching helpers (`ufsroot=`). | **Yes — 100% bus-agnostic!** |
-| [hakios.ufshc.c](file:///home/vlad/brawl2/wt-vayu-dev/drivers/storage/hakios.ufshc.c) | 1,351 | **Real native JEDEC UFSHCI driver** targeting `UFSHC_PHYS = 0x1d84000ULL` (`UFSHCI` regs `0x00..0x80`, 32 slots, UTRD/UCD/PRDT, read-only SCSI whitelist, UEFI `UTRLBA` switch-in/switch-out dance). | **Yes** as the core engine for `sdm845_ufs.c` and `mtk_ufs.c` (strip UEFI list-swap when LK exits; add write path if needed). |
-| [hakios.ufs.c](file:///home/vlad/brawl2/wt-vayu-dev/drivers/storage/hakios.ufs.c) | 1,952 | Legacy full 8796-line block/char/write/native glue. | Reference for bdev/cdev registration & write path. |
+| vayu_ufs.c | 1,391 | **Mailbox client** (`ufs=2`, `ufs_shared_pa=`). Sends single-request `RDWBLOCK` RPCs to resident Qualcomm UEFI `UFSDxe` on core 0; includes `ramcow`, `diag`, `buf_guard`, `bcb_reboot`. | Only on **Meizu 16th (`SDM845`)** *if* `edk2-sdm845` provides resident `UFSDxe`. **No** on MediaTek (no resident UEFI). |
+| vayu_ufs_mailbox.h | 98 | Shared-page ABI (`struct loader_block`, `BLOCK_MAX_PARTS = 160`, `BLOCK_MAGIC = "RDWBLOCK"`). | Only with UEFI/loader mailbox. |
+| vayu_ufs_ramcow.h | 190 | RAM-COW volatile overlay over read-only root. | **Yes — 100% bus-agnostic!** |
+| vayu_ufs_root.h | 46 | Root-partition matching helpers (`ufsroot=`). | **Yes — 100% bus-agnostic!** |
+| hakios.ufshc.c | 1,351 | **Real native JEDEC UFSHCI driver** targeting `UFSHC_PHYS = 0x1d84000ULL` (`UFSHCI` regs `0x00..0x80`, 32 slots, UTRD/UCD/PRDT, read-only SCSI whitelist, UEFI `UTRLBA` switch-in/switch-out dance). | **Yes** as the core engine for `sdm845_ufs.c` and `mtk_ufs.c` (strip UEFI list-swap when LK exits; add write path if needed). |
+| hakios.ufs.c | 1,952 | Legacy full 8796-line block/char/write/native glue. | Reference for bdev/cdev registration & write path. |
 
 > **Architectural takeaway:** On `vayu`, `vayu_ufs.c` does **not** touch the UFS controller — `hakios.ufshc.c` does. On MediaTek (`MT6797`, `MT6757CD`, `MT6799`), LK exits before XNU runs, so XNU **must** drive the controller directly — and ironically **does not** need the complex `switch_in` / `switch_out` / `hc_take_back` coexistence logic from `hakios.ufshc.c`.
 
@@ -114,7 +114,7 @@ In Linux `drivers/ufs/host/ufs-mediatek.c` (formerly `drivers/scsi/ufs/ufs-media
 **Crucial insight:** None of those vendor hooks sit in the **SCSI command submission / completion loop**! Once LK has already brought up the `MT6799` UFS 2.1 link (`HCE = 1`, `HCS.DP = 1`, `HCS.UTRLRDY = 1`), the transfer request path is standard **JEDEC UFSHCI (JESD223)**:
 - `CAP (0x00)`, `VER (0x08)`, `IS (0x20)`, `IE (0x24)`, `HCS (0x30)`, `HCE (0x34)`
 - `UTRLBA (0x50)`, `UTRLBAU (0x54)`, `UTRLDBR (0x58)`, `UTRLCLR (0x5C)`, `UTRLRSR (0x60)`, `UTRLCNR (0x64)`
-- Standard 32-byte UTRD, UCD (UPIU Command / Response / PRDT), and SCSI `READ(10)/READ(16)/WRITE(10)/WRITE(16)/TEST UNIT READY` UPIUs — identical to [hakios.ufshc.c](file:///home/vlad/brawl2/wt-vayu-dev/drivers/storage/hakios.ufshc.c)!
+- Standard 32-byte UTRD, UCD (UPIU Command / Response / PRDT), and SCSI `READ(10)/READ(16)/WRITE(10)/WRITE(16)/TEST UNIT READY` UPIUs — identical to hakios.ufshc.c!
 
 ### `MT6799`-Specific Risks to Check First
 1. **Unverified MMIO base / window size / IRQ:** `MT6799` has minimal mainline Linux DTS coverage. While `0x11270000` (size `0x2300`) is used on multiple MediaTek platforms (`MT8195`, etc.), you **must** extract the real `ufshci` node from the Meizu PRO 7 Plus stock `boot.img` DTB (and confirm `UFSHC_VER` / `CAP` on first read).
@@ -129,7 +129,7 @@ In Linux `drivers/ufs/host/ufs-mediatek.c` (formerly `drivers/scsi/ufs/ufs-media
 - **Hardware match:** `qcom,sdm845-ufshc` at **`0x01d84000`** (`size 0x2500`, `GIC_SPI 265`), `UFSHCI 2.1`, 4096 B multi-LUN — exact same base address and register family as `vayu` (`SM8150` `0x1d84000`).
 - **Two viable paths:**
   1. **Mailbox path (fastest if EDK2 works):** `edk2-porting/edk2-sdm845` already has `--device m1882` (note: UFS is marked `"u"` in `devices.json` — test `UFSDxe` first!). If `UFSDxe` reads blocks cleanly, reuse **`vayu_ufs.c` verbatim** (~0–50 LOC config change).
-  2. **Native UFSHCI path (`sdm845_ufs.c`):** Directly adapt [hakios.ufshc.c](file:///home/vlad/brawl2/wt-vayu-dev/drivers/storage/hakios.ufshc.c) (same `UFSHC_PHYS = 0x1d84000ULL`, same UTRD/UCD/PRDT, add `WRITE(10)/WRITE(16)` if persistent `/var` is needed, drop UEFI list-swap if LK/ABL exits without resident `UFSDxe`, add ~200 LOC GPT parser).
+  2. **Native UFSHCI path (`sdm845_ufs.c`):** Directly adapt hakios.ufshc.c (same `UFSHC_PHYS = 0x1d84000ULL`, same UTRD/UCD/PRDT, add `WRITE(10)/WRITE(16)` if persistent `/var` is needed, drop UEFI list-swap if LK/ABL exits without resident `UFSDxe`, add ~200 LOC GPT parser).
 
 ---
 

@@ -23,7 +23,7 @@
  *   7. Strictly opt-in behind default-off (=0) boot-args:
  *        vayu_i27_f38=1 vayu_prefs27_f38=1 [vayu_about27_mg_patch=1] [vayu_about27_native_push=1]
  *
- * Build (macbuild, clang, iOS SDK):
+ * Build (mac-host, clang, iOS SDK):
  *   clang -arch arm64 -arch arm64e -dynamiclib -fobjc-arc -fmodules \
  *         -miphoneos-version-min=16.0 -isysroot <iPhoneOS.sdk> \
  *         -install_name /private/bootstrap/lib/libprefs27.dylib \

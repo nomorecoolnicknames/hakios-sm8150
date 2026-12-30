@@ -5,7 +5,7 @@ Meizu PRO 7 Standard (M1792L / pro7s) `xnusys` iOS 16.5 SpringBoard APFS rootfs.
 SAFETY INVARIANTS (HARD-ENFORCED):
   1. Mandatory `-s` / `--serial <PRO7_SERIAL>` — refuses to run without it.
   2. Hard-blocks forbidden fleet/placeholder serials (case-insensitive):
-       11cc4e72 (POCO X3 Pro vayu), 882HADTQW3E3C, 0123456789ABCDEF.
+       0123456789ABCDEF and every serial listed in FORBIDDEN_SERIALS.
   3. Supported modes ONLY:
        --mode dry-run        Validate image & serial, print planned adb commands, execute NOTHING.
        --mode userdata-file  Push validated NXSB APFS image to `/data/hakios/pro7_xnusys.apfs`
@@ -38,12 +38,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 NX_MAGIC = b"NXSB"
 APFS_BLOCK_SIZE = 4096
 
-# Hard-blocked fleet & generic serials (lowercase comparison)
-FORBIDDEN_SERIALS = frozenset({
-    "11cc4e72",
-    "882hadtqw3e3c",
-    "0123456789abcdef",
-})
+# Serials that must never be touched, lowercase: the generic one, plus your own list from
+# FORBIDDEN_SERIALS (comma separated, no default)
+FORBIDDEN_SERIALS = frozenset({"0123456789abcdef"}) | frozenset(
+    s.strip().lower() for s in os.environ.get("FORBIDDEN_SERIALS", "").split(",") if s.strip()
+)
 
 # Protected partitions / raw device prefixes that MUST NEVER be written
 PROTECTED_PARTITIONS = frozenset({

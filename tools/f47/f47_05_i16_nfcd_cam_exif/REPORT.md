@@ -15,7 +15,7 @@ Track F47-05 resolves two high-priority iOS 16.5 (`20F66`) issues on POCO X3 Pro
 
 ### 1. Live Evidence (`i16-f46`)
 
-From `gunwest:/home/gun/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log`:
+From `phone-host:/work/phone/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log`:
 
 - Line 4022: `libnfcrestore: f46-15: vayu_nfc_nodl_loop=1 active (park on DL refusal exit)`
 - Line 4352: `MiniAppleStockholm: nfcd[35] SetDownloadRequest(1) REFUSED: the PN553 is never put in download mode [+1.579438]`
@@ -24,7 +24,7 @@ From `gunwest:/home/gun/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f4
 
 ### 2. Disassembly Proof on Real iOS 16.5 (`20F66`) Binaries
 
-Inspected `/mnt/forge/vlad/hakios/legacy/sysimage/rootfs/usr/libexec/nfcd` and `20F66__iPhone10,3_6/dyld_shared_cache_arm64`:
+Inspected `/work/hakios/legacy/sysimage/rootfs/usr/libexec/nfcd` and `20F66__iPhone10,3_6/dyld_shared_cache_arm64`:
 
 | Link in Failure Chain | Image & Address | Instruction / Mechanism | Why F46-15 Missed It |
 | --- | --- | --- | --- |
@@ -68,12 +68,12 @@ All gated behind `vayu_nfc_nodl_loop=1` (default `0` = exact legacy behavior; la
 
 ## Deliverables
 
-All deliverables live strictly in `/home/vlad/brawl2/f47-work/f47_05_i16_nfcd_cam_exif/`:
+All deliverables live strictly in `/work/port/f47-work/f47_05_i16_nfcd_cam_exif/`:
 
-1. [vayu_i16_f47_05_logic.h](file:///home/vlad/brawl2/f47-work/f47_05_i16_nfcd_cam_exif/vayu_i16_f47_05_logic.h) — Pure freestanding C11/C++17 logic header (boot-arg parser, `nfcd` zero-respawn state machine, PN553 DL safety invariant, flash settle gate, EXIF orientation/flash mappers).
-2. [apply_f47_05_i16_nfcd_cam.py](file:///home/vlad/brawl2/f47-work/f47_05_i16_nfcd_cam.py) — 2-pass idempotent, brace-checked patcher for `inject_nfcrestore.m`, `camera_isp.h`, `camera_isp.c`, `camera_device.c`.
-3. [test_f47_05.c](file:///home/vlad/brawl2/f47-work/f47_05_i16_nfcd_cam_exif/test_f47_05.c) — Host unit test suite (180 assertions covering boot-arg parsing, `nfcd` intra-cache `atexit`/openSession/interpose/SIGTERM/clean-exit paths, flash settle timing/timeout/default-off, and binary TIFF/EXIF APP1 tag order & values).
-4. [REPORT.md](file:///home/vlad/brawl2/f47-work/f47_05_i16_nfcd_cam_exif/REPORT.md) — This report.
+1. [vayu_i16_f47_05_logic.h](vayu_i16_f47_05_logic.h) — Pure freestanding C11/C++17 logic header (boot-arg parser, `nfcd` zero-respawn state machine, PN553 DL safety invariant, flash settle gate, EXIF orientation/flash mappers).
+2. apply_f47_05_i16_nfcd_cam.py — 2-pass idempotent, brace-checked patcher for `inject_nfcrestore.m`, `camera_isp.h`, `camera_isp.c`, `camera_device.c`.
+3. [test_f47_05.c](test_f47_05.c) — Host unit test suite (180 assertions covering boot-arg parsing, `nfcd` intra-cache `atexit`/openSession/interpose/SIGTERM/clean-exit paths, flash settle timing/timeout/default-off, and binary TIFF/EXIF APP1 tag order & values).
+4. [REPORT.md](REPORT.md) — This report.
 
 ---
 
@@ -87,4 +87,4 @@ All deliverables live strictly in `/home/vlad/brawl2/f47-work/f47_05_i16_nfcd_ca
 | `apply_f47_05_i16_nfcd_cam.py` `--dry-run`, Pass 1, `--check`, Pass 2 + `sha256sum -c` + brace checks | **PASS** (0-byte diff on Pass 2 across all 4 files) |
 | iOS 16.5 ARM64 `xnu-clang -O2 -Wall -Wextra -Werror -Wl,-adhoc_codesign` -> `libnfcrestore.dylib` (68 KiB) | **PASS** (`12/12` `pack_ios_userland.macho_check()`, `CS_ADHOC 0x20002`, 17/17 page hashes, 64-byte `__DATA,__interpose` for `IOConnectCallScalarMethod`, `IOConnectCallMethod`, `exit`, `_exit`, plus `_atexit` lazy-bind & `openSession:error:`) |
 | iOS 16.5 ARM64 `xnu-clang -O2 -Wl,-adhoc_codesign` -> `libhakios.media.dylib` (372 KiB, 7 camera sources) | **PASS** (`12/12` `pack_ios_userland.macho_check()`, `CS_ADHOC 0x20002`, 93/93 page hashes, `vayu_cam_flash_settle` + `DeviceOrientation` + ascending EXIF `0x9000 < 0x9209 < 0x920A` verified) |
-| Read-only & cleanup check | **PASS** (all `/tmp/f47_05_*` removed via `trap`; live `build:/mnt/rb3/hakios-spill/i16-f12/` timestamps untouched) |
+| Read-only & cleanup check | **PASS** (all `/tmp/f47_05_*` removed via `trap`; live `build:/work/spill/i16-f12/` timestamps untouched) |

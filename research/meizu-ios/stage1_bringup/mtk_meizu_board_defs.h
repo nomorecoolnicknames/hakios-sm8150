@@ -103,7 +103,7 @@
 #if defined(TARGET_MEIZU_PRO7)
 /* -------------------------------------------------------------------------
  * Meizu PRO 7 Standard (M1792L / pro7s) — MediaTek MT6757CD (Helio P25)
- * Attached on gunwest 1-9.4 (unlocked Orange State, full backup on n8n).
+ * Attached on phone-host 1-9.4 (unlocked Orange State, full backup on lab-host).
  * Boot header: Android v0 (Nougat, 4.4 stock kernel).
  * BROM: hw_code = 0x551 (verify vs 0x688 variant!), dacode = 0x6757.
  * ------------------------------------------------------------------------- */

@@ -1,7 +1,7 @@
 # P7W3-05 — Meizu PRO 7 Cellular Modem iOS 16.5 Bridge (`CCMNI1` -> `pdp_ip0` + `/dev/mtk-at` + `/dev/meizu-voice` + `mtk_at_ctshim_adapter`)
 
 **Target:** Meizu PRO 7 / PRO 7S (`MT6757` / `MT6757CD`, ARMv8.0-A Cortex-A53) on HakiOS (XNU-8796 + iOS 16.5)  
-**Deliverables Directory:** `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/`  
+**Deliverables Directory:** `/work/port/meizu-pro7-wave3/p7w3_05_modem_calls_lte/`  
 **Safety Policy:** Strict `meizu_ccci=0` default -> **0 MMIO reads/writes, 0 interfaces, 0 devfs nodes**. Never collides with `vayu_cell_net` or QEMU (`pdp_ip0` attach is guarded by `meizu_ccci=2` AND `ifnet_find_by_name("pdp_ip0")`). Uses `delay()` (never `clock_delay_usec`). Strictly synthetic `001-01` PLMN / `55501xx` / RFC IP test placeholders — **zero real phone numbers, IMEIs, ICCIDs, IMSIs, or secrets**.
 
 ---
@@ -10,11 +10,11 @@
 
 | File | Description |
 | --- | --- |
-| [mtk_pro7_modem_ios_bridge_logic.h](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/mtk_pro7_modem_ios_bridge_logic.h) | Pure freestanding C11 (`-DKERNEL` + host) implementing `CCMNI1` (`CH 20/22`) `pdp_ip0` (`MTU 1410`) raw IPv4/IPv6 header strip/prepend & ring accounting, `UART2` (`CH 10/12`) bounded AT stream assembly & URC demux, full MediaTek AT parser/builder FSM (SIM, Network/CSQ, LTE PDP, Voice `+ECPI`/`+CLCC`/`+CLIP`, SMS PDU `AT+CMGF=0`/`AT+CMGS`/`+CMT`), `MTK_AFE` `MOD_DAI`/`PCM2` voice audio handoff state, and exact binary ABI exporters for iOS 16.5 `ctshimd` (`152 B` `vayu_cell_record`) & `apphangd` (`vayu_voice_record` + `VAYU_VOICE_IOC_RECORD`). |
-| [mtk_pro7_modem_ios_bridge.c](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/mtk_pro7_modem_ios_bridge.c) | XNU-8796 `bsd/dev/` kernel module attaching `pdp_ip0` (`IFT_CELLULAR`, `DLT_RAW`, `MTU 1410`, only when `meizu_ccci=2` and not already owned), `/dev/mtk-at`, `/dev/meizu-voice`, `/dev/meizu-cell`, `SYSCTL_DECL(_kern_meizu);`, and `sysctl kern.meizu.modem_status`. |
-| [mtk_at_ctshim_adapter.c](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/mtk_at_ctshim_adapter.c) | Native iOS 16.5 ARMv8.0-A userland daemon (`/redwood/bin/mtk_at_ctshim_adapter`) bridging `/dev/mtk-at` ↔ `ctshimd` (`vayu_cell_record` + Darwin `network_change` notify) & `apphangd` (`/dev/meizu-voice`) + `pdp_ip0` `SIOCSIFADDR`/`SIOCSIFNETMASK`/`SIOCSIFMTU`/`SIOCSIFFLAGS` & DNS config, with self-contained `--dry-run` self-test mode (`34/34` checks). |
-| [test_p7w3_05_modem.c](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/test_p7w3_05_modem.c) | Host C11 ASan/UBSan test suite (`263` assertions) covering `meizu_ccci=0` zero-interference, `CCMNI1` IPv4/IPv6 TX/RX & drops, `UART2` chunked line assembly & URC demux, SIM/Network/CSQ/PDP FSM, `+ECPI`/`+CLCC`/`+CLIP` voice lifecycle + `PCM2` handoff, SMS PDU encode/decode, and malformed input rejection. |
-| [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_05_modem_calls_lte/REPORT.md) | This architecture, AT-to-iOS mapping, and verification report. |
+| [mtk_pro7_modem_ios_bridge_logic.h](mtk_pro7_modem_ios_bridge_logic.h) | Pure freestanding C11 (`-DKERNEL` + host) implementing `CCMNI1` (`CH 20/22`) `pdp_ip0` (`MTU 1410`) raw IPv4/IPv6 header strip/prepend & ring accounting, `UART2` (`CH 10/12`) bounded AT stream assembly & URC demux, full MediaTek AT parser/builder FSM (SIM, Network/CSQ, LTE PDP, Voice `+ECPI`/`+CLCC`/`+CLIP`, SMS PDU `AT+CMGF=0`/`AT+CMGS`/`+CMT`), `MTK_AFE` `MOD_DAI`/`PCM2` voice audio handoff state, and exact binary ABI exporters for iOS 16.5 `ctshimd` (`152 B` `vayu_cell_record`) & `apphangd` (`vayu_voice_record` + `VAYU_VOICE_IOC_RECORD`). |
+| [mtk_pro7_modem_ios_bridge.c](mtk_pro7_modem_ios_bridge.c) | XNU-8796 `bsd/dev/` kernel module attaching `pdp_ip0` (`IFT_CELLULAR`, `DLT_RAW`, `MTU 1410`, only when `meizu_ccci=2` and not already owned), `/dev/mtk-at`, `/dev/meizu-voice`, `/dev/meizu-cell`, `SYSCTL_DECL(_kern_meizu);`, and `sysctl kern.meizu.modem_status`. |
+| [mtk_at_ctshim_adapter.c](mtk_at_ctshim_adapter.c) | Native iOS 16.5 ARMv8.0-A userland daemon (`/redwood/bin/mtk_at_ctshim_adapter`) bridging `/dev/mtk-at` ↔ `ctshimd` (`vayu_cell_record` + Darwin `network_change` notify) & `apphangd` (`/dev/meizu-voice`) + `pdp_ip0` `SIOCSIFADDR`/`SIOCSIFNETMASK`/`SIOCSIFMTU`/`SIOCSIFFLAGS` & DNS config, with self-contained `--dry-run` self-test mode (`34/34` checks). |
+| [test_p7w3_05_modem.c](test_p7w3_05_modem.c) | Host C11 ASan/UBSan test suite (`263` assertions) covering `meizu_ccci=0` zero-interference, `CCMNI1` IPv4/IPv6 TX/RX & drops, `UART2` chunked line assembly & URC demux, SIM/Network/CSQ/PDP FSM, `+ECPI`/`+CLCC`/`+CLIP` voice lifecycle + `PCM2` handoff, SMS PDU encode/decode, and malformed input rejection. |
+| [REPORT.md](REPORT.md) | This architecture, AT-to-iOS mapping, and verification report. |
 
 ---
 
@@ -82,7 +82,7 @@
 
 ## 4. Verification Results (Executed on `build` VM in Temporary `mktemp -d` Workspace)
 
-All temporary build files were created inside `/mnt/rb3/hakios-spill/p7w3_05.XXXXXX` with `trap "rm -rf $TD" EXIT` and automatically cleaned up. Zero live trees were mutated and zero binaries remain in the workspace.
+All temporary build files were created inside `/work/spill/p7w3_05.XXXXXX` with `trap "rm -rf $TD" EXIT` and automatically cleaned up. Zero live trees were mutated and zero binaries remain in the workspace.
 
 | Verification Check | Toolchain & Flags | Result |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# build_i27_media_bridge.sh -- Build arm64e iOS 27 libhakios.media.dylib + cam27_photo on macbuild.
+# build_i27_media_bridge.sh -- Build arm64e iOS 27 libhakios.media.dylib + cam27_photo on mac-host.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_i27_media_bridge.sh /path/to/ul/userland/src /path/to/out_dir
 #
 # Notes:

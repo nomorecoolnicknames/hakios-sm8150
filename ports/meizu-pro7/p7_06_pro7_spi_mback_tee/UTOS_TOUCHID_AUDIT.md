@@ -1,6 +1,6 @@
 # Microtrust `uTOS` (`TEEI`) & Touch ID Forensic Audit — Meizu PRO 7 (`MT6757CD`)
 
-> **Scope & Clean-Room Rule:** Read-only forensic audit of the real stock PRO 7 device tree ([pro7s-stock-boot-dtb.dts](file:///home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts)) and the Meizu PRO 7 Linux 4.4 vendor kernel source tree on `n8n` (`/srv/forge/android/pro7s-kernel-lts44/`). **Zero vendor TEE binaries, TA blobs, or cryptographic keys are extracted, stored, or touched.**
+> **Scope & Clean-Room Rule:** Read-only forensic audit of the real stock PRO 7 device tree (pro7s-stock-boot-dtb.dts) and the Meizu PRO 7 Linux 4.4 vendor kernel source tree on `lab-host` (`/srv/forge/android/pro7s-kernel-lts44/`). **Zero vendor TEE binaries, TA blobs, or cryptographic keys are extracted, stored, or touched.**
 
 ---
 

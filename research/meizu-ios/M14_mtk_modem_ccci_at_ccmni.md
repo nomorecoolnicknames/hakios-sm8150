@@ -5,7 +5,7 @@
 - **MT6757CD** (Helio P25 — **Meizu PRO 7 Standard**)
 - **MT6799** (Helio X30 — **Meizu PRO 7 Plus**)
 
-**Method:** Read-only web/GitHub research plus direct line-count/section comparison against the existing Qualcomm modem implementation in this workspace ([hakios.mpss.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.mpss.c), [hakios.qmi.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.qmi.c), [hakios.ipa.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.ipa.c), [hakios.cell.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.cell.c), [hakios.nas.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.nas.c)) and the MX6 report ([M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md)).
+**Method:** Read-only web/GitHub research plus direct line-count/section comparison against the existing Qualcomm modem implementation in this workspace (hakios.mpss.c, hakios.qmi.c, hakios.ipa.c, hakios.cell.c, hakios.nas.c) and the MX6 report (M5-mx6-mt6797.md).
 
 ---
 
@@ -35,7 +35,7 @@ All three SoCs rely on MediaTek's proprietary **Enhanced CCCI (ECCCI)** framewor
 - **Meizu MX6 (MT6797) official/community kernel trees confirmed:**
   - Official Meizu repo: `meizuosc/m685` (GitHub)
   - Community mirror: `mirsys/mt6797` (GitHub)
-  - Active LineageOS 20 / A13 MX6 3.18.22 trees cited in [M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md#L11-L15): `ReMeizu/android_kernel_meizu_mt6797` (`mx6-3.18-a13` / `mx6-k41`) and `nomorecoolnicknames/android_kernel_meizu_m95` (`lineage-20.0`).
+  - Active LineageOS 20 / A13 MX6 3.18.22 trees cited in M5-mx6-mt6797.md: `ReMeizu/android_kernel_meizu_mt6797` (`mx6-3.18-a13` / `mx6-k41`) and `nomorecoolnicknames/android_kernel_meizu_m95` (`lineage-20.0`).
 - **Other relevant public references:**
   - `deadman96385/android_kernel_zte_mt6761` (`drivers/misc/mediatek/eccci/hif/ccci_hif_cldma.c`) — clean modern `eccci` HIF CLDMA reference.
   - `Comsecuris/mtk-baseband-sanctuary` — legacy `eccci`/`dual_ccci` code plus `md1img` extraction/analysis tools.
@@ -68,7 +68,7 @@ Do **not** confuse upstream `CONFIG_MTK_T7XX` (`drivers/net/wwan/t7xx`, Linux 5.
 | Embedded MCU refs | Public briefs mention MIPS interAptiv MCU subsystems | Public briefs mention ARM Cortex-R4 | Public briefs mention MIPS interAptiv MCU subsystems |
 | Driver subsystem | `eccci` + `CLDMA` + `CCIF/PCCIF` | `eccci` + `CLDMA` + `CCIF/PCCIF` | `eccci` + `CLDMA` (verify vs. `DPMAIF` in 4.4 tree) |
 | Public Meizu kernel | **Confirmed** (`meizuosc/m685`, `ReMeizu/android_kernel_meizu_mt6797`) | **Not confirmed** (check vendor releases) | **Not confirmed** (check vendor releases) |
-| Proven modem on device | **Confirmed** on LOS20/A13 3.18.22: SIM, `ccmni0`, IMS SMS, VoLTE ([M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md#L26)) | Unknown in local reports | Unknown in local reports |
+| Proven modem on device | **Confirmed** on LOS20/A13 3.18.22: SIM, `ccmni0`, IMS SMS, VoLTE (M5-mx6-mt6797.md) | Unknown in local reports | Unknown in local reports |
 
 > **Important verification item for MT6799:** MediaTek introduced `DPMAIF` (Data Path Modem Application Interface) in later Gen93+ modems alongside `CCCI`. Verify in the actual MT6799 stock kernel/DTS whether `MD1` data path uses pure `CLDMA` or `CLDMA` + `DPMAIF`.
 
@@ -134,7 +134,7 @@ From MediaTek `mt_ccci_common.h`:
 - Each active PDN maps to a virtual interface (`ccmni0`, `ccmni1`, … — e.g., default internet, IMS/VoLTE, MMS).
 - TX (`ccmni_start_xmit`): prepend 16-byte `ccci_header` → submit GPD on CLDMA net TX queue → kick doorbell.
 - RX: harvest completed RGPD → strip 16-byte `ccci_header` → hand raw IPv4/IPv6 packet to network stack.
-- On XNU/HakiOS, the existing fake-Ethernet shim pattern in [hakios.cell.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.cell.c) (358 lines) can be reused **almost verbatim** to adapt raw IP from `ccmni0` to XNU's `ifnet` / iOS expectations!
+- On XNU/HakiOS, the existing fake-Ethernet shim pattern in hakios.cell.c (358 lines) can be reused **almost verbatim** to adapt raw IP from `ccmni0` to XNU's `ifnet` / iOS expectations!
 
 ### 2.6 `ccci_fsd` & `ccci_rpc` — The Mandatory Support Daemons
 - **`ccci_fsd`** (channel `14/15`): Modem has no eMMC/UFS access, so it sends POSIX-like RPC requests (`FS_CCCI_OP_ID` in `ccci_fsd.h`):
@@ -168,7 +168,7 @@ From MediaTek `mt_ccci_common.h`:
 
 ## 3. Head-to-Head: MediaTek (`CCCI/CLDMA/AT/CCMNI`) vs. Qualcomm SM8150/SM7325 (`HakiOS`)
 
-Measured directly from `/home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/` (**8,781 total LOC**):
+Measured directly from `/work/port/hackios-xnu-kernel-vayu/drivers/modem/` (**8,781 total LOC**):
 
 | Layer | Qualcomm HakiOS (Measured in Repo) | MediaTek `MD1` Equivalent | Winner |
 |---|---|---|---|
@@ -225,7 +225,7 @@ Measured directly from `/home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/
 - Bring up 1× RX and 1× TX CLDMA net ring (`CCCI_CCMNI1_RX/TX` = `20/22` — verify per target).
 - Frame outgoing IPv4/IPv6 packets with the 16-byte `ccci_header` + proper cache maintenance (`dc civac`).
 - Activate PDP context via `AT+CGDCONT` + `AT+CGACT` (or MTK `AT+EGDCONT` / `AT+EGACT` / `AT+EGTYPE` as captured in Phase 0) and query IP/DNS via `AT+CGPADDR`.
-- Plug raw IP straight into XNU using the existing [hakios.cell.c](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/hakios.cell.c) fake-Ethernet shim.
+- Plug raw IP straight into XNU using the existing hakios.cell.c fake-Ethernet shim.
 - **Milestone 3:** Working LTE IPv4 connectivity (`ping`, HTTP/TLS) over `ccmni0`.
 
 ### Phase 5 — Voice Calls (Separate, Major Effort)
@@ -238,7 +238,7 @@ Measured directly from `/home/vlad/brawl2/hackios-xnu-kernel-vayu/drivers/modem/
 ---
 
 ## 5. Key Risks & Unknowns Requiring Hardware/Source Verification
-1. **Meizu MX6 (MT6797) is by far the best first MTK target** for modem research because official/working kernel trees (`meizuosc/m685`, `ReMeizu/android_kernel_meizu_mt6797`) exist and cellular/IMS is already proven on the lab device ([M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md#L26)).
+1. **Meizu MX6 (MT6797) is by far the best first MTK target** for modem research because official/working kernel trees (`meizuosc/m685`, `ReMeizu/android_kernel_meizu_mt6797`) exist and cellular/IMS is already proven on the lab device (M5-mx6-mt6797.md).
 2. **Exact `CLDMA` register map, `CCCI_CH` port table, and `ccci_header.packet_len` rules** differ slightly across `eccci` generations and must be taken directly from each target's vendor kernel source — never guessed across SoCs (especially **MT6799**, which may use `DPMAIF` or a newer `CLDMA` layout).
 3. **Cache coherency & EMI-MPU:** Wrong cache maintenance on TGPD/RGPD rings corrupts packets silently; touching any EMI-MPU-protected `MD1` DRAM triggers an instant hardware fault/watchdog reset.
 4. **NVRAM / `ccci_fsd` writes & safety:** Test `ccci_fsd` strictly read-only against a backup copy first — buggy `WRITE`/`RESTORE` handlers can corrupt real `nvdata`/`protect_f`/`protect_s` calibration/IMEI!

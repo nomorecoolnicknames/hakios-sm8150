@@ -1,7 +1,7 @@
 # F42-08 — macOS 13.4 Real Aqua Desktop `WindowServer` Handover + Trackpad + Apple USB `05ac:12a8` + BCB Forensic Root-Cause Report (`vayu`, SM8150)
 
-**Target kernel tree:** `build:/mnt/rb3/hakios-spill/mac-f12/tree` (XNU 22.5.0 / macOS 13.4 `arm64`, on top of `f41`)  
-**Deliverables directory:** `/home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/`  
+**Target kernel tree:** `build:/work/spill/mac-f12/tree` (XNU 22.5.0 / macOS 13.4 `arm64`, on top of `f41`)  
+**Deliverables directory:** `/work/port/f42-work/f42_08_mac13_aqua_desktop/`  
 **Constraints:** Zero physical phone access, zero Codex invocations, zero DualSense/gamepad code, zero secrets, strictly opt-in default-off boot-args.
 
 ---
@@ -86,20 +86,20 @@ Derived directly from `mac13-f41-probe.img` (`3155 B`) with 5 clean additions (`
 
 ## 4. Deliverables & Verification Results
 
-All files written into `/home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/`:
+All files written into `/work/port/f42-work/f42_08_mac13_aqua_desktop/`:
 
-1. [`REPORT.md`](file:///home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/REPORT.md) — Forensic diff and exact root-cause proof.
-2. [`vayu_mac13_f42_logic.h`](file:///home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/vayu_mac13_f42_logic.h) — Pure C11 zero-float host-testable logic for the VFS `MNT_UNION` `getdirentries64` EOF state machine, 64B row alignment + `gpuSurfaceWords` + `macos_display_fix`/`fb_rf` display metrics, USBMux `quiesce_soft` reset, and cmdline validator.
-3. [`apply_f42_08_mac13.py`](file:///home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/apply_f42_08_mac13.py) — Brace-checked, 2-pass idempotent patcher for `mac-f12/tree`.
-4. [`mac13_f42_cmdline.txt`](file:///home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/mac13_f42_cmdline.txt) — Ready-to-pack cmdline (`3243 B`, `+355 = 3598/4095 B`).
-5. [`test_f42_08_mac13.c`](file:///home/vlad/brawl2/f42-work/f42_08_mac13_aqua_desktop/test_f42_08_mac13.c) — C11 ASan+UBSan host unit test suite.
+1. [`REPORT.md`](REPORT.md) — Forensic diff and exact root-cause proof.
+2. [`vayu_mac13_f42_logic.h`](vayu_mac13_f42_logic.h) — Pure C11 zero-float host-testable logic for the VFS `MNT_UNION` `getdirentries64` EOF state machine, 64B row alignment + `gpuSurfaceWords` + `macos_display_fix`/`fb_rf` display metrics, USBMux `quiesce_soft` reset, and cmdline validator.
+3. [`apply_f42_08_mac13.py`](apply_f42_08_mac13.py) — Brace-checked, 2-pass idempotent patcher for `mac-f12/tree`.
+4. [`mac13_f42_cmdline.txt`](mac13_f42_cmdline.txt) — Ready-to-pack cmdline (`3243 B`, `+355 = 3598/4095 B`).
+5. [`test_f42_08_mac13.c`](test_f42_08_mac13.c) — C11 ASan+UBSan host unit test suite.
 
 ### Verification Summary
 
 - **C11 ASan+UBSan Host Tests (`gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -O2 -g`):**
   - Compiled cleanly (`0` warnings, `0` errors).
   - Executed `./test_f42_08_mac13` → **`334 checks, 0 failures`** (exact reproduction of the `mac13-f38..f41` `bluetoothd`-only hidden-`WindowServer` bug, exhaustive buffer sizes `1..64` verifying full `aqua-final` traversal, 3-layer stacks, empty upper layer, 64B row alignment `4320 -> 4352` / `9600`, `macos_display_fix=1`/`fb_rf=1`, USBMux `quiesce_soft`, and live `mac13_f42_cmdline.txt` validation).
-- **2-Pass Patcher Idempotency & Brace Check (verified against real copies of `build:/mnt/rb3/hakios-spill/mac-f12/tree`):**
+- **2-Pass Patcher Idempotency & Brace Check (verified against real copies of `build:/work/spill/mac-f12/tree`):**
   - `--check`: `changed=3` (`bsd/vfs/vfs_syscalls.c`, `bsd/dev/vayu_adreno.c`, `bsd/dev/vayu_usbnet_ecm.c`), `0` brace errors.
   - Pass 1: `changed=3`, `0` brace errors.
   - Pass 2: `changed=0` (**100% idempotent**).

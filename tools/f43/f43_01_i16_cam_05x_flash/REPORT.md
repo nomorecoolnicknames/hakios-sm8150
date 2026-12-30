@@ -29,18 +29,18 @@
 
 ---
 
-## Deliverables (`/home/vlad/brawl2/f43-work/f43_01_i16_cam_05x_flash/`)
+## Deliverables (`/work/port/f43-work/f43_01_i16_cam_05x_flash/`)
 
 | File | Purpose |
 |---|---|
-| [`cam_flash_f43_logic.h`](file:///home/vlad/brawl2/f43-work/f43_01_i16_cam_05x_flash/cam_flash_f43_logic.h) | Pure C11 header (zero Apple/iOS headers): boot-arg parser, umbrella/DualWide/defaultZoom/2-stop pill policy, flash clamp/trigger/deadline/stop policy, AVGestalt & FCS rear flash matchers, AE dark sanitizer, NV12->RGB24 + P6 PPM writer. |
-| [`apply_f43_01_i16_cam_flash.py`](file:///home/vlad/brawl2/f43-work/f43_01_i16_cam_flash/apply_f43_01_i16_cam_flash.py) | Idempotent patcher (`--dry-run` / `--check` / `--apply`, `--src-dir`) with lexical C brace checking across all 8 target files. |
-| [`test_f43_01.c`](file:///home/vlad/brawl2/f43-work/f43_01_i16_cam_05x_flash/test_f43_01.c) | C11 ASan+UBSan unit test suite (runs standalone or with `-DVAYU_TEST_WITH_F42_HDR`). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f43-work/f43_01_i16_cam_05x_flash/REPORT.md) | This verification summary. |
+| [`cam_flash_f43_logic.h`](cam_flash_f43_logic.h) | Pure C11 header (zero Apple/iOS headers): boot-arg parser, umbrella/DualWide/defaultZoom/2-stop pill policy, flash clamp/trigger/deadline/stop policy, AVGestalt & FCS rear flash matchers, AE dark sanitizer, NV12->RGB24 + P6 PPM writer. |
+| [`apply_f43_01_i16_cam_flash.py`](apply_f43_01_i16_cam_flash.py) | Idempotent patcher (`--dry-run` / `--check` / `--apply`, `--src-dir`) with lexical C brace checking across all 8 target files. |
+| [`test_f43_01.c`](test_f43_01.c) | C11 ASan+UBSan unit test suite (runs standalone or with `-DVAYU_TEST_WITH_F42_HDR`). |
+| [`REPORT.md`](REPORT.md) | This verification summary. |
 
 ---
 
-## Exact Anchors Verified Against Live `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/`
+## Exact Anchors Verified Against Live `build:/work/spill/i16-f12/ul/userland/src/`
 
 - `cam_05x_f42_logic.h:515` (`vayu_f42_cap_default_zoom_for_mode_device`) — unique match, brace check OK
 - `inject_app.c:19, 104, 129, 359, 554, 818, 861, 1015, 1110, 2760` — all 9 anchors unique match, brace check OK

@@ -7,10 +7,10 @@ This deliverable ports the proven Round `f37b` networking, USB self-heal, Wi-Fi 
 Every behavioral change is **strictly opt-in and default-off (`=0`)**, gated behind the Round `f38` umbrella boot-arg `vayu_i27_f38=1` (with domain isolation for `vayu_cell27=1` and explicit opt-in for `vayu_wifi_awdl=1`) plus individual override flags (`=0` / `=N`) that always win over the umbrella.
 
 ### Deliverables
-- Patch script (idempotent, supports flat `i27_k/` and full XNU tree): [apply_n08_i27_net.py](file:///home/vlad/brawl2/f38-work/neon/n08_i27_net_bt_lte/apply_n08_i27_net.py)
-- C11 unit-test source: [test_n08_i27_net.c](file:///home/vlad/brawl2/f38-work/neon/n08_i27_net_bt_lte/test_n08_i27_net.c)
-- Compiled C11 test binary (`-std=c11 -Wall -Wextra -Werror -O2`): [test_n08_i27_net](file:///home/vlad/brawl2/f38-work/neon/n08_i27_net_bt_lte/test_n08_i27_net)
-- Technical report: [REPORT.md](file:///home/vlad/brawl2/f38-work/neon/n08_i27_net_bt_lte/REPORT.md)
+- Patch script (idempotent, supports flat `i27_k/` and full XNU tree): [apply_n08_i27_net.py](apply_n08_i27_net.py)
+- C11 unit-test source: [test_n08_i27_net.c](test_n08_i27_net.c)
+- Compiled C11 test binary (`-std=c11 -Wall -Wextra -Werror -O2`): test_n08_i27_net
+- Technical report: [REPORT.md](REPORT.md)
 
 ---
 
@@ -116,6 +116,6 @@ Every behavioral change is **strictly opt-in and default-off (`=0`)**, gated beh
    - 0 forbidden `i16`-only symbols in code (`vayu_cpufreq_display_is_off`, `vayu_usbnet_inval`, `vayu_scan_tx_frame_vdev`, `vayu_net_bssid_tail_for_log`).
    - All 15 cross-TU declarations verified present in `i27_k` headers.
    - All 19 modified/created C files have balanced braces and parentheses.
-4. **C11 Unit Tests (`/home/vlad/rebench-tools/env/bin/gcc -std=c11 -Wall -Wextra -Werror -O2`):**
+4. **C11 Unit Tests (`/work/home/rebench-tools/env/bin/gcc -std=c11 -Wall -Wextra -Werror -O2`):**
    - Compiled with **0 warnings / 0 errors**.
    - **ALL 9/9 TESTS PASSED**: `umbrella_default_off_and_overrides`, `usb_vbus_and_poll_interval`, `usb_recovery_set_config_minus71_and_ep0_wb_dma`, `wifi_roam_tx_fail_backoff_and_prune`, `awdl_mac_action_frame_election_and_snap`, `bt_ble_fix_0xfce9_bridge_and_h4_safety`, `lte_tx_nopad_ap_wan_route_and_dl_fix5`, `lte_signal_fix_and_glink_idle`, `cmdline_budget_with_umbrella`.

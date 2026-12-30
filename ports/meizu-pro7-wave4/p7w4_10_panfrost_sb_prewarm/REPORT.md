@@ -1,9 +1,9 @@
 # P7W4-10 Engineering Report — Meizu PRO 7 Panfrost Midgard v5 (`Mali-T880 MP2`) SpringBoard & Video Shader Pre-Warmer + Staged Boot Presets
 
 - **Target Device:** Meizu PRO 7 Standard (`pro7s`, M1792L) — `MT6757CD` (Helio P25, 8× Cortex-A53 **ARMv8.0-A**), `4 GB` LPDDR4X, **ARM Mali-T880 MP2** (`GPU_PROD_ID = 0x0880`, `SHADER_PRESENT = 0x3`, Panfrost **Midgard v5**, `PAN_ARCH = 5`), iOS 16.5 (`XNU-8796`).
-- **Deliverables Directory:** `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/`
+- **Deliverables Directory:** `/work/port/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/`
 - **Runtime Binary Path:** `/redwood/bin/pro7_panfrost_sb_prewarm` (dynamically loads `/redwood/lib/libOSMesa.8.dylib` and `IOKit.framework/IOKit` via `dlopen`/`dlsym`; links **only** `/usr/lib/libSystem.B.dylib`).
-- **Safety & Hygiene:** Zero phone touches, zero live tree mutations, zero binaries left in workspace, zero secrets. All host sanitizer suites and `xnu-clang` iOS 16.5 `arm64` cross-builds ran inside an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w4_10.XXXXXX` sandbox cleaned up via `trap 'rm -rf "$TD"' EXIT`.
+- **Safety & Hygiene:** Zero phone touches, zero live tree mutations, zero binaries left in workspace, zero secrets. All host sanitizer suites and `xnu-clang` iOS 16.5 `arm64` cross-builds ran inside an ephemeral `mktemp -d /work/spill/p7w4_10.XXXXXX` sandbox cleaned up via `trap 'rm -rf "$TD"' EXIT`.
 
 ---
 
@@ -11,11 +11,11 @@
 
 | File | Role |
 |---|---|
-| [`pro7_panfrost_prewarm_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/pro7_panfrost_prewarm_logic.h) | Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only; zero libc, zero libm, zero heap). Embeds all **8** Midgard v5-tuned GLES2/GLSL 100 SpringBoard/CoreAnimation/Video shader pairs, implements the GLSL ES 1.00 syntax/precision/varying & Midgard v5 hazard verifier (rejecting `dFdx`/`dFdy`/`fwidth`/`GL_OES_standard_derivatives`, `half`/`float16_t`, GLSL 300+/`layout()`, and `while` loops), per-shader & total timing/budget evaluator (`PASS`/`WARN`/`FAIL`/`SKIP`), strict RFC 8259 JSON & human table formatters, and staged boot-arg invariant validator. |
-| [`pro7_panfrost_sb_prewarm.c`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/pro7_panfrost_sb_prewarm.c) | Native iOS 16.5 ARMv8.0-A executable (`/redwood/bin/pro7_panfrost_sb_prewarm`). Loads `/redwood/lib/libOSMesa.8.dylib` via `dlopen` (zero compile-time Mesa/GL headers), creates a `64×64` RGBA8 `OSMesa` context, compiles & links all 8 shader programs, executes `1×` offscreen `64×64` draw + `glFinish()` (+ `rwa_finish()` if exported) per program while verifying non-zero pixel writeback, dynamically queries `RedwoodMali` IOKit (`kPanfrostGetParam = 0x44`, verifying `GPU_ID == 0x0880` & `SHADER_PRESENT == 0x3`), and provides `--dry-run --json` for host/device verification without GPU. |
-| [`pro7_springboard_vcodec_presets.json`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/pro7_springboard_vcodec_presets.json) | Verified 6-stage one-variable-per-run PRO 7 boot-arg preset catalog (`stage1_hello` → `stage2_usb_emmc` → `stage3_sb_softpipe` → `stage4_sb_panfrost_mali` → `stage5_sb_vcodec_hw` → `stage6_full_daily_pro7`) enforcing `vayu_ruca_scoped=2`, `meizu_clks_fix=1`, `meizu_mali_sync=1`, `rwm_async=0 rwm_finish=1`, `pro7_a53_fast_blur=1`, `meizu_a53_tune=1`, and keeping `meizu_cam=0`/`meizu_ccci=0` gated for dedicated single-variable runs. |
-| [`test_p7w4_10_prewarm.c`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/test_p7w4_10_prewarm.c) | Host C11 ASan/UBSan verification suite (**279 assertions**, GCC + Clang) covering all 8 GLSL pairs, Midgard v5 negative hazard rejections, timing/budget & `0x0880` enforcement, RFC 8259 JSON escaping/truncation, live `pro7_springboard_vcodec_presets.json` validation, and end-to-end execution of `pro7_panfrost_sb_prewarm --dry-run --json`. |
-| [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/REPORT.md) | This report. |
+| [`pro7_panfrost_prewarm_logic.h`](pro7_panfrost_prewarm_logic.h) | Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only; zero libc, zero libm, zero heap). Embeds all **8** Midgard v5-tuned GLES2/GLSL 100 SpringBoard/CoreAnimation/Video shader pairs, implements the GLSL ES 1.00 syntax/precision/varying & Midgard v5 hazard verifier (rejecting `dFdx`/`dFdy`/`fwidth`/`GL_OES_standard_derivatives`, `half`/`float16_t`, GLSL 300+/`layout()`, and `while` loops), per-shader & total timing/budget evaluator (`PASS`/`WARN`/`FAIL`/`SKIP`), strict RFC 8259 JSON & human table formatters, and staged boot-arg invariant validator. |
+| [`pro7_panfrost_sb_prewarm.c`](pro7_panfrost_sb_prewarm.c) | Native iOS 16.5 ARMv8.0-A executable (`/redwood/bin/pro7_panfrost_sb_prewarm`). Loads `/redwood/lib/libOSMesa.8.dylib` via `dlopen` (zero compile-time Mesa/GL headers), creates a `64×64` RGBA8 `OSMesa` context, compiles & links all 8 shader programs, executes `1×` offscreen `64×64` draw + `glFinish()` (+ `rwa_finish()` if exported) per program while verifying non-zero pixel writeback, dynamically queries `RedwoodMali` IOKit (`kPanfrostGetParam = 0x44`, verifying `GPU_ID == 0x0880` & `SHADER_PRESENT == 0x3`), and provides `--dry-run --json` for host/device verification without GPU. |
+| [`pro7_springboard_vcodec_presets.json`](pro7_springboard_vcodec_presets.json) | Verified 6-stage one-variable-per-run PRO 7 boot-arg preset catalog (`stage1_hello` → `stage2_usb_emmc` → `stage3_sb_softpipe` → `stage4_sb_panfrost_mali` → `stage5_sb_vcodec_hw` → `stage6_full_daily_pro7`) enforcing `vayu_ruca_scoped=2`, `meizu_clks_fix=1`, `meizu_mali_sync=1`, `rwm_async=0 rwm_finish=1`, `pro7_a53_fast_blur=1`, `meizu_a53_tune=1`, and keeping `meizu_cam=0`/`meizu_ccci=0` gated for dedicated single-variable runs. |
+| [`test_p7w4_10_prewarm.c`](test_p7w4_10_prewarm.c) | Host C11 ASan/UBSan verification suite (**279 assertions**, GCC + Clang) covering all 8 GLSL pairs, Midgard v5 negative hazard rejections, timing/budget & `0x0880` enforcement, RFC 8259 JSON escaping/truncation, live `pro7_springboard_vcodec_presets.json` validation, and end-to-end execution of `pro7_panfrost_sb_prewarm --dry-run --json`. |
+| [`REPORT.md`](REPORT.md) | This report. |
 
 ---
 
@@ -40,7 +40,7 @@ Cold shader compilation on 8× Cortex-A53 (`1.638`/`2.340 GHz`) + Panfrost Midga
 
 ## 3. Verified 6-Stage One-Variable-Per-Run Boot-Arg Preset Matrix
 
-Defined in [`pro7_springboard_vcodec_presets.json`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_10_panfrost_sb_prewarm/pro7_springboard_vcodec_presets.json) (`schema_version: p7w4_10.pro7_staged_presets.v1`):
+Defined in [`pro7_springboard_vcodec_presets.json`](pro7_springboard_vcodec_presets.json) (`schema_version: p7w4_10.pro7_staged_presets.v1`):
 
 | Stage | Preset ID | Single-Variable Delta Added | Pre-Warm Mode | Mandatory Safety & Fluency Flags Enforced | Rollback |
 |---:|---|---|---|---|---|
@@ -55,7 +55,7 @@ Defined in [`pro7_springboard_vcodec_presets.json`](file:///home/vlad/brawl2/mei
 
 ## 4. Verification Results (`build` VM Ephemeral Sandbox)
 
-All verification ran on `remeizu-build-base` inside `TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w4_10.XXXXXX)` with `trap 'rm -rf "$TD"' EXIT`:
+All verification ran on `build-host` inside `TD=$(mktemp -d /work/spill/p7w4_10.XXXXXX)` with `trap 'rm -rf "$TD"' EXIT`:
 
 ### 4.1 Freestanding Header & Host ASan+UBSan Test Suites
 
@@ -79,7 +79,7 @@ xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk \
   pro7_panfrost_sb_prewarm.c
 ```
 
-Audited via [`build_meizu_ios16_rootfs.py`](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump --scan-dir "$TD/stage"`):
+Audited via [`build_meizu_ios16_rootfs.py`](../../meizu-ios/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump --scan-dir "$TD/stage"`):
 
 | Artifact | Mach-O Header & Flags | File Size | Exec Size | Linked Libraries | ARMv8.0-A Traps | HINT NOPs (`--strict-hints`) | Status |
 |---|---|---:|---:|---|---:|---:|---|

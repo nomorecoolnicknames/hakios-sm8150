@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 apply_f43_09_mac13_cpufreq.py -- Brace-checked, 2-pass idempotent kernel patcher for
-build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c (Round F43-09).
+build:/work/spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c (Round F43-09).
 
 Adds opt-in boot-arg `cpufreq_busy_floor` (MHz, default 0 = disabled, e.g. cpufreq_busy_floor=1500):
   1. Struct governor: adds `uint32_t busy_floor_khz;`

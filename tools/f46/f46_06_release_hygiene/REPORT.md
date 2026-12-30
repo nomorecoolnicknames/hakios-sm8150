@@ -2,11 +2,11 @@
 
 - **Date:** 2026-12-21
 - **Scope Audited (Read-Only):**
-  - `/home/vlad/brawl2/f44-work/` (`67` files, `5.9 MiB` raw / `61` clean files, `1.70 MiB` after exclusions)
-  - `/home/vlad/brawl2/f45-work/` (`50` files incl. live `f45-work/shots/`, `8.7 MiB` raw / `46` clean files, `1.26 MiB` after exclusions)
-  - `/home/vlad/brawl2/meizu-ios-research/` (`25` files, `506 KiB`)
-  - `/home/vlad/brawl2/reports/` (`2,820` files total; focus on `meizu-ios-feasibility.md`, `HARDWARE-OS-MATRIX.md`, `f43-results.md`, plus legacy tree check)
-  - `/home/vlad/brawl2/rb-k33/repo/` (plus local mirrors `hackios-xnu-kernel-vayu/` and `hakios-sm8150/`)
+  - `/work/port/f44-work/` (`67` files, `5.9 MiB` raw / `61` clean files, `1.70 MiB` after exclusions)
+  - `/work/port/f45-work/` (`50` files incl. live `f45-work/shots/`, `8.7 MiB` raw / `46` clean files, `1.26 MiB` after exclusions)
+  - `/work/port/meizu-ios-research/` (`25` files, `506 KiB`)
+  - `/work/port/reports/` (`2,820` files total; focus on `meizu-ios-feasibility.md`, `HARDWARE-OS-MATRIX.md`, `f43-results.md`, plus legacy tree check)
+  - `/work/port/rb-k33/repo/` (plus local mirrors `hackios-xnu-kernel-vayu/` and `hakios-sm8150/`)
 - **Actions Performed:** Read-only scanning and report generation ONLY.
   - **ZERO** pushes to git / GitHub.
   - **ZERO** phone / `adb` / `fastboot` contacts.
@@ -23,7 +23,7 @@
   - **DualSense / Gamepad Code:** **0 driver/code/boot-arg hits** in `f44-work/`, `f45-work/`, or `meizu-ios-research/`. Every regex hit is either a compliance banner (`zero DualSense`) or an explicit denylist/validator test in `pack_mac13_f44.py`, `test_f44_08_pack.py`, and `test_f45_02.py`.
   - **AppleDouble (`._*`):** **0 files** across all scanned directories.
   - **Binary Blobs / `__pycache__` to Exclude Before Commit:** **4 compiled host ELF test binaries** (`10.97 MiB` combined) and **6 `.pyc` files** inside `f44-work/` + `f45-work/` (plus 1 `.pyc` inside `rb-k33/repo/`).
-  - **Existing `reports/` Archive Warning:** Do **NOT** bulk-add `/home/vlad/brawl2/reports/` to any code repo — it contains `151` large/binary files (logs, `.zst` batches, `.tar`, `.metallib`, `.png`, `.mp4`), `70` legacy `.pyc` files, and historical `f6-f7`/`mfix` logs mentioning stock Apple HID plugins (`DualShock4HIDServicePlugin.plugin` / `DualSenseHIDServicePlugin.plugin`). Only selectively sync `reports/HARDWARE-OS-MATRIX.md`, `reports/meizu-ios-feasibility.md`, and curated round summaries/shots.
+  - **Existing `reports/` Archive Warning:** Do **NOT** bulk-add `/work/port/reports/` to any code repo — it contains `151` large/binary files (logs, `.zst` batches, `.tar`, `.metallib`, `.png`, `.mp4`), `70` legacy `.pyc` files, and historical `f6-f7`/`mfix` logs mentioning stock Apple HID plugins (`DualShock4HIDServicePlugin.plugin` / `DualSenseHIDServicePlugin.plugin`). Only selectively sync `reports/HARDWARE-OS-MATRIX.md`, `reports/meizu-ios-feasibility.md`, and curated round summaries/shots.
 
 ---
 
@@ -50,7 +50,7 @@
    - `reports/mfix/sett2/run.log:223` — macOS `launchservicesd` `LSAuditToken` (32-byte process audit token struct in legacy log, not a secret).
    - **Private/Lab IPs & Synthetic MACs (Non-Secret):** `10.11.0.0/24` (`10.11.0.1`/`.2`) is the HakiOS USB `CDC-ECM` link-local subnet; `192.168.1.1` / `10.11.1.1` are negative test cases in `test_f44_07.c`; `10.33.4.25` in `M12` is a doc citation; `02:48:4b:42:54:01` (`HKBT\x01`, locally-administered bit set) is a synthetic BT address in `mac13_f44_cmdline.txt`; `ff:ff:ff:ff:ff:ff`, `01:00:5e:00:00:fb`, `33:33:00:00:00:01` are broadcast/multicast MACs in `test_f45_09.c`.
    - **Upstream Author Emails:** `mars.cheng@mediatek.com` in imported Linux kernel reference DTS files `meizu-ios-research/_mt6797-evb.dts:4` and `_mt6797.dtsi:4` (public SPDX/copyright header).
-   - **Device Serial Note (Informational):** `11cc4e72` (POCO X3 Pro test unit), `79BHADRMNYDS8` (PRO 7 Standard), and `882HADTQW3E3C` (Meizu 16th) appear in research/matrix markdowns — public device serials, **not** IMEI/ICCID/IMSI/phone numbers (`0` matches for `imei_15d`, `imei_kv`, `iccid_bare`, `imsi_bare`, `ru_phone`, `private_key`, `gitlab_token`, `github_token`, `openai_key`, `aws_key`, `google_api_key`, `ssh_pubkey`, `jwt`, `bearer_token`).
+   - **Device Serial Note (Informational):** `<serial>` (POCO X3 Pro test unit), `<serial>` (PRO 7 Standard), and `<serial>` (Meizu 16th) appear in research/matrix markdowns — public device serials, **not** IMEI/ICCID/IMSI/phone numbers (`0` matches for `imei_15d`, `imei_kv`, `iccid_bare`, `imsi_bare`, `ru_phone`, `private_key`, `gitlab_token`, `github_token`, `openai_key`, `aws_key`, `google_api_key`, `ssh_pubkey`, `jwt`, `bearer_token`).
 2. **Gamepad / DualSense Hits (Zero Forbidden Code or Boot-Args):**
    - **Explicit Validators / Negative Unit Tests (Allowed):**
      - `f44-work/f44_08_mac13_pack_and_harvest/pack_mac13_f44.py:140` — cmdline rejection regex
@@ -79,26 +79,26 @@
 
 ## 3. Git Repository & Remote Audit (Read-Only)
 
-### 3.1 `/home/vlad/brawl2/rb-k33/repo` (Worktree on `rb/k33`, `HEAD = d3b909cc`)
+### 3.1 `/work/port/rb-k33/repo` (Worktree on `rb/k33`, `HEAD = d3b909cc`)
 - **Remotes:**
   - `origin`: `https://github.com/nomorecoolnicknames/hackios-xnu-kernel-vayu.git`
   - `upstream`: `https://github.com/oosexgang/hakios-xnu-kernel.git`
-  - `vm`: `build:/mnt/forge/vlad/hakios/hackios-xnu-kernel-vayu`
+  - `vm`: `build:/work/hakios/hackios-xnu-kernel-vayu`
 - **Status (unrelated legacy QMI/IPA host tests, NOT touched by `f44`/`f45`):**
   - Modified (`2` files, `+10 / -2`): `tools/qmi-test/run.sh`, `tools/qmi-test/test_qmi.c`
   - Untracked (`7` dirs, `14` files): `tools/cell-policy-test/`, `tools/cell-probe-test/`, `tools/cell-session-test/`, `tools/ipa-dl-rules-test/`, `tools/ipa-flt-test/`, `tools/ipa-status-test/`, `tools/ipa-tx-diag-test/`
   - Note: Do NOT mix these legacy `rb/k33` QMI/IPA diffs into `f44`/`f45` commits.
 
-### 3.2 Target GitHub Repositories Pushed via `n8n` (Per `STATE.md` & Local Mirrors)
+### 3.2 Target GitHub Repositories Pushed via `lab-host` (Per `STATE.md` & Local Mirrors)
 
 | GitHub Repository | Branch | Last Recorded Remote Tip (`STATE.md` after `f42`) | Local Mirror (`HEAD`) | Role / Push Policy |
 |---|---|---|---|---|
-| `nomorecoolnicknames/hackios-xnu-kernel-vayu` | `vayu` | `ada0609c9eb7be36d753eb42bbd31102efdf3f6d` (`f42`; `f43` pushed after) | `/home/vlad/brawl2/hackios-xnu-kernel-vayu` (`ad224d52`, behind remote) | XNU kernel patches, headers, patchers, tests, Venus/TouchID/macOS/outdoor code |
-| `nomorecoolnicknames/hakios-sm8150` | `main` | `7cf2ba402a497b5aa6e4fb48dd61bd6ae61d3adb` (`f42`; `f43` pushed after) | `/home/vlad/brawl2/hakios-sm8150` (`c082a37`, behind remote) | Device/SoC docs, `HARDWARE-OS-MATRIX.md`, `device.conf`, userland shims/tools, curated shots |
-| `nomorecoolnicknames/hackios-xnu-userland-vayu` | `main` | `906425b` | `/home/vlad/brawl2/hackios-xnu-userland-vayu` (`906425b`) | **ARCHIVED (read-only) — DO NOT PUSH** |
-| *(Proposed new repo or dedicated branch)* e.g. `nomorecoolnicknames/meizu-ios-research` | `main` | *(not yet created)* | `/home/vlad/brawl2/meizu-ios-research/` | Keep MediaTek/Meizu research & Stage-1 `mtkloader` blueprint separate from `vayu` SM8150 |
+| `nomorecoolnicknames/hackios-xnu-kernel-vayu` | `vayu` | `ada0609c9eb7be36d753eb42bbd31102efdf3f6d` (`f42`; `f43` pushed after) | `/work/port/hackios-xnu-kernel-vayu` (`ad224d52`, behind remote) | XNU kernel patches, headers, patchers, tests, Venus/TouchID/macOS/outdoor code |
+| `nomorecoolnicknames/hakios-sm8150` | `main` | `7cf2ba402a497b5aa6e4fb48dd61bd6ae61d3adb` (`f42`; `f43` pushed after) | `/work/port/hakios-sm8150` (`c082a37`, behind remote) | Device/SoC docs, `HARDWARE-OS-MATRIX.md`, `device.conf`, userland shims/tools, curated shots |
+| `nomorecoolnicknames/hackios-xnu-userland-vayu` | `main` | `906425b` | `/work/port/hackios-xnu-userland-vayu` (`906425b`) | **ARCHIVED (read-only) — DO NOT PUSH** |
+| *(Proposed new repo or dedicated branch)* e.g. `nomorecoolnicknames/meizu-ios-research` | `main` | *(not yet created)* | `/work/port/meizu-ios-research/` | Keep MediaTek/Meizu research & Stage-1 `mtkloader` blueprint separate from `vayu` SM8150 |
 
-> **Important:** Because pushes go through `n8n` (where `gh` has write access) and local mirrors (`hackios-xnu-kernel-vayu`, `hakios-sm8150`) are behind `f42`/`f43`, stage from the current remote tips on `n8n` (never `--force`). Verify `origin` HEAD on `n8n` first before creating commits.
+> **Important:** Because pushes go through `lab-host` (where `gh` has write access) and local mirrors (`hackios-xnu-kernel-vayu`, `hakios-sm8150`) are behind `f42`/`f43`, stage from the current remote tips on `lab-host` (never `--force`). Verify `origin` HEAD on `lab-host` first before creating commits.
 
 ---
 
@@ -163,7 +163,7 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 ### Repo B: `nomorecoolnicknames/hakios-sm8150` (branch `main`)
 
 #### Commit 5 — `docs: f44/f45 3-OS hardware matrix, research notes & verified macOS/camera shots`
-- `docs/HARDWARE-OS-MATRIX.md` ← updated from `/home/vlad/brawl2/reports/HARDWARE-OS-MATRIX.md` (draft rows in §5 below)
+- `docs/HARDWARE-OS-MATRIX.md` ← updated from `/work/port/reports/HARDWARE-OS-MATRIX.md` (draft rows in §5 below)
 - `docs/research/f44/R44_01_venus_vidc_init.md` .. `R44_08_mac13_hw_and_venus_multi_os.md` (`8` files from `f44-work/research/`)
 - `docs/shots/f44/` (`9` files from `f44-work/shots/`, total `540 KiB`, all `< 160 KB`):
   - `mac13_f44_245s.png`, `mac13_f44_final_upright.png`, `mac13_f44b_155s.png`, `mac13_f44b_200s.png`, `mac13_f44b_6h_upright.png`, `mac13_f44b_final_upright.png`, `mac13_f44b_front.jpg`, `mac13_f44b_rear_flash.jpg`, `mac13_f44b_uw_flash.jpg`
@@ -178,7 +178,7 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 
 #### Commit 6 — `research: 20-report Meizu iOS feasibility audit + Stage-1 MT6757CD/MT6797 bring-up spec`
 `26` clean files (`529.5 KiB`, `0` binaries, `0` secrets, `0` DualSense code):
-- `meizu-ios-feasibility.md` ← from `/home/vlad/brawl2/reports/meizu-ios-feasibility.md` (`24,042 B`)
+- `meizu-ios-feasibility.md` ← from `/work/port/reports/meizu-ios-feasibility.md` (`24,042 B`)
 - `M01_meizu_fleet_audit.md` .. `M20_meizu_ios_master_roadmap.md` (`20` files from `meizu-ios-research/`)
 - `_mt6797-evb.dts`, `_mt6797-x20-dev.dts`, `_mt6797.dtsi` (`3` upstream reference DT files)
 - `stage1_bringup/STAGE1_BRINGUP_SPEC.md` (`23,924 B`)
@@ -186,7 +186,7 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 
 ---
 
-## 5. Draft Updated Rows for `/home/vlad/brawl2/reports/HARDWARE-OS-MATRIX.md`
+## 5. Draft Updated Rows for `/work/port/reports/HARDWARE-OS-MATRIX.md`
 
 > [!NOTE]
 > The rows below combine locally verified artifacts (`f44-work/`, `f45-work/`, `meizu-ios-research/`, `reports/meizu-ios-feasibility.md`) with live telemetry tags cited in the F46-06 brief (`14:VIDEO.IR.1.2-00065-PROD-4`, `6h51m` uptime, `603` shaders, `i16-f45`). Before committing `HARDWARE-OS-MATRIX.md`, attach the corresponding live log/shot paths for those `f44`/`f45` phone runs into `reports/f44-results.md` / `f45-results.md`.
@@ -201,8 +201,8 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 | Чип / Подсистема | Драйвер / Компонент | iOS 16.5 (`i16-f45`) | macOS 13.4 (`mac13-f44b` / `f45`) | iOS 27 (`i27-f44` / `f45`) | Сверка по факту (`f44` / `f45`) |
 |---|---|---|---|---|---|
 | **Аппаратный видеокодек SM8150 Venus (`VPU5`, `0x5010002f`)** | `vayu_venus.c` (`F44-01`, `F44-02`, `F45-03` VPU5, `F44-09`, `F45-07` VT E2E) | `🔧 IN KERNEL` (**`F44-02` + `F45-03`** XNU-8796 backport: 19-step Mode 4, `SCM_CALL(0x0c,0x08)`, `WRAPPER_CPU_CLOCK_CONFIG`, `HFI_DSP_UC_*`; оптим. opt-in `vayu_venus=0`) | `🔧 IN KERNEL` (**`F44-02` + `F45-03`** XNU-8796 VPU5 backport; opt-in) | **`✅ LIVE`** (**Venus VPU5 LIVE на `i27` с прошивкой `14:VIDEO.IR.1.2-00065-PROD-4`** + `F44-01` Normal-NC HFI + `F45-07` VT E2E портретные `1080×2400`/`540×1200`, `hvc1`/`avc1` strip, `32BGRA→NV12`) | **Крупнейший прорыв `f44`/`f45`:** аппаратный Venus VPU5 запущен на `i27` (`14:VIDEO.IR.1.2-00065-PROD-4`); backport на XNU-8796 готов к RAM-пробе |
-| **macOS Aqua / Adreno 640 / Обои / Keychain / Bluetooth / Аптайм** | `HakiosMetal` (`F44-03`, `F45-02` T5+T6), `vayu_mac13_core_f44` (`F44-04`), `vayu_mac13_input_disp_f44` (`F44-05`), `vayu_mac13_audio_f44` (`F44-06`), `sweetd` + `vayu-wifi-up` (`F44-07`), `pack_mac13_f44` (`F44-08`) | `✅ LIVE` | **`✅ LIVE`** (**`6h51m` непрерывного аптайма**, **`603` скомпилированных шейдера**, **обои T5+T6 (`metal_cc=0x08\|0x40\|0x80\|0x10\|0x20`)**, **Keychain `'System'` fix + `bluetoothd` 120s heartbeat fix (`F45-02`)**, `sweetd` `5143` + `vayu-wifi-up` + `SDP hold` lift + `IOBacklightDisplay` EDID/HiDPI; [`mac13_f44b_6h_upright.png`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_6h_upright.png), [`mac13_f45_240s_upright.png`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_240s_upright.png)) | `✅ LIVE` | macOS 13.4 вышел на стабильный многочасовой аптайм (`6h51m`) с обоями T5+T6, 603 шейдерами, Keychain и BT |
-| **Камеры (Wide 1x IMX582 + Front S5K3T2 + UW 0.5x OV8856) + Вспышка PM8150L + CMIO DAL** | `vayu_camera.c`, `mac13_cam_photo` (`F45-04`, JPEG encoder + `--sensor 0` + `--flash`), `HakiosCamera.plugin` (CMIO DAL, macOS 13.3 SDK, `420v`) | `✅ LIVE` (все 3 камеры + `AVFlashlight`) | **`✅ LIVE`** (**3 живые камеры со вспышкой!** [`mac13_f44b_rear_flash.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_rear_flash.jpg), [`mac13_f44b_uw_flash.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_uw_flash.jpg), [`mac13_f44b_front.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_front.jpg), [`mac13_f45_rear_flash.jpg`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_rear_flash.jpg); **CMIO DAL `HakiosCamera.plugin` исправлен под macOS 13.3 SDK + реальный UUID + `CMIOObjectsPublishedAndDied()` + `420v` NV12**) | `✅ LIVE` (все 3 камеры + вспышка PM8150L) | **Впервые 3/3 ОС с живыми фото со вспышкой со всех 3 физических камер!** |
+| **macOS Aqua / Adreno 640 / Обои / Keychain / Bluetooth / Аптайм** | `HakiosMetal` (`F44-03`, `F45-02` T5+T6), `vayu_mac13_core_f44` (`F44-04`), `vayu_mac13_input_disp_f44` (`F44-05`), `vayu_mac13_audio_f44` (`F44-06`), `sweetd` + `vayu-wifi-up` (`F44-07`), `pack_mac13_f44` (`F44-08`) | `✅ LIVE` | **`✅ LIVE`** (**`6h51m` непрерывного аптайма**, **`603` скомпилированных шейдера**, **обои T5+T6 (`metal_cc=0x08\|0x40\|0x80\|0x10\|0x20`)**, **Keychain `'System'` fix + `bluetoothd` 120s heartbeat fix (`F45-02`)**, `sweetd` `5143` + `vayu-wifi-up` + `SDP hold` lift + `IOBacklightDisplay` EDID/HiDPI; `mac13_f44b_6h_upright.png`, `mac13_f45_240s_upright.png`) | `✅ LIVE` | macOS 13.4 вышел на стабильный многочасовой аптайм (`6h51m`) с обоями T5+T6, 603 шейдерами, Keychain и BT |
+| **Камеры (Wide 1x IMX582 + Front S5K3T2 + UW 0.5x OV8856) + Вспышка PM8150L + CMIO DAL** | `vayu_camera.c`, `mac13_cam_photo` (`F45-04`, JPEG encoder + `--sensor 0` + `--flash`), `HakiosCamera.plugin` (CMIO DAL, macOS 13.3 SDK, `420v`) | `✅ LIVE` (все 3 камеры + `AVFlashlight`) | **`✅ LIVE`** (**3 живые камеры со вспышкой!** `mac13_f44b_rear_flash.jpg`, `mac13_f44b_uw_flash.jpg`, `mac13_f44b_front.jpg`, `mac13_f45_rear_flash.jpg`; **CMIO DAL `HakiosCamera.plugin` исправлен под macOS 13.3 SDK + реальный UUID + `CMIOObjectsPublishedAndDied()` + `420v` NV12**) | `✅ LIVE` (все 3 камеры + вспышка PM8150L) | **Впервые 3/3 ОС с живыми фото со вспышкой со всех 3 физических камер!** |
 | **Touch ID Goodix GF3626 (`gfvayu` / `vayu_biod`)** | `vayu_fp.c`, `vayu_fp_ta.c`, `vayu_biod.c`, `vayu_fp_f45_logic.h` (`F45-01`, `vayu_fp_f45=1`) | **`✅ LIVE`** (**`i16-f45` zero-phantom fix (`F45-01`)**: закрыта 7-звенная цепочка ложного «неправильного пальца» на воздух и игнора настоящего пальца; opt-in `vayu_fp_f45=1`) · `⚠️ PARTIAL` контрольная регистрация пальца в руках | `🔧 IN KERNEL` | `⚠️ PARTIAL` (`F45-01` охватывает обе iOS в коде/патчере + `SweetKeyStore vayu_bio27=1 kHK*`) | Срочный баг Влада с фантомными срабатываниями Touch ID закрыт по коренным причинам на обеих iOS |
 | **Уличный daily-driver (Wi-Fi link-loss / Cellular failover / Voice / Energy)** | `vayu_i16_outdoor_f45_logic.h` (`F45-10`), `vayu_i27_outdoor_f45_logic.h` (`F45-09`), `F45-06` audit | **`✅ LIVE`** / `🔧 READY` (**`i16-f45` outdoor fixes (`F45-10`, `135/135 PASS`)**: fail-CLOSED `cell_net_wifi_sta_linked()` + чистка stale `configd` ключей + `vayu_en2_isolate=1` cmdline delta; ждёт уличного теста) | `🔧 IN KERNEL` | `🔧 IN KERNEL` (**`F45-09` (`80/80` anchors, `126` assertions)**: `vayu_wifi_linkloss=1`, `vayu_cell27_outdoor=1`, `vayu_i27_power_save=1` — **0 записей в PMIC**) | Полный аудит `F45-06` + паритет уличных фиксов для обеих iOS |
 | **iOS 27 плавность UI + `launchd` PID 1 CPU** | `vayu_launchd_merge.f44` (`41` rule, `F44-09`), `vayu_i27_fluency_f45_logic.h` (`F45-05`) | `✅ LIVE` | `✅ LIVE` | `🔧 IN KERNEL` (`vayu_launchd_merge.f44` 41 правило + `xpcproxy` cap `500 ms` + `vayu_fluency27=1` scroll latch / UI floor / SDP ICL lift / `gCompilerLock` / `vayu_venus_vt=2` в `vayu_replay_enc`) | Закрывает разрыв плавности iOS 27 vs iOS 16.5; раскатка по 1 флагу за прогон |
@@ -211,9 +211,9 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 
 | Платформа / Устройство | SoC / GPU / Память | Статус загрузчика / Железа | Оценка реализуемости | Артефакты и следующий шаг |
 |---|---|---|---|---|
-| **Meizu PRO 7 Standard (`M1792L` / `pro7s`)** | `MT6757CD` (Helio P25, 8×A53) / `Mali-T880 MP2` / eMMC + **задний 1.91" AMOLED** + `CS43130` Hi-Fi DAC | **Подключён к `gunwest` `1-9.4`, `unlocked: yes, secure: no` (Orange State)**, полный бэкап + 43-патчевый K6.18.54 на `n8n` | **`7.0 / 10`** (для MTK; **#1 по скорости первой живой RAM-пробы**) | 20 отчётов [`M01..M20`](file:///home/vlad/brawl2/meizu-ios-research/M20_meizu_ios_master_roadmap.md) + сводка [`meizu-ios-feasibility.md`](file:///home/vlad/brawl2/reports/meizu-ios-feasibility.md) + Stage-1 [`STAGE1_BRINGUP_SPEC.md`](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/STAGE1_BRINGUP_SPEC.md) + [`mtk_meizu_board_defs.h`](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/mtk_meizu_board_defs.h) (bare-metal `mtkloader` без UEFI/EDK2) |
+| **Meizu PRO 7 Standard (`M1792L` / `pro7s`)** | `MT6757CD` (Helio P25, 8×A53) / `Mali-T880 MP2` / eMMC + **задний 1.91" AMOLED** + `CS43130` Hi-Fi DAC | **Подключён к `phone-host` `1-9.4`, `unlocked: yes, secure: no` (Orange State)**, полный бэкап + 43-патчевый K6.18.54 на `lab-host` | **`7.0 / 10`** (для MTK; **#1 по скорости первой живой RAM-пробы**) | 20 отчётов [`M01..M20`](../../../research/meizu-ios/M20_meizu_ios_master_roadmap.md) + сводка [`meizu-ios-feasibility.md`](../../../docs/meizu-ios-feasibility.md) + Stage-1 [`STAGE1_BRINGUP_SPEC.md`](../../../research/meizu-ios/stage1_bringup/STAGE1_BRINGUP_SPEC.md) + [`mtk_meizu_board_defs.h`](../../../research/meizu-ios/stage1_bringup/mtk_meizu_board_defs.h) (bare-metal `mtkloader` без UEFI/EDK2) |
 | **Meizu MX6 (`m95` / `M685`)** | `MT6797` (Helio X20, 2×A72 + 8×A53) / `Mali-T880 MP4` (Panfrost) | `Kaeru`-patched LK, mainline `mt6797.dtsi` (`GICv3`), в парке | **#1 MTK GPU/mainline цель** | `M18_github_mx6_mt6797_mainline.md` + `_mt6797*.dts*` + Stage-1 blueprint (те же 0 PMIC/flash-записей) |
-| **Meizu 16th (`m1882`)** | Qualcomm `SDM845` / `Adreno 630` | `882HADTQW3E3C` (заблокирован BL; **НЕ трогать**) | Изучен (`M19`) | `M19_github_meizu16th_sdm845_hakios.md` (`edk2-sdm845` / `Bergamota` референс) |
+| **Meizu 16th (`m1882`)** | Qualcomm `SDM845` / `Adreno 630` | `<serial>` (заблокирован BL; **НЕ трогать**) | Изучен (`M19`) | `M19_github_meizu16th_sdm845_hakios.md` (`edk2-sdm845` / `Bergamota` референс) |
 | **Meizu PRO 7 Plus (`MT6799`)** | `MT6799` (Helio X30) / `PowerVR 7XTP-MT4` | Нет в парке, 0 исходников, SLA/DA lock | **`2.0 / 10` (`❌ BLOCKED`)** | Тупик по GPU (`pvrsrvkm` без Panfrost/Mesa Vulkan) |
 
 ---
@@ -221,8 +221,8 @@ From `f45-work/f45_01_touchid_fix/`, `f45-work/f45_05_i27_fluency/`, `f45-work/f
 ## 6. Pre-Push Checklist (Manual Gate for Next Step)
 
 1. Remove or `.gitignore` the **10** build/cache files listed in §2.3 (`4` host ELF test binaries + `6` `.pyc` files) and `rb-k33/repo/tools/apfs/__pycache__/apfs.cpython-313.pyc`.
-2. Re-run `python3` secret + DualSense scanner on the exact staged `git diff --cached` right on `n8n` before committing (confirm `0` matches outside explicit validator/denylist tests).
-3. Verify exact clean counts on `n8n` before committing (`Commit 1 = 25`, `Commit 2 = 29`, `Commit 3 = 16`, `Commit 4 = 18`; note `f44-work/research/` `8` files + `shots/` `9` + `2` = `19` in Repo B).
+2. Re-run `python3` secret + DualSense scanner on the exact staged `git diff --cached` right on `lab-host` before committing (confirm `0` matches outside explicit validator/denylist tests).
+3. Verify exact clean counts on `lab-host` before committing (`Commit 1 = 25`, `Commit 2 = 29`, `Commit 3 = 16`, `Commit 4 = 18`; note `f44-work/research/` `8` files + `shots/` `9` + `2` = `19` in Repo B).
 4. Keep `rb-k33/repo`'s unrelated QMI/IPA modifications out of `f44`/`f45` commits.
-5. Fetch current remote tips on `n8n` for `hackios-xnu-kernel-vayu` (`vayu`) and `hakios-sm8150` (`main`); commit atomically and push **without `--force`** (only after Vlad's approval).
+5. Fetch current remote tips on `lab-host` for `hackios-xnu-kernel-vayu` (`vayu`) and `hakios-sm8150` (`main`); commit atomically and push **without `--force`** (only after Vlad's approval).
 6. Do **NOT** push to archived `nomorecoolnicknames/hackios-xnu-userland-vayu`.

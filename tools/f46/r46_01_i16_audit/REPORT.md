@@ -1,14 +1,14 @@
 # R46-01 Deep Forensic Bug Audit — HakiOS iOS 16.5 (`i16-f45`) on POCO X3 Pro (`vayu`, SM8150)
 
 - **Date:** 2026-12-23
-- **Device:** POCO X3 Pro (`vayu`, SM8150, `11cc4e72`)
-- **Flashed Image Audited:** `build:/mnt/rb3/hakios-spill/f45-probe/triboot-f45-i16-daily-flash.img` (`27,523,072 B`, Android boot hdr v1, `kernel=27,518,976 B`, `ramdisk=5 B`, `page_sz=2048`, gzip payload @ `0x800` -> `56,848,976 B` + `669,248 B` DTB trailer)
+- **Device:** POCO X3 Pro (`vayu`, SM8150, `<serial>`)
+- **Flashed Image Audited:** `build:/work/spill/f45-probe/triboot-f45-i16-daily-flash.img` (`27,523,072 B`, Android boot hdr v1, `kernel=27,518,976 B`, `ramdisk=5 B`, `page_sz=2048`, gzip payload @ `0x800` -> `56,848,976 B` + `669,248 B` DTB trailer)
 - **Live & Historical Logs Audited (READ-ONLY):**
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i16-f45-run/i16_f45_5140.log` (`2,307 lines`, `161,184 B`)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/probe_i16_f45.py`
-  - `gunwest:/home/gun/vayu-claude/part4/f43-probe/i16b-run/i16_f43b_5140.log` (`47,682 lines`, `4,671,952 B`)
-  - `gunwest:/home/gun/vayu-claude/part4/f43-probe/i16b-run/i16_f43b_5140_tail.log` (`35,612 lines`, `3,241,664 B`)
-- **Source Trees Audited (READ-ONLY):** `build:/mnt/rb3/hakios-spill/i16-f12/tree/`, `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/`, `build:/mnt/rb3/hakios-spill/f45-work/`
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i16-f45-run/i16_f45_5140.log` (`2,307 lines`, `161,184 B`)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/probe_i16_f45.py`
+  - `phone-host:/work/phone/vayu-claude/part4/f43-probe/i16b-run/i16_f43b_5140.log` (`47,682 lines`, `4,671,952 B`)
+  - `phone-host:/work/phone/vayu-claude/part4/f43-probe/i16b-run/i16_f43b_5140_tail.log` (`35,612 lines`, `3,241,664 B`)
+- **Source Trees Audited (READ-ONLY):** `build:/work/spill/i16-f12/tree/`, `build:/work/spill/i16-f12/ul/userland/src/`, `build:/work/spill/f45-work/`
 - **Constraints Honored:** Read-only across all remote hosts, zero phone/adb/fastboot actions, zero Codex/subagents, zero DualSense/gamepad items, zero secrets (sensitive boot-arg values masked).
 
 ---
@@ -85,10 +85,10 @@ However, this audit uncovered **4 P0 (Critical)**, **6 P1 (High)**, and **7 P2 (
 
 ### P0-4: Touch ID `F45-01` Still Has 4 Subtle Edge-Case Bugs (Including FDT Wipe on Power-Button Hold >100 ms & Storm-Detector Reset)
 - **Source Files:**
-  - `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp.c:2543-2685`, `:3595-3603`
-  - `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/sys/vayu_fp_f45_logic.h:269-304`, `:545-615`
-  - `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c:2332-2363`
-  - `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src/vayu_biod.c:2309-2326`, `:3041-3070`
+  - `build:/work/spill/i16-f12/tree/bsd/dev/vayu_fp.c:2543-2685`, `:3595-3603`
+  - `build:/work/spill/i16-f12/tree/bsd/sys/vayu_fp_f45_logic.h:269-304`, `:545-615`
+  - `build:/work/spill/i16-f12/tree/bsd/dev/vayu_fp_ta.c:2332-2363`
+  - `build:/work/spill/i16-f12/ul/userland/src/vayu_biod.c:2309-2326`, `:3041-3070`
 - **Confirmed Code Bugs:**
   1. **100 ms power-button hold wipes `gf_fdt_base.so` while finger is on sensor (`vayu_fp.c:2551-2581` + `vayu_fp_f45_logic.h:294-303`):**
      `max_pre_drains=2`, `drain_interval_samples=5`, and `delay_for_interval(10, NSEC_PER_MSEC)` hit `VAYU_FP_F45_ACT_FAULT_BACKOFF` at sample 10 (**only 100 ms**). `vayu_fp.c:2575` immediately calls `vayu_fp_ta_gf_recal_fdt()`, which **deletes `gf_fdt_base.so`** and runs `GF_CMD_INIT_FINISHED` while the user's thumb is still pressing the side power button! Goodix then calibrates FDT *against the user's finger*, breaking both air idle and real-finger matching.
@@ -132,7 +132,7 @@ However, this audit uncovered **4 P0 (Critical)**, **6 P1 (High)**, and **7 P2 (
   - Repeated governor summaries: `cpufreq: vayu: governor: steps 0/0/0, 300/710/825 MHz, busiest 100/100/100 %, 53.8 C, screen off: slowest`, climbing to `61.5 C` (`thermal: vayu: hottest cluster0 (tsens0 s5) 63.0 C of 28 valid`).
   - `vayu-chg: holding at UEFI's limit (USB SDP port (APSD 0x1/0x0): capped at UEFI 500 mA (vayu_chg_sdp_cap=1); 3641 mV, 34 C, APSD 0x1, status 3)` — net charge current only `I=-94 mA` (f43b, SOC `3%`) / `I=-106 mA` (f45, SOC `83%`).
 - **Impact:** Severe idle battery drain, warm chassis even with display off, and very slow charging on standard PC/USB SDP ports.
-- **Concrete Fix:** Capture a `ps -axo pid,pcpu,time,comm` + thread wakeup sample during screen-off idle on `11cc4e72` to pinpoint the 3-cluster spin culprit (suspects: `nfcd` crash-loop P0-2, `wifid`/`sharingd` polling, `ctshimd` notification storm, or kernel poll threads like `vayu_fp` 2 ms / `buttons` 16 ms / `nvt` 20 Hz). Keep `vayu_chg_sdp_cap=1` safe by default on PC USB ports, or allow 900 mA only when negotiated.
+- **Concrete Fix:** Capture a `ps -axo pid,pcpu,time,comm` + thread wakeup sample during screen-off idle on `<serial>` to pinpoint the 3-cluster spin culprit (suspects: `nfcd` crash-loop P0-2, `wifid`/`sharingd` polling, `ctshimd` notification storm, or kernel poll threads like `vayu_fp` 2 ms / `buttons` 16 ms / `nvt` 20 Hz). Keep `vayu_chg_sdp_cap=1` safe by default on PC USB ports, or allow 900 mA only when negotiated.
 
 ### P1-3: Venus VPU5 (`vayu_venus=1`) Has Kernel Backport Only — Missing `/dev/vayu-venus` & Userland VT Stack on iOS 16.5
 - **Verified Status in `i16-f12`:**

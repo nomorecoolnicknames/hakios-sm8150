@@ -1,7 +1,7 @@
 # Task P7W3-10 Report — Meizu PRO 7 Cortex-A53 UI Fluency Booster, 4 GB LPDDR4X Jetsam/Cluster-L Scheduler Tuner & Strict RUCA/Outdoor Backport
 
 - **Target:** Meizu PRO 7 Standard (`pro7s`, M1792L) — `MT6757CD` (Helio P25, 8× ARMv8.0-A Cortex-A53: 4× Cluster LL @ `1.638 GHz` + 4× Cluster L @ `2.340 GHz`), `4 GB` LPDDR4X (`16 KB` XNU pages), ARM Mali-T880 MP2 (Midgard v5), iOS 16.5 (`XNU-8796`)
-- **Deliverables Directory:** `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/`
+- **Deliverables Directory:** `/work/port/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/`
 - **Safety & Hygiene:** Strictly opt-in (`meizu_a53_tune=0` default -> **0 overhead** on `vayu`/QEMU), zero `DYLD_INSERT_LIBRARIES` (uses `/redwood/etc/inject.conf` -> `kern.exec_inject`), `delay()` only (never `clock_delay_usec`), zero global TrustStore installs, zero phone touches, zero binaries left in workspace, zero secrets.
 
 ---
@@ -10,12 +10,12 @@
 
 | File | Role |
 |---|---|
-| [`mtk_pro7_a53_sched_jetsam_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/mtk_pro7_a53_sched_jetsam_logic.h) | Pure freestanding C11 logic (`-DKERNEL` / ObjC ARC / host ASan+UBSan safe): asymmetric `MT6757CD` Cluster LL/L classifier & rate-limited cpufreq burst gate, 4 GB LPDDR4X Jetsam 16 KB page budget calculator & pressure eviction FSM, CoreAnimation Gaussian blur clamp + 1/4-res downsample fillrate math, fixed-bucket frame-time `p50`/`p95`/`p99` ms histogram tracker, and backported `F46-01` strict RUCA (mode=2) + `F45-10` outdoor Wi-Fi fail-CLOSED validators. |
-| [`mtk_pro7_a53_sched_jetsam.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/mtk_pro7_a53_sched_jetsam.c) | XNU-8796 `bsd/dev/` kernel module behind `meizu_a53_tune=0\|1` (default `0`), attaching via `SYSCTL_DECL(_kern_meizu)` to expose `sysctl kern.meizu.a53_tune` + observability counters, weakly invoking `meizu_pro7_cpufreq_boost()` on `PRO7_TIER_CLUSTER_L_HIGH` bursts, using `delay()`. |
-| [`libpro7_a53_boost.m`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/libpro7_a53_boost.m) | Real `arm64-apple-ios16.5` dylib (`/redwood/lib/libpro7_a53_boost.dylib`, injected via `/redwood/etc/inject.conf` `kern.exec_inject`) for `SpringBoard` & `backboardd`: `CAFilter` `gaussianBlur` radius clamp (`<= 8.0`) + `inputQuality=low`, `CABackdropLayer` scale clamp (`<= 0.5`, 1/4-res pixel area = 4× fillrate cut) under `pro7_a53_fast_blur=1`, strictly opt-in `pro7_a53_reduce_motion=1`, `QOS_CLASS_USER_INTERACTIVE` render-thread elevation, and async `CADisplayLink` frame-time `p50`/`p95`/`p99` ms telemetry to `/var/log/pro7_a53_fluency.log`. |
-| [`pro7_ruca_outdoor_policy.json`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/pro7_ruca_outdoor_policy.json) | Unified PRO 7 manifest capturing `/redwood/etc/inject.conf` rules, A53 fluency/Jetsam knobs, exact `F46-01` strict Russian CA (`vayu_ruca_scoped=2`, 47 Russian services allowlist, 17 mandatory foreign/spoof reject samples, SHA-256 pinned Root + Sub CA 2024), and `F45-10` outdoor Wi-Fi fail-CLOSED / LTE failover parameters. |
-| [`test_p7w3_10_a53_tune.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/test_p7w3_10_a53_tune.c) | Host C11 ASan+UBSan verification suite (**450 assertions**, GCC + Clang) validating every logic path plus live JSON manifest verification. |
-| [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_10_a53_fluency_jetsam/REPORT.md) | This report. |
+| [`mtk_pro7_a53_sched_jetsam_logic.h`](mtk_pro7_a53_sched_jetsam_logic.h) | Pure freestanding C11 logic (`-DKERNEL` / ObjC ARC / host ASan+UBSan safe): asymmetric `MT6757CD` Cluster LL/L classifier & rate-limited cpufreq burst gate, 4 GB LPDDR4X Jetsam 16 KB page budget calculator & pressure eviction FSM, CoreAnimation Gaussian blur clamp + 1/4-res downsample fillrate math, fixed-bucket frame-time `p50`/`p95`/`p99` ms histogram tracker, and backported `F46-01` strict RUCA (mode=2) + `F45-10` outdoor Wi-Fi fail-CLOSED validators. |
+| [`mtk_pro7_a53_sched_jetsam.c`](mtk_pro7_a53_sched_jetsam.c) | XNU-8796 `bsd/dev/` kernel module behind `meizu_a53_tune=0\|1` (default `0`), attaching via `SYSCTL_DECL(_kern_meizu)` to expose `sysctl kern.meizu.a53_tune` + observability counters, weakly invoking `meizu_pro7_cpufreq_boost()` on `PRO7_TIER_CLUSTER_L_HIGH` bursts, using `delay()`. |
+| [`libpro7_a53_boost.m`](libpro7_a53_boost.m) | Real `arm64-apple-ios16.5` dylib (`/redwood/lib/libpro7_a53_boost.dylib`, injected via `/redwood/etc/inject.conf` `kern.exec_inject`) for `SpringBoard` & `backboardd`: `CAFilter` `gaussianBlur` radius clamp (`<= 8.0`) + `inputQuality=low`, `CABackdropLayer` scale clamp (`<= 0.5`, 1/4-res pixel area = 4× fillrate cut) under `pro7_a53_fast_blur=1`, strictly opt-in `pro7_a53_reduce_motion=1`, `QOS_CLASS_USER_INTERACTIVE` render-thread elevation, and async `CADisplayLink` frame-time `p50`/`p95`/`p99` ms telemetry to `/var/log/pro7_a53_fluency.log`. |
+| [`pro7_ruca_outdoor_policy.json`](pro7_ruca_outdoor_policy.json) | Unified PRO 7 manifest capturing `/redwood/etc/inject.conf` rules, A53 fluency/Jetsam knobs, exact `F46-01` strict Russian CA (`vayu_ruca_scoped=2`, 47 Russian services allowlist, 17 mandatory foreign/spoof reject samples, SHA-256 pinned Root + Sub CA 2024), and `F45-10` outdoor Wi-Fi fail-CLOSED / LTE failover parameters. |
+| [`test_p7w3_10_a53_tune.c`](test_p7w3_10_a53_tune.c) | Host C11 ASan+UBSan verification suite (**450 assertions**, GCC + Clang) validating every logic path plus live JSON manifest verification. |
+| [`REPORT.md`](REPORT.md) | This report. |
 
 ---
 
@@ -71,7 +71,7 @@ Total Physical RAM: **`4096 MiB`** = **`262,144`** × `16 KB` XNU pages (`64 pag
 
 ## 5. Verification Results (Build VM Ephemeral `$TD`, Zero Live Tree Mutations)
 
-All checks ran inside `TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w3_10.XXXXXX)` with `trap "rm -rf $TD" EXIT` on `build`:
+All checks ran inside `TD=$(mktemp -d /work/spill/p7w3_10.XXXXXX)` with `trap "rm -rf $TD" EXIT` on `build`:
 
 | Verification Check | Toolchain / Flags | Result |
 |---|---|---|

@@ -1,6 +1,6 @@
 # F44-07 — macOS 13.4 `sweetd` (TCP 5143) + Native Wi-Fi `en0` (`vayu-wifi-up`) + AirDrop `awdl0` + System Dirs
 
-**Deliverable directory:** `/home/vlad/brawl2/f44-work/f44_07_mac13_net_sweetd/`  
+**Deliverable directory:** `/work/port/f44-work/f44_07_mac13_net_sweetd/`  
 **Live-tree safety:** Zero edits made to `build` live trees; all anchors verified read-only on `build` and patcher + builds tested exclusively on temporary copies in `/tmp` (cleaned up after verification).  
 **Secrets policy:** Zero hardcoded Wi-Fi SSIDs, passphrases, PMKs, or `sweetd` tokens anywhere in code, plists, scripts, or tests.
 
@@ -8,12 +8,12 @@
 
 ## 1. Summary of Fixes
 
-### 1.1 `sweetd` (TCP Port 5143 on USB `en2`) — Live on macOS 13.4 with Zero `gunwest` Changes
-- **Verified `sweetd.c` compatibility:** `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/sweetd.c` already cross-compiles cleanly with zero edits to `arm64-apple-macos13.4` (`52 KB` Mach-O, `LC_BUILD_VERSION platform=macos minos=13.4`, `LC_CODE_SIGNATURE`).
-- **Token & wire-protocol compatibility with `gunwest:~/vayu-claude/eyes/eyes.py`:**
-  - `eyes.py:69-70` connects to `10.11.0.2:5143` using `SWEETD_TOKEN` (default `~/vayu-claude/b1repo/userland/sweetd.token`, 48-byte `0600` file on `gunwest`).
+### 1.1 `sweetd` (TCP Port 5143 on USB `en2`) — Live on macOS 13.4 with Zero `phone-host` Changes
+- **Verified `sweetd.c` compatibility:** `build:/work/spill/f10-mac/ul/userland/src/sweetd.c` already cross-compiles cleanly with zero edits to `arm64-apple-macos13.4` (`52 KB` Mach-O, `LC_BUILD_VERSION platform=macos minos=13.4`, `LC_CODE_SIGNATURE`).
+- **Token & wire-protocol compatibility with `phone-host:~/vayu-claude/eyes/eyes.py`:**
+  - `eyes.py:69-70` connects to `10.11.0.2:5143` using `SWEETD_TOKEN` (default `~/vayu-claude/b1repo/userland/sweetd.token`, 48-byte `0600` file on `phone-host`).
   - `sweetd.c:53-54,470,522` binds strictly to `en2` (`IP_BOUND_IF`), accepts `10.11.0.0/24` peers only, checks `sweetd=1` in `kern.bootargs`, reads `/redwood/etc/sweetd.token`, and speaks the exact `RUN <token> <timeout> <argc>\n` / `\n__SWEETD_END__ <status>\n` protocol.
-  - Staging the existing `sweetd.token` (`0600`, never in git) at `resident:/redwood/etc/sweetd.token` and passing `sweetd=1` makes `eyes.sweet()` work on macOS 13.4 with **zero changes on `gunwest`**.
+  - Staging the existing `sweetd.token` (`0600`, never in git) at `resident:/redwood/etc/sweetd.token` and passing `sweetd=1` makes `eyes.sweet()` work on macOS 13.4 with **zero changes on `phone-host`**.
 - **LaunchDaemon & `init` overlay:**
   - Added `com.hakios.sweetd.macos.plist` (`Label=com.hakios.sweetd`, `/redwood/bin/sweetd`, `KeepAlive.SuccessfulExit=false`, `LimitLoadToSessionType=System`).
   - Patched `src/macos_root.h` (`macos_subsystem_jobs()`) to add opt-in `{ "sweetd", "sweetd", ... , optional=1 }` and `in_image("/redwood/share/macos-jobs/...")` fallback so `resident`-staged overlays mount cleanly without touching `sda35`.

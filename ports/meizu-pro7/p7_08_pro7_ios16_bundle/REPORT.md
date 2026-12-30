@@ -2,27 +2,27 @@
 
 **Date:** 2026-12-21  
 **Target:** Meizu PRO 7 Standard (`pro7s` / `M1792L`, `MT6757CD` Helio P25, 8× Cortex-A53 ARMv8.0-A, 4 GB LPDDR4X, `1080×1920` primary Samsung Command-Mode AMOLED `4352`-byte stride + `240×536` rear `RM67162` AMOLED, `32 MiB` `boot` partition)  
-**Safety & Hygiene:** Zero live trees mutated on `build`/`n8n`; all VM dry-run packing executed inside ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7_08.XXXXXX` (`trap "rm -rf $TD" EXIT`); zero phones touched; zero secrets; zero forbidden peripheral code; zero `._*` AppleDouble files.
+**Safety & Hygiene:** Zero live trees mutated on `build`/`lab-host`; all VM dry-run packing executed inside ephemeral `mktemp -d /work/spill/p7_08.XXXXXX` (`trap "rm -rf $TD" EXIT`); zero phones touched; zero secrets; zero forbidden peripheral code; zero `._*` AppleDouble files.
 
 ---
 
 ## 1. Deliverables Inventory
 
-All files reside strictly under `/home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/`:
+All files reside strictly under `/work/port/meizu-pro7-work/p7_08_pro7_ios16_bundle/`:
 
 | File | Description | Verification |
 |---|---|---|
-| [pro7_launchd_calm.json](file:///home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_launchd_calm.json) | A53-optimized iOS 16.5 `launchd` calm profile: **49** disabled background CPU hogs, **67** explicitly protected daily-driver services, **16** forced-enabled `undisable_labels`, **7** LaunchDaemon descriptors, `kern.exec_inject` rules, and strict Russian-only `vayu_ruca_scoped=2` CA policy | Schema & strict disjointness validated (`0` overlaps) |
-| [pro7_profile.json](file:///home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_profile.json) | Complete PRO 7 hardware, display (`1080×1920`, `4352 B` stride, `fbscale=2 fbfit=3` fast 1:1 option), 4 GB Jetsam, `osmesa_ext=1` eMMC `xnusys` split, and **5 staged one-variable-per-run boot-arg presets** | All hardware & preset invariants verified |
-| [pack_pro7_ios16_bundle.py](file:///home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/pack_pro7_ios16_bundle.py) | Reproducible pure-stdlib Python 3 bundle packager: collects real `i16` Mach-O binaries, runs MZ12's ARMv8.0-A instruction scanner (hard fail on any trap > 0), runs strict hygiene gate, validates plists via `plistlib`, emits `pro7_boot_presets.txt` & `pro7_emmc_xnusys_manifest.json`, packs `pro7_root.apfs` via `mkapfs.py`, and hard-fails on `> 32 MiB` (`33,554,432 B`) `boot.img` overflow | Verified locally + live ephemeral dry-run on `build` VM |
-| [test_p7_08_bundle.py](file:///home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/test_p7_08_bundle.py) | Automated unit & E2E test suite covering LSE/PAN/PAC negative rejection, safe HINT handling, hygiene rejection (forbidden peripheral, secrets, `._*`, `DYLD_INSERT_LIBRARIES`), `> 32 MiB` overflow rejection, `plistlib` validation, local APFS `NXSB` round-trip, and live `build` VM `f45-work/i16-ul-stage` dry-run pack | **`8/8 PASS`** on `build` VM (15.70 s); **`7/7 PASS` + 1 VM-only skip** locally (2.75 s) |
-| [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/REPORT.md) | This engineering report with exact measured byte sizes, 32-binary ARMv8.0-A audit table, and 5-stage `32 MiB` `boot.img` budget breakdown | Complete |
+| [pro7_launchd_calm.json](pro7_launchd_calm.json) | A53-optimized iOS 16.5 `launchd` calm profile: **49** disabled background CPU hogs, **67** explicitly protected daily-driver services, **16** forced-enabled `undisable_labels`, **7** LaunchDaemon descriptors, `kern.exec_inject` rules, and strict Russian-only `vayu_ruca_scoped=2` CA policy | Schema & strict disjointness validated (`0` overlaps) |
+| [pro7_profile.json](pro7_profile.json) | Complete PRO 7 hardware, display (`1080×1920`, `4352 B` stride, `fbscale=2 fbfit=3` fast 1:1 option), 4 GB Jetsam, `osmesa_ext=1` eMMC `xnusys` split, and **5 staged one-variable-per-run boot-arg presets** | All hardware & preset invariants verified |
+| [pack_pro7_ios16_bundle.py](pack_pro7_ios16_bundle.py) | Reproducible pure-stdlib Python 3 bundle packager: collects real `i16` Mach-O binaries, runs MZ12's ARMv8.0-A instruction scanner (hard fail on any trap > 0), runs strict hygiene gate, validates plists via `plistlib`, emits `pro7_boot_presets.txt` & `pro7_emmc_xnusys_manifest.json`, packs `pro7_root.apfs` via `mkapfs.py`, and hard-fails on `> 32 MiB` (`33,554,432 B`) `boot.img` overflow | Verified locally + live ephemeral dry-run on `build` VM |
+| [test_p7_08_bundle.py](test_p7_08_bundle.py) | Automated unit & E2E test suite covering LSE/PAN/PAC negative rejection, safe HINT handling, hygiene rejection (forbidden peripheral, secrets, `._*`, `DYLD_INSERT_LIBRARIES`), `> 32 MiB` overflow rejection, `plistlib` validation, local APFS `NXSB` round-trip, and live `build` VM `f45-work/i16-ul-stage` dry-run pack | **`8/8 PASS`** on `build` VM (15.70 s); **`7/7 PASS` + 1 VM-only skip** locally (2.75 s) |
+| [REPORT.md](REPORT.md) | This engineering report with exact measured byte sizes, 32-binary ARMv8.0-A audit table, and 5-stage `32 MiB` `boot.img` budget breakdown | Complete |
 
 ---
 
 ## 2. A53-Calm `launchd` Profile & Daily-Driver Protection Summary
 
-Adapted from proven `vayu` `f44-09` rules ([vayu_launchd_merge_rules.f44.h](file:///home/vlad/brawl2/f44-work/f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.h)) and upstream `remotes/upstream/mtk` findings (`docs/x6826b-emmc.md` runs 324–330) specifically for **8× Cortex-A53 (`4×1.638 GHz + 4×2.340 GHz`) + 4 GB LPDDR4X**:
+Adapted from proven `vayu` `f44-09` rules ([vayu_launchd_merge_rules.f44.h](../../../tools/f44/f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.h)) and upstream `remotes/upstream/mtk` findings (`docs/x6826b-emmc.md` runs 324–330) specifically for **8× Cortex-A53 (`4×1.638 GHz + 4×2.340 GHz`) + 4 GB LPDDR4X**:
 
 - **Disabled Background CPU Hogs (49 daemons, all 5 respawn triggers stripped — `KeepAlive`, `MachServices`, `RunAtLoad`, `LaunchEvents`, `EnableTransactions`, `ThrottleInterval=300`):**
   - *Indexing / Spotlight:* `fileindexerd`, `corespotlightd`, `searchd`, `spotlightknowledged`, `linkd`
@@ -42,7 +42,7 @@ Adapted from proven `vayu` `f44-09` rules ([vayu_launchd_merge_rules.f44.h](file
 
 ## 3. Exact Measured `pro7_root.apfs` Byte Sizes (Real `build` VM Dry-Run Packs)
 
-Measured live on `build` (`remeizu-build-base`) inside an ephemeral `/mnt/rb3/hakios-spill/p7_08.XXXXXX` directory using `mkapfs.py -z` against real compiled `i16` binaries and real `mach.development.meizu_armv80`:
+Measured live on `build` (`build-host`) inside an ephemeral `/work/spill/p7_08.XXXXXX` directory using `mkapfs.py -z` against real compiled `i16` binaries and real `mach.development.meizu_armv80`:
 
 | Bundle Pack Variant | Staged Source Tree(s) | Mach-O Binaries Audited | ARMv8.1+ Traps | Safe HINT NOPs | `pro7_root.apfs` Raw | `pro7_root.apfs` `gzip -9` | `pro7_root.apfs` SHA-256 |
 |---|---|---:|---:|---:|---:|---:|---|
@@ -96,8 +96,8 @@ Audited by `pack_pro7_ios16_bundle.py` invoking MZ12's `build_meizu_ios16_rootfs
 
 **Fixed PRO 7 `boot` partition baseline (measured from real artifacts):**
 - Partition cap: **`33,554,432 B`** (`32.00 MiB`)
-- `pro7s` stock Android `Image` + ramdisk: **`10,532,864 B`** (`10.04 MiB`, `n8n` stock dump)
-- `meizu_mtkloader_TARGET_MEIZU_PRO7.bin`: **`25,400 B`** (`0.02 MiB`, `build:/mnt/rb3/hakios-spill/meizu-artifacts/`)
+- `pro7s` stock Android `Image` + ramdisk: **`10,532,864 B`** (`10.04 MiB`, `lab-host` stock dump)
+- `meizu_mtkloader_TARGET_MEIZU_PRO7.bin`: **`25,400 B`** (`0.02 MiB`, `build:/work/spill/meizu-artifacts/`)
 - PRO 7 stock DTB (`pro7s-stock-boot-dtb`): **`114,094 B`** (`0.11 MiB`, MZ03 verified)
 - AOSP v0 + `XNUP` header/alignment overhead: **`262,144 B`** (`0.25 MiB`)
 - Real `mach.development.meizu_armv80` (`19,077,688 B` raw) `gzip -9`: **`7,449,576 B`** (`7.10 MiB`)
@@ -120,8 +120,8 @@ Audited by `pack_pro7_ios16_bundle.py` invoking MZ12's `build_meizu_ios16_rootfs
 
 1. **Local Host Verification (`python3 test_p7_08_bundle.py`):**
    - `7/7` local tests **PASS** (`1` VM-only real-stage test auto-skipped locally) in `2.75 s`.
-2. **`build` VM Ephemeral Verification (`mktemp -d /mnt/rb3/hakios-spill/p7_08.XXXXXX`, auto-cleaned via `trap`):**
-   - `test_p7_08_bundle.py`: **`8/8 PASS` in `15.701 s`** (including `test_real_vm_f45_stage_dry_run_pack` packing real `/mnt/rb3/hakios-spill/f45-work/i16-ul-stage` and validating APFS `NXSB` container magic).
+2. **`build` VM Ephemeral Verification (`mktemp -d /work/spill/p7_08.XXXXXX`, auto-cleaned via `trap`):**
+   - `test_p7_08_bundle.py`: **`8/8 PASS` in `15.701 s`** (including `test_real_vm_f45_stage_dry_run_pack` packing real `/work/spill/f45-work/i16-ul-stage` and validating APFS `NXSB` container magic).
    - Negative gates verified:
      - `FEAT_LSE` (`LDADD`, `CAS`), `FEAT_PAN` (`MSR PAN, #1`), trapping `FEAT_PAuth` (`RETAA`) → **hard fail (`rc=1`, no APFS emitted)**.
      - Safe `XPACLRI` HINT NOP → **pass by default**, **hard fail (`rc=1`) under `--strict-hints`**.

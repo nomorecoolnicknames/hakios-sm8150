@@ -1,14 +1,14 @@
 # MZ08 — Zero-ADSP-Firmware MediaTek Audio (`MTK_AFE` + `CS43130` + `TFA98xx` + `MT6351`) -> HakiOS `HakiosAudio` CoreAudio HAL
 
-> **Deliverables directory:** `/home/vlad/brawl2/meizu-ios-work/mz08_audio_afe_cs43130/`
+> **Deliverables directory:** `/work/port/meizu-ios-work/mz08_audio_afe_cs43130/`
 > **Files:** `mtk_meizu_audio_logic.h`, `mtk_meizu_afe.c`, `mtk_cs43130_dac.c`, `test_mz08_audio.c`, `REPORT.md`
 > **Safety policy:** Zero hardware writes by default (`meizu_audio=0`, `meizu_hifi_dac=0`); mandatory digital peak limiter + hardware attenuation ceiling so SmartPA/DAC never clip.
 
 ---
 
-## 1. Critical Hardware Truth Verified Against Stock DTBs & `n8n` Vendor Sources
+## 1. Critical Hardware Truth Verified Against Stock DTBs & `lab-host` Vendor Sources
 
-Direct inspection of the real stock DTBs (`pro7s-stock-boot-dtb.dts`, `mx6-stock-boot-dtb.dts`) and `n8n` vendor kernels resolved four key hardware facts (correcting earlier teardown assumptions):
+Direct inspection of the real stock DTBs (`pro7s-stock-boot-dtb.dts`, `mx6-stock-boot-dtb.dts`) and `lab-host` vendor kernels resolved four key hardware facts (correcting earlier teardown assumptions):
 
 1. **PRO 7 Speaker SmartPA is `nxp,tfa98xx` (`2-0034`), NOT `CS35L35`:**
    - `pro7s-stock-boot-dtb.dts:3025-3049`: `i2c@11015000` (`id = <0x02>`, I2C2) hosts BOTH `tfa98xx@34` (`reset-gpio = <&pio 51 0>`, `irq-gpio = <&pio 12 0>`) AND `cs43130@30` (`reset-gpio = <&pio 14 0>`, `cirrus,xtal-ibias = <0x02>`, `cirrus,pcm-volume-a/b = <0x28>`).
@@ -24,11 +24,11 @@ Direct inspection of the real stock DTBs (`pro7s-stock-boot-dtb.dts`, `mx6-stock
 
 ---
 
-## 2. Exact Register Verification Table (`n8n` `pro7s` & `mx6` `file:line`)
+## 2. Exact Register Verification Table (`lab-host` `pro7s` & `mx6` `file:line`)
 
 ### 2.1 `MTK_AFE` (`0x11220000`, size `0x1000`)
 
-| Register / Parameter | Offset / Value | PRO 7 (`MT6757CD`) Source (`n8n` / local DTB) | MX6 (`MT6797`) Source (`n8n` / local DTB) |
+| Register / Parameter | Offset / Value | PRO 7 (`MT6757CD`) Source (`lab-host` / local DTB) | MX6 (`MT6797`) Source (`lab-host` / local DTB) |
 |---|---:|---|---|
 | MMIO Base / Size | `0x11220000` / `0x1000` | `pro7s-stock-boot-dtb.dts:3248` | `mx6-stock-boot-dtb.dts:3448,3457` |
 | Audio SRAM | `0x11221000` (`0xB400`) | `pro7s-stock-boot-dtb.dts:3278-3280` | — |

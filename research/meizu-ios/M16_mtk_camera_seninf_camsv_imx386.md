@@ -40,7 +40,7 @@
 
 ### 2.1 Existing HakiOS Contract (Zero Userland Rewrite Needed)
 
-From [`hakios.camera.h`](file:///home/vlad/brawl2/rb-k33/repo/userland/src/hakios.camera.h) and [`camera_isp.h`](file:///home/vlad/brawl2/rb-k33/repo/userland/src/camera_isp.h):
+From [`hakios.camera.h`](../../userland/src/hakios.camera.h) and [`camera_isp.h`](../../userland/src/camera_isp.h):
 - **Device:** `/dev/hakios-camera` (`open` powers up & starts streaming, `close` powers down).
 - **Frame header (`struct hakios_camera_frame`, magic `"RWFRAME1"`):**
   - `width`, `height`, `stride`, `format = 1` (MIPI RAW10: 4 pixels in 5 bytes), `bayer` (`0=RGGB, 1=GRBG, 2=GBRG, 3=BGGR`), `black`, `sequence`, `time` (`mach_absolute_time()`), `exposure_lines`, `line_ns`, `gain`, `gain_unity`, `gain_max`, `frame_lines`, `frame_lines_min/max`, `margin`, `sensor` (`0..3`), `mode` (`0=preview, 1=full still`), `focus` (`HAKIOS_CAMERA_NO_FOCUS` if fixed).
@@ -108,7 +108,7 @@ From [`hakios.camera.h`](file:///home/vlad/brawl2/rb-k33/repo/userland/src/hakio
 
 ## 3. Flash LED Driver ICs (for `/dev/hakios-torch`)
 
-HakiOS's existing [`/dev/hakios-torch`](file:///home/vlad/brawl2/rb-k33/repo/userland/src/torch_test.c) ABI is ultra-minimal: `read()` returns a `uint32_t` (0..1000 thousandths of Android's torch current), `write()` sets it — directly backing `AVFlashlight` / Control Center.
+HakiOS's existing [`/dev/hakios-torch`](../../userland/src/torch_test.c) ABI is ultra-minimal: `read()` returns a `uint32_t` (0..1000 thousandths of Android's torch current), `write()` sets it — directly backing `AVFlashlight` / Control Center.
 
 | Device | Flash LED Driver IC | Bus / 7-bit Addr | Torch Control Registers & Sequence | Complexity vs SM8150 PM8150L |
 |---|---|---|---|---|

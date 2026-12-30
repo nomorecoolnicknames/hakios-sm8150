@@ -1,17 +1,17 @@
 # P7W3-08 Engineering Report — Meizu PRO 7 (`MT6757CD`) 60 Hz `TE`/`RDMA0` VSYNC Pacing, Double-Buffer Swap, Touch-to-2.34GHz Boost & AMOLED Sleep/Wake PM
 
-## 1. Deliverables (`/home/vlad/brawl2/meizu-pro7-wave3/p7w3_08_display_vsync_pm/`)
+## 1. Deliverables (`/work/port/meizu-pro7-wave3/p7w3_08_display_vsync_pm/`)
 
-1. [`mtk_pro7_display_vsync_pm_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_08_display_vsync_pm/mtk_pro7_display_vsync_pm_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Werror -Wpedantic`) header implementing:
+1. [`mtk_pro7_display_vsync_pm_logic.h`](mtk_pro7_display_vsync_pm_logic.h) — Pure freestanding C11 (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Werror -Wpedantic`) header implementing:
    - 60 Hz `TE` (GPIO44) / `RDMA0` (`FRAME_DONE` W0C IRQ) phase-locked VSYNC pacer (`frame_gen`, `missed_vsyncs`, `late_frames`, `1200 us` deadline lead, bounded `25 ms` fallback watchdog, zero screen-off busy-wait).
    - Ping-pong double-buffer PA allocator & tear-free 1-slot present queue (`4 KiB` PA + `32-px` stride verified) for both native `1080×1920` (`4352 B` stride) and fast `fbscale=2 fbfit=3` (`540×960` 1:1, `2176 B` stride, centered `270,480`) with mandatory `OVL_L0_CON.AEN=0` + `ALPHA=0xFF`, `MUTEX0` shadow commit, and `DSI0_START` `0→1` pulse.
    - Integer perceptual gamma-2.2 AMOLED brightness LUT (`0..1000` permille → `0..255` DCS `0x51`) with Samsung `d53g` HBM (`DCS 0x53` `0xE0`/`0x20`) hysteresis (`950`/`920`) and thermal brightness capping (`210` warm / `160` hot).
    - Samsung `d53g_fhd_dsi_cmd_sec` DCS sleep/wake FSM (`0x28 → 20 ms → 0x10 → 120 ms` sleep; `≥120 ms` post-SLPIN guard → `0x11 → 120 ms → 0x29` wake) with `meizu_pro7_cpufreq_set_display_off()` wiring and strict 0-write gate when `meizu_fb_pm=0`.
    - Touch-to-`2.34 GHz` CPUFreq boost coalescer (`350 ms` boost, `80 ms` continuous swipe coalescing window, `20 ms` fresh finger-down gate, screen-off suppression unless wake touch).
    - Flip-to-Rear-AMOLED coordination FSM (`meizu_flip_wake=0|1`) with `300 ms` sustained face-down debounce, proximity/pocket suppression, and strict mutual-exclusion ordering (**Front OFF → Rear ON** / **Rear OFF → Front ON**).
-2. [`mtk_pro7_display_vsync_pm.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_08_display_vsync_pm/mtk_pro7_display_vsync_pm.c) — XNU-8796 `bsd/dev/` kernel module with all opt-in boot-args defaulting to `0`, `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.fb_stats`, weak cross-module hooks (`meizu_pro7_cpufreq_boost`, `meizu_pro7_cpufreq_set_display_off`, `mtk_meizu_fb_present`, `mtk_pro7_rear_set_power`, and `MiniIOMobileFramebuffer` function pointers), and `delay()` / `delay_for_interval()` (zero `clock_delay_usec`).
-3. [`test_p7w3_08_display_pm.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_08_display_vsync_pm/test_p7w3_08_display_pm.c) — Host C11 ASan/UBSan test suite (`1,281` assertions).
-4. [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_08_display_vsync_pm/REPORT.md) — This report.
+2. [`mtk_pro7_display_vsync_pm.c`](mtk_pro7_display_vsync_pm.c) — XNU-8796 `bsd/dev/` kernel module with all opt-in boot-args defaulting to `0`, `SYSCTL_DECL(_kern_meizu);`, `sysctl kern.meizu.fb_stats`, weak cross-module hooks (`meizu_pro7_cpufreq_boost`, `meizu_pro7_cpufreq_set_display_off`, `mtk_meizu_fb_present`, `mtk_pro7_rear_set_power`, and `MiniIOMobileFramebuffer` function pointers), and `delay()` / `delay_for_interval()` (zero `clock_delay_usec`).
+3. [`test_p7w3_08_display_pm.c`](test_p7w3_08_display_pm.c) — Host C11 ASan/UBSan test suite (`1,281` assertions).
+4. [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -33,7 +33,7 @@
 
 ## 3. Exact `MiniIOMobileFramebuffer.cpp` Hook Points
 
-Verified read-only against `/mnt/rb3/hakios-spill/i16-f12/tree/iokit/Kernel/MiniIOMobileFramebuffer.cpp`:
+Verified read-only against `/work/spill/i16-f12/tree/iokit/Kernel/MiniIOMobileFramebuffer.cpp`:
 
 | `MiniIOMobileFramebuffer.cpp` Hook | Verified Line(s) | Wired Symbol in `mtk_pro7_display_vsync_pm.c` | Opt-In Gate |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Verified read-only against `/mnt/rb3/hakios-spill/i16-f12/tree/iokit/Kernel/Mini
 
 ## 4. Verification Results
 
-All builds and tests executed on `remeizu-build-base` inside an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w3_08.XXXXXX` sandbox (`trap "rm -rf $TD" EXIT`); zero live trees modified and zero binaries left in workspace.
+All builds and tests executed on `build-host` inside an ephemeral `mktemp -d /work/spill/p7w3_08.XXXXXX` sandbox (`trap "rm -rf $TD" EXIT`); zero live trees modified and zero binaries left in workspace.
 
 | Check | Toolchain / Flags | Result |
 |---|---|---|

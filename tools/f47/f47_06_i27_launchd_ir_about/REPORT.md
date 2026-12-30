@@ -1,20 +1,20 @@
 # Track F47-06 Report — iOS 27 PID-1-Safe Daemon & `MiRemote` Registration (`vayu_lsreg`, `/dev/vayu-ir`, `ctshimd`/`apphangd`/`net_test`, `Settings -> About`)
 
 - **Target:** POCO X3 Pro (`vayu`, SM8150 / Kryo 485 — NO ARMv8.3 PAC hardware), HakiOS iOS 27 (`24A446`, `XNU-12377`, `iPhoneOS27.2.sdk`)
-- **Deliverables Directory:** `/home/vlad/brawl2/f47-work/f47_06_i27_launchd_ir_about/`
-- **Hard Rules Verified:** 100% read-only against live `build`/`macbuild`/`gunwest` trees (all compile/patch tests executed in ephemeral `/tmp` directories cleaned on exit), ZERO phone/adb/fastboot commands, ZERO Codex, ZERO secrets, ZERO `ldid` signatures, `pac_ret=0, pac_call=0` on every built `arm64e` Mach-O.
+- **Deliverables Directory:** `/work/port/f47-work/f47_06_i27_launchd_ir_about/`
+- **Hard Rules Verified:** 100% read-only against live `build`/`mac-host`/`phone-host` trees (all compile/patch tests executed in ephemeral `/tmp` directories cleaned on exit), ZERO phone/adb/fastboot commands, ZERO Codex, ZERO secrets, ZERO `ldid` signatures, `pac_ret=0, pac_call=0` on every built `arm64e` Mach-O.
 
 ---
 
 ## 1. Exact Forensic Bisect Proof: Why `i27-f46` Bounced PID 1 `launchd`
 
-Read-only extraction and byte-level diff of all 6 `i27-f46` boot images on `build:/mnt/rb3/hakios-spill/f46-probe/` cross-referenced with all 7 live run logs on `gunwest:/home/gun/vayu-claude/part4/f46-probe/` proves the exact root cause of the PID 1 `launchd` bounce (reboot into flashed `i16` `Darwin Kernel Version 22.5.0` before `i27` USB `5141` stayed up).
+Read-only extraction and byte-level diff of all 6 `i27-f46` boot images on `build:/work/spill/f46-probe/` cross-referenced with all 7 live run logs on `phone-host:/work/phone/vayu-claude/part4/f46-probe/` proves the exact root cause of the PID 1 `launchd` bounce (reboot into flashed `i16` `Darwin Kernel Version 22.5.0` before `i27` USB `5141` stayed up).
 
 ### 1.1 Complete 6-Image Bisect Matrix
 
 All 6 images share the **exact same** `loader.efi` (`205,824 B`, SHA-256 `72768b6e40a80063`), `kernel` (`22,931,256 B`, SHA-256 `c88ebc80b1d7399c`), `standalone`, and `platform`; every HFSX ramdisk passed `fsck.hfsplus -n rc=0`.
 
-| Image (`f46-probe/`) | Live Boot Outcome (`gunwest`) | Ramdisk SHA-256 | `Bootstrap/bin/vayu_launchd_merge` | `Bootstrap/xpc/launchd.plist` | Code Signing of `merge`/`ctshimd`/`apphangd`/`net_test` | `ipa_fws.*` |
+| Image (`f46-probe/`) | Live Boot Outcome (`phone-host`) | Ramdisk SHA-256 | `Bootstrap/bin/vayu_launchd_merge` | `Bootstrap/xpc/launchd.plist` | Code Signing of `merge`/`ctshimd`/`apphangd`/`net_test` | `ipa_fws.*` |
 |---|---|---|---|---|---|---|
 | `i27-f46-ab-nofp.img` (`05:51`) | **BOUNCED** -> `i16` (`22.5.0`) | `397957a540dec735` | `f46` (`88,960 B`, `71db8560c99b3766`) | `edaa810181c0ed01` (`1,295,342 B`, `722` jobs) | **`ldid`** (`flags=0x0`, `pg=4096`, `2` CDs SHA-1+SHA-256) | present |
 | `i27-f46-noipa.img` (`06:03`) | **BOUNCED** -> `i16` (`22.5.0`) | `14f481eaefe5ed00` | `f46` (`88,960 B`, `71db8560c99b3766`) | `edaa810181c0ed01` (`1,295,342 B`, `722` jobs) | **`ldid`** (`flags=0x0`, `pg=4096`, `2` CDs) | absent |
@@ -51,26 +51,26 @@ Inspecting `nbdboot` (`Bootstrap/sbin/launchd`), `diff -u` of `vayu_launchd_merg
 
 ## 2. Live `i27_f46_final_5140.log` Audit of Companion Subsystems
 
-| Subsystem | Live Evidence (`i27_f46_final_5140.log` / `macbuild`) | F47-06 Status / Action |
+| Subsystem | Live Evidence (`i27_f46_final_5140.log` / `mac-host`) | F47-06 Status / Action |
 |---|---|---|
-| **`/dev/vayu-ir`** | `L664-676`: `vayu-ir: GENI_FW_REVISION_RO 0x00000100 ... /dev/vayu-ir (0666) is made; ready` AND `macbuild:vayu_ir.c:801-809` (`F41_09_I27_IR_ALIAS`) already accepts `vayu_ir=1` alongside `vayu_ir27=1` (explicit `vayu_ir27=0` wins). | **VERIFIED.** Daily cmdline had `vayu_ir_clk=1 vayu_ir27=1` (omitting `vayu_ir_pins=1`); `vf47_resolve_ir_cfg()` validates full `vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1` (or `vayu_ir27=1`) opt-in triple. |
+| **`/dev/vayu-ir`** | `L664-676`: `vayu-ir: GENI_FW_REVISION_RO 0x00000100 ... /dev/vayu-ir (0666) is made; ready` AND `mac-host:vayu_ir.c:801-809` (`F41_09_I27_IR_ALIAS`) already accepts `vayu_ir=1` alongside `vayu_ir27=1` (explicit `vayu_ir27=0` wins). | **VERIFIED.** Daily cmdline had `vayu_ir_clk=1 vayu_ir27=1` (omitting `vayu_ir_pins=1`); `vf47_resolve_ir_cfg()` validates full `vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1` (or `vayu_ir27=1`) opt-in triple. |
 | **`libprefs27.f46` (`Settings -> General -> About`)** | `L2069`: `nbdboot: n02 kern.exec_inject merged (756 B)` (injects `/private/bootstrap/lib/libprefs27.dylib` into `Preferences`); `L2428`: `Action E: staged stock AboutSettings.bundle (2 files)`; `libprefs27.f46.dylib` (`131,408 B`, `arm64e`, `pac=0`, Apple `codesign` `flags=0x2, SHA-256, 16K`) keeps `SEID`/`Postponement` guards active under `vayu_cell27=1`. | **VERIFIED READY** (lock-screen probe simply did not launch `Preferences.app`). Modeled in `vf47_resolve_prefs27_cfg()`. |
-| **`MiRemote.app` `Info.plist` ATS** | Live `macbuild:~/hakios-build/f46-work/out_all/MiRemote.f46.Info.plist` had `CFBundleVersion=29` **but `NSAllowsArbitraryLoads=<true/>`**! | **FIXED:** `apply_f47_06_i27_launchd.py --miremote-plist` enforces `NSAllowsArbitraryLoads=false` + `CFBundleVersion="29"`, and `validate_i27_launchd_plist.py` strictly gates it. |
+| **`MiRemote.app` `Info.plist` ATS** | Live `mac-host:~/hakios-build/f46-work/out_all/MiRemote.f46.Info.plist` had `CFBundleVersion=29` **but `NSAllowsArbitraryLoads=<true/>`**! | **FIXED:** `apply_f47_06_i27_launchd.py --miremote-plist` enforces `NSAllowsArbitraryLoads=false` + `CFBundleVersion="29"`, and `validate_i27_launchd_plist.py` strictly gates it. |
 | **`vayu_lsreg`** | `L9989-9990`: SpringBoard uid-501 fallback failed (`installed=0`); `L12581`: `exec vayu_lsreg` only ran when manually triggered by probe script, NOT automatically at boot. | **FIXED:** `vayu-preboot` now spawns `/private/bootstrap/bin/vayu_lsreg --daemon` detached (setsid, marker `/tmp/.vayu_lsreg27.spawned`, log `/private/var/tmp/vayu-lsreg27.log`) right after Action F stages `/Applications/MiRemote.app` — 100% PID-1-safe! |
 
 ---
 
 ## 3. F47-06 PID-1-Safe Architecture & Deliverables
 
-1. **[`vayu_i27_f47_launchd_logic.h`](file:///home/vlad/brawl2/f47-work/f47_06_i27_launchd_ir_about/vayu_i27_f47_launchd_logic.h)** — Pure freestanding C11 header (zero libc/CF/ObjC dependencies):
+1. **[`vayu_i27_f47_launchd_logic.h`](vayu_i27_f47_launchd_logic.h)** — Pure freestanding C11 header (zero libc/CF/ObjC dependencies):
    - Strict token-bounded last-wins boot-arg parser (`vf47_bootarg_get_int`).
    - `vf47_resolve_launchd_merge_policy()`: keeps `register_cell_daemons` and `register_lsreg_in_launchd` **strictly OFF by default** even on daily `vayu_cell27=1 vayu_i27_f43=1 vayu_cell27_data=1 vayu_cell27_outdoor=1` (opt-in ONLY via `vayu_f47_cell_daemons=1` / `vayu_f47_lsreg_launchd=1`).
    - `vf47_resolve_preboot_spawns()`: spawns `vayu_lsreg --daemon` (when `vayu_preboot=1` + `vayu_ir=1|vayu_ir27=1|vayu_lsreg27=1`, unless `vayu_lsreg27=0` or `vayu_f47_lsreg_launchd=1`), and opt-in `net_test cell-net` (`vayu_f47_preboot_net_test=1`), from `vayu-preboot` (zero PID 1 risk).
    - `vf47_check_safe_mach_install()` + `vf47_validate_plist_write_gate()`: fail-closed gates refusing `ctshimd`/`apphangd` insertion if any standalone `/System/Library/LaunchDaemons/com.apple.CommCenter.plist` remains active, if any disabled stock daemon retains dangling `MachServices`, if any claimed `MachService` has `> 1` owner, or if round-trip re-parse fails.
    - `vf47_validate_macho_audit()` + `vf47_validate_miremote_plist()` + `vf47_self_validate()`.
-2. **[`validate_i27_launchd_plist.py`](file:///home/vlad/brawl2/f47-work/f47_06_i27_launchd_ir_about/validate_i27_launchd_plist.py)** — Standalone strict pre-flight validator (`plutil -lint` + `plistlib` round-trip, ZERO duplicate claimed/HakiOS `MachServices`, ZERO dangling `MachServices` on disabled stock daemons, ZERO `ldid` signatures via binary `LC_CODE_SIGNATURE` parser requiring `flags & 0x2`, `hashType == 2`, `pageSize == 16384`, `1` CodeDirectory, ZERO `__TEXT,__text` PAC instructions via pure-Python AArch64 decoder matching `otool -tV` 1:1, MiRemote ATS check, and read-only `--boot-img`/`--hfsx` audit mode).
-3. **[`apply_f47_06_i27_launchd.py`](file:///home/vlad/brawl2/f47-work/f47_06_i27_launchd_ir_about/apply_f47_06_i27_launchd.py)** — 2-pass idempotent, brace-checked, atomic patcher for `vayu_launchd_merge_rules.f44.{h,c}` (`-> f47`), `vayu_preboot.f43.c` (`-> f47`), `MiRemote` `Info.plist`, `/xpc/launchd.plist` sanitizer, and `vayu_ir.c` alias verification.
-4. **[`test_f47_06.c`](file:///home/vlad/brawl2/f47-work/f47_06_i27_launchd_ir_about/test_f47_06.c)** — Host C11 unit + 500-trial deterministic fuzz suite.
+2. **[`validate_i27_launchd_plist.py`](validate_i27_launchd_plist.py)** — Standalone strict pre-flight validator (`plutil -lint` + `plistlib` round-trip, ZERO duplicate claimed/HakiOS `MachServices`, ZERO dangling `MachServices` on disabled stock daemons, ZERO `ldid` signatures via binary `LC_CODE_SIGNATURE` parser requiring `flags & 0x2`, `hashType == 2`, `pageSize == 16384`, `1` CodeDirectory, ZERO `__TEXT,__text` PAC instructions via pure-Python AArch64 decoder matching `otool -tV` 1:1, MiRemote ATS check, and read-only `--boot-img`/`--hfsx` audit mode).
+3. **[`apply_f47_06_i27_launchd.py`](apply_f47_06_i27_launchd.py)** — 2-pass idempotent, brace-checked, atomic patcher for `vayu_launchd_merge_rules.f44.{h,c}` (`-> f47`), `vayu_preboot.f43.c` (`-> f47`), `MiRemote` `Info.plist`, `/xpc/launchd.plist` sanitizer, and `vayu_ir.c` alias verification.
+4. **[`test_f47_06.c`](test_f47_06.c)** — Host C11 unit + 500-trial deterministic fuzz suite.
 
 ---
 
@@ -81,8 +81,8 @@ Inspecting `nbdboot` (`Bootstrap/sbin/launchd`), `diff -u` of `vayu_launchd_merg
 | Freestanding C11 (`-std=c11 -ffreestanding -O2 -Wall -Wextra -Werror -Wshadow -Wconversion`) | `build` GCC 11.4 + Clang 14.0 | **`FREESTANDING_GCC_AND_CLANG_OK`** (`0` warnings) |
 | GCC 11.4 ASan + UBSan (`test_f47_06.c`) | `build` ephemeral `/tmp` | **`[test_f47_06] checks=2470 fails=0`** |
 | Clang 14.0 ASan + UBSan (`test_f47_06.c`) | `build` ephemeral `/tmp` | **`[test_f47_06] checks=2470 fails=0`** |
-| Real `arm64e` iOS 27.2 compile: `vayu_launchd_merge.f47.i27` (`-fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics -Wall -Wextra -Werror` + Apple `codesign -f -s -`) | `macbuild` Xcode 27.2 ephemeral `/tmp` | **PASS:** `87,856 B`, `otool_pac=0`, `pac_ret=0, pac_call=0`, `flags=0x2(adhoc)`, SHA-256, `16K` pages, `1` CD, `codesign --verify --strict OK` (also eliminates `f44`'s residual `pac_call=1`!) |
-| Real `arm64e` iOS 27.2 compile: `libvayu-preboot.f47.dylib` (`-Wall -Wextra -Werror` + Apple `codesign -f -s -`) | `macbuild` Xcode 27.2 ephemeral `/tmp` | **PASS:** `121,376 B`, `otool_pac=0`, `pac_ret=0, pac_call=0`, `flags=0x2(adhoc)`, SHA-256, `16K` pages, `1` CD, `codesign --verify --strict OK` |
-| `MiRemote.f46.Info.plist` BEFORE vs AFTER `apply_f47_06_i27_launchd.py` | `macbuild` ephemeral `/tmp` (`plutil -lint`) | BEFORE: **FAIL** (`NSAllowsArbitraryLoads=True` caught); AFTER: **PASS** (`plutil -lint OK`, `NSAllowsArbitraryLoads=False`, `CFBundleVersion=29`) |
-| 2-Pass Idempotency (`merge_f46_src` + `vayu_preboot.f43.c` + `MiRemote.Info.plist` + `nofp-signed` `launchd.plist`) | `macbuild` + `build` shadow copies | Pass 1 `applied=5`, Pass 2 `applied=0` (`IDEMPOTENCY_2PASS_EXACT_MATCH=OK`, byte-identical SHA-256) |
+| Real `arm64e` iOS 27.2 compile: `vayu_launchd_merge.f47.i27` (`-fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics -Wall -Wextra -Werror` + Apple `codesign -f -s -`) | `mac-host` Xcode 27.2 ephemeral `/tmp` | **PASS:** `87,856 B`, `otool_pac=0`, `pac_ret=0, pac_call=0`, `flags=0x2(adhoc)`, SHA-256, `16K` pages, `1` CD, `codesign --verify --strict OK` (also eliminates `f44`'s residual `pac_call=1`!) |
+| Real `arm64e` iOS 27.2 compile: `libvayu-preboot.f47.dylib` (`-Wall -Wextra -Werror` + Apple `codesign -f -s -`) | `mac-host` Xcode 27.2 ephemeral `/tmp` | **PASS:** `121,376 B`, `otool_pac=0`, `pac_ret=0, pac_call=0`, `flags=0x2(adhoc)`, SHA-256, `16K` pages, `1` CD, `codesign --verify --strict OK` |
+| `MiRemote.f46.Info.plist` BEFORE vs AFTER `apply_f47_06_i27_launchd.py` | `mac-host` ephemeral `/tmp` (`plutil -lint`) | BEFORE: **FAIL** (`NSAllowsArbitraryLoads=True` caught); AFTER: **PASS** (`plutil -lint OK`, `NSAllowsArbitraryLoads=False`, `CFBundleVersion=29`) |
+| 2-Pass Idempotency (`merge_f46_src` + `vayu_preboot.f43.c` + `MiRemote.Info.plist` + `nofp-signed` `launchd.plist`) | `mac-host` + `build` shadow copies | Pass 1 `applied=5`, Pass 2 `applied=0` (`IDEMPOTENCY_2PASS_EXACT_MATCH=OK`, byte-identical SHA-256) |
 | Validator regression tests on real `i27-f46` boot images | `build` read-only | `i27-f46-ab-nofp.img`: **CAUGHT 21 errors** (`ldid` + dangling 25 `MachServices` + static cell daemons); `i27-f46-nofp-signed.img`: **CAUGHT 5 errors** (dangling 25 `MachServices` + static cell daemons); sanitized `launchd.plist`: **PASS (0 errors, 718 jobs, 0 HakiOS dups)**; `i27-f46-daily-probe.img`: `launchd.plist PASS` + caught `f44`'s `pac_call=1` on `vayu_launchd_merge`! |

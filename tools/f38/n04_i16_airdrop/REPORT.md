@@ -91,7 +91,7 @@
 
 ---
 
-## 3. Состав файлов в `/home/vlad/brawl2/f38-work/neon/n04_i16_airdrop/`
+## 3. Состав файлов в `/work/port/f38-work/neon/n04_i16_airdrop/`
 
 - `REPORT.md` — этот отчёт.
 - `apply_n04_airdrop.py` — идемпотентный патчер (устанавливает 3 чистых C11-заголовка и патчит `vayu_bt.c`, `vayu_wifi_awdl.c`, `vayu_wifi.c`, `init.c`).

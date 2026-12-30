@@ -1,8 +1,8 @@
 # F46-14 — macOS 13.4 `bluetoothd` Crash-Loop Fix, `Private.symbolset` Kernel Build Fix, `vayu_en2_isolate`, `vayu_chg_sdp_cap`, `cpufreq` & `desktoppicture.db` Ownership Fix
 
 **Target:** POCO X3 Pro (`vayu`, SM8150, `mac-f12` / macOS 13.4)  
-**Deliverables directory:** `/home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/`  
-**Mode & Safety Compliance:** Zero live-tree mutations on `build`/`macbuild`, zero phone/adb/fastboot commands, zero Codex/subagent calls, zero DualSense/gamepad code, zero secrets, zero blind PMIC writes, all new kernel behaviors strictly opt-in (`default 0`).
+**Deliverables directory:** `/work/port/f46-work/f46_14_mac13_bt_kernel_fix/`  
+**Mode & Safety Compliance:** Zero live-tree mutations on `build`/`mac-host`, zero phone/adb/fastboot commands, zero Codex/subagent calls, zero DualSense/gamepad code, zero secrets, zero blind PMIC writes, all new kernel behaviors strictly opt-in (`default 0`).
 
 ---
 
@@ -12,19 +12,19 @@
 
 Two independent defects caused the `mac13-f45` regression (`20` crash-looping PIDs in `200.4 s`, `0` `bt_kc` / `BlueTool` / `hb armed` log lines):
 
-1. **Primary Crash Cause (reproduced 1:1 on `macbuild`, `exit=134` `SIGABRT`):**
+1. **Primary Crash Cause (reproduced 1:1 on `mac-host`, `exit=134` `SIGABRT`):**
    - `inject_bt_mac_kc_f45.m:557` invoked `hk_disable_kc_ui()` → `SecKeychainSetUserInteractionAllowed(false)` **as the very first line of `__attribute__((constructor))` (`hk_bt_kc_ctor()`)**, before any `hk_log_line()`.
    - Because `libbt_mac_kc.dylib` is injected via `DYLD_INSERT_LIBRARIES` and links only `Security`, `CoreFoundation`, and `libSystem.B.dylib` (NOT `Foundation.framework`), `dyld` runs `hk_bt_kc_ctor()` **before `Foundation.framework`'s static initializer** (`NSPlaceholderString` setup).
    - Inside `Security.framework`, `SecKeychainSetUserInteractionAllowed()` calls `countLegacyAPI` → `__countLegacyAPI_block_invoke` → `Foundation!+[NSString stringWithCString:encoding:]` → `-[NSString initWithBytes:length:encoding:]` on an uninitialized abstract `NSString` instance, throwing `NSInvalidArgumentException` (`SIGABRT`, exit 134) at `+0.1 s` before `bt_kc` logged or `bluetoothd`'s `main()` ran.
 2. **Secondary Mach-O / Linker Regression:**
    - `mac13-f45-out/libbt_mac_kc.dylib` (`58,975 B`) was cross-linked on Linux with `xnu-clang` (`ld64.lld`) and `-target arm64-apple-macos13.4` against `MacOSX13.3.sdk`, emitting legacy `LC_DYLD_INFO_ONLY` (`0x80000022`), `__DATA_CONST,__mod_init_func`, `__DATA,__la_symbol_ptr` + `dyld_stub_binder`, `minos 13.4 > sdk 13.3`, and a non-16-byte-aligned file size.
-   - Working `f20`/`f24` builds used native Apple `clang`/`ld64` on `macbuild` (`-arch arm64 -mmacosx-version-min=13.0`), emitting `LC_DYLD_CHAINED_FIXUPS`, `LC_DYLD_EXPORTS_TRIE`, `__TEXT,__init_offsets`, 16-byte alignment, and 4 KiB-page adhoc `LC_CODE_SIGNATURE`.
+   - Working `f20`/`f24` builds used native Apple `clang`/`ld64` on `mac-host` (`-arch arm64 -mmacosx-version-min=13.0`), emitting `LC_DYLD_CHAINED_FIXUPS`, `LC_DYLD_EXPORTS_TRIE`, `__TEXT,__init_offsets`, 16-byte alignment, and 4 KiB-page adhoc `LC_CODE_SIGNATURE`.
 
 **Fix (`inject_bt_mac_kc_f46.m` + `build_f46_14_bt_kc.sh`):**
 - Removed all `Security.framework` / `Foundation.framework` calls from `hk_bt_kc_ctor()`. `hk_bt_kc_ctor()` now logs FIRST (pure POSIX/`os_log`), rewrites `BT_HCI_TRANSPORT` to `H4:POSIX:/dev/cu.bluetooth,115200`, and resolves the fallback plist path.
 - Moved `SecKeychainSetUserInteractionAllowed(false)` into lazy `dispatch_once`-guarded `hk_disable_kc_ui_once()`, invoked on the first interposed `hk_SecItem*` call after `bluetoothd` and `Foundation.framework` have finished initialization.
 - Retained belt-and-suspenders `kSecUseAuthenticationUI = kSecUseAuthenticationUIFail` cloning, expanded `hk_is_fallback_error()` (`-36, -50, -128, -25291, -25293, -25294, -25295, -25307, -25308, -34018`), in-process `com.apple.BlueTool` XPC responder (`kern.vayu_bt_ready`, `result=0`, `firmware="crbtfw21"`, `manufacturer=29`), and root-only `0600` atomic `/var/db/bluetooth_kc.plist` fallback.
-- Built on `macbuild` with native Apple `clang`/`ld64` (`-arch arm64 -mmacosx-version-min=13.0`).
+- Built on `mac-host` with native Apple `clang`/`ld64` (`-arch arm64 -mmacosx-version-min=13.0`).
 
 ### 1.2 `R46-03 P0-5`: `mac-f12/tree` `config/Private.symbolset` (+ `IOKit`/`Libkern`/`check_all_exports`) Kernel Build Error 1
 
@@ -63,12 +63,12 @@ Two independent defects caused the `mac13-f45` regression (`20` crash-looping PI
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_f46_14_logic.h`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/vayu_mac13_f46_14_logic.h) | Freestanding C11 logic header covering all 6 subsystems |
-| [`inject_bt_mac_kc_f46.m`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/inject_bt_mac_kc_f46.m) | Fixed `bluetoothd` non-interactive Keychain + `BlueTool` XPC dylib source |
-| [`build_f46_14_bt_kc.sh`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/build_f46_14_bt_kc.sh) | Non-destructive `macbuild` build + Mach-O/codesign/disasm/live smoke-test script |
-| [`apply_f46_14_mac13_fixes.py`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/apply_f46_14_mac13_fixes.py) | 2-pass idempotent, C-brace-checked patcher (`--check`, `--dry-run`, `--apply`, `--self-test`) |
-| [`test_f46_14.c`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/test_f46_14.c) | Host C11 unit test suite (`392` checks, ASan+UBSan GCC & Clang) |
-| [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_14_mac13_bt_kernel_fix/REPORT.md) | This report |
+| [`vayu_mac13_f46_14_logic.h`](vayu_mac13_f46_14_logic.h) | Freestanding C11 logic header covering all 6 subsystems |
+| [`inject_bt_mac_kc_f46.m`](inject_bt_mac_kc_f46.m) | Fixed `bluetoothd` non-interactive Keychain + `BlueTool` XPC dylib source |
+| [`build_f46_14_bt_kc.sh`](build_f46_14_bt_kc.sh) | Non-destructive `mac-host` build + Mach-O/codesign/disasm/live smoke-test script |
+| [`apply_f46_14_mac13_fixes.py`](apply_f46_14_mac13_fixes.py) | 2-pass idempotent, C-brace-checked patcher (`--check`, `--dry-run`, `--apply`, `--self-test`) |
+| [`test_f46_14.c`](test_f46_14.c) | Host C11 unit test suite (`392` checks, ASan+UBSan GCC & Clang) |
+| [`REPORT.md`](REPORT.md) | This report |
 
 ---
 
@@ -76,10 +76,10 @@ Two independent defects caused the `mac13-f45` regression (`20` crash-looping PI
 
 | Check | Environment | Result |
 |---|---|---|
-| Live bug reproduction (`SecKeychainSetUserInteractionAllowed` in `DYLD_INSERT_LIBRARIES` ctor) | `macbuild` scratch dir | Reproduced exact `-[NSString initWithBytes:length:encoding:]: unrecognized selector sent to instance` (`exit=134`) |
-| `build_f46_14_bt_kc.sh` native arm64 build (`-Wall -Wextra -Werror`) | `macbuild` scratch dir | **PASS** — `59,088 B` (16B-aligned), `Mach-O 64-bit dylib arm64`, `ncmds=18`, `LC_DYLD_CHAINED_FIXUPS`, `LC_DYLD_EXPORTS_TRIE`, `__TEXT,__init_offsets`, `minos 13.0`, zero `LC_DYLD_INFO_ONLY` / `__la_symbol_ptr` |
-| `codesign --verify --strict` + 4 KiB pageSize + `otool -L` + ctor disasm audit | `macbuild` scratch dir | **PASS** — `valid on disk`, `flags=0x20002`, `pageSize=4096` (`15` hashes, `codeLimit=58480`), deps ONLY `Security` + `CoreFoundation` + `libSystem.B.dylib`, `_hk_bt_kc_ctor` (`82` insns) has **0** Security/Foundation calls |
-| Live `DYLD_INSERT_LIBRARIES` smoke test (`Foundation` + `Security` + `com.apple.BlueTool` XPC) | `macbuild` scratch dir | **PASS** (`exit=0`) — ctor logs FIRST, rewrites `BT_HCI_TRANSPORT`, lazy `SecKeychainSetUserInteractionAllowed(false) rc=0`, `NSString` OK, `BlueTool` intercepted |
+| Live bug reproduction (`SecKeychainSetUserInteractionAllowed` in `DYLD_INSERT_LIBRARIES` ctor) | `mac-host` scratch dir | Reproduced exact `-[NSString initWithBytes:length:encoding:]: unrecognized selector sent to instance` (`exit=134`) |
+| `build_f46_14_bt_kc.sh` native arm64 build (`-Wall -Wextra -Werror`) | `mac-host` scratch dir | **PASS** — `59,088 B` (16B-aligned), `Mach-O 64-bit dylib arm64`, `ncmds=18`, `LC_DYLD_CHAINED_FIXUPS`, `LC_DYLD_EXPORTS_TRIE`, `__TEXT,__init_offsets`, `minos 13.0`, zero `LC_DYLD_INFO_ONLY` / `__la_symbol_ptr` |
+| `codesign --verify --strict` + 4 KiB pageSize + `otool -L` + ctor disasm audit | `mac-host` scratch dir | **PASS** — `valid on disk`, `flags=0x20002`, `pageSize=4096` (`15` hashes, `codeLimit=58480`), deps ONLY `Security` + `CoreFoundation` + `libSystem.B.dylib`, `_hk_bt_kc_ctor` (`82` insns) has **0** Security/Foundation calls |
+| Live `DYLD_INSERT_LIBRARIES` smoke test (`Foundation` + `Security` + `com.apple.BlueTool` XPC) | `mac-host` scratch dir | **PASS** (`exit=0`) — ctor logs FIRST, rewrites `BT_HCI_TRANSPORT`, lazy `SecKeychainSetUserInteractionAllowed(false) rc=0`, `NSString` OK, `BlueTool` intercepted |
 | `kextsymboltool -sect` + temp output against live `mac-f12` `mach.development.bcm2837` | `build` `/tmp` scratch | **PASS** — all 7 `.symbolset` targets (`BSDKernel`, `IOKit`, `Libkern`, `Mach`, `MACFramework`, `Unsupported`, `Private`) + both `check_all_exports` checks exited `0` |
 | `apply_f46_14_mac13_fixes.py --check` (READ-ONLY) | `build` live `mac-f12/tree` + `vayu_wifi_up_mac13.f45.c` | **PASS** — all 5 targets verified, 2-pass idempotent, brace-checked |
 | `apply_f46_14_mac13_fixes.py --self-test` | `build` temp copies | **PASS** — Pass 1 applied, Pass 2 byte-identical `already-applied` on all 5 targets |
@@ -91,7 +91,7 @@ Two independent defects caused the `mac13-f45` regression (`20` crash-looping PI
 
 ## 4. Integration Commands (For Staging / Release Integrator)
 
-1. **Build `libbt_mac_kc.f46.dylib` on `macbuild`:**
+1. **Build `libbt_mac_kc.f46.dylib` on `mac-host`:**
    ```bash
    bash build_f46_14_bt_kc.sh inject_bt_mac_kc_f46.m /path/to/stage/libbt_mac_kc.dylib
    ```

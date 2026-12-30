@@ -1,20 +1,20 @@
 # HakiOS `f46` Unified 3-OS Release Integration Map (`i16-f46` + `i27-f46` + `mac13-f46`)
 
-- **Device:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, test unit `11cc4e72`)
+- **Device:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, test unit `<serial>`)
 - **Track:** `F46-12` — Release Integrator, Cmdline Budgeter & Pre-Flight Verifier
-- **Deliverables:** `/home/vlad/brawl2/f46-work/f46_12_release_integrator/`
-  - [`F46_INTEGRATION_MAP.md`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/F46_INTEGRATION_MAP.md) (this master build/pack/audit map)
-  - [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/REPORT.md) (executive summary & verification evidence)
-  - [`verify_f46_artifacts.py`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/verify_f46_artifacts.py) (zero-dependency pre-flight validator + SHA-256 manifest gate)
-  - [`vayu_f46_cmdline_budget.h`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/vayu_f46_cmdline_budget.h) (pure freestanding C11 cmdline/header/slot/safety verifier)
-  - [`test_f46_12.c`](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/test_f46_12.c) (host C11 ASan+UBSan unit test suite)
+- **Deliverables:** `/work/port/f46-work/f46_12_release_integrator/`
+  - [`F46_INTEGRATION_MAP.md`](F46_INTEGRATION_MAP.md) (this master build/pack/audit map)
+  - [`REPORT.md`](REPORT.md) (executive summary & verification evidence)
+  - [`verify_f46_artifacts.py`](verify_f46_artifacts.py) (zero-dependency pre-flight validator + SHA-256 manifest gate)
+  - [`vayu_f46_cmdline_budget.h`](vayu_f46_cmdline_budget.h) (pure freestanding C11 cmdline/header/slot/safety verifier)
+  - [`test_f46_12.c`](test_f46_12.c) (host C11 ASan+UBSan unit test suite)
 - **Hard Safety Invariants:** Zero DualSense/gamepad code or boot-args, zero secrets, zero live-tree mutations during audit, `sda35@3686399` (`HKLAYOUT`, `dc7795f38b48f1e6...`) NEVER overwritten, every image RAM-probed before flashing, fresh verified backups + byte-for-byte SHA-256 readback on every flash.
 
 ---
 
-## 1. Iron UFS Partition & Slot Geometry (`11cc4e72` Tri-Boot 2.9)
+## 1. Iron UFS Partition & Slot Geometry (`<serial>` Tri-Boot 2.9)
 
-Verified against `build:/mnt/rb3/hakios-spill/f12-xnuloader29/hkboot.h`, `mkboot_slot.py`, and `gunwest:/home/gun/vayu-claude/part4/f45-probe/flash_f45_verified.py`:
+Verified against `build:/work/spill/f12-xnuloader29/hkboot.h`, `mkboot_slot.py`, and `phone-host:/work/phone/vayu-claude/part4/f45-probe/flash_f45_verified.py`:
 
 | OS | Artifact Format | Target UFS Region | Start LBA (4K) | Max Payload Blocks | Max Total Size | Last Writable LBA | Protected Boundary | `f45` Measured Size |
 |---|---|---|---:|---:|---:|---:|---|---:|
@@ -28,7 +28,7 @@ Verified against `build:/mnt/rb3/hakios-spill/f12-xnuloader29/hkboot.h`, `mkboot
 
 ## 2. Exact `loader.c` Dynamic Prefix Math & `f45` vs `f46` Cmdline Budget Audit
 
-### 2.1 Exact Byte-for-Byte Prefix Derivation (`build:/mnt/rb3/hakios-spill/f12-xnuloader29/loader.c:5955-6140`)
+### 2.1 Exact Byte-for-Byte Prefix Derivation (`build:/work/spill/f12-xnuloader29/loader.c:5955-6140`)
 
 `xnuloader 2.9` builds `static char full_cmd[4096]` (max `4095` usable bytes before trailing NUL; `boot_check=1` **refuses to boot** if `cl.dropped != 0`!) by prepending runtime words **before** the payload's `cmdline` entry (on `vayu`, `PLAT->uart == 0`, so `serial=3` is never emitted):
 
@@ -49,14 +49,14 @@ Verified against `build:/mnt/rb3/hakios-spill/f12-xnuloader29/hkboot.h`, `mkboot
 
 ### 2.2 Forensic Catch on Live `f45` Images vs Cleaned `f46` Budgets
 
-Inspecting all 3 live flashed `f45` images (`build:/mnt/rb3/hakios-spill/f45-probe/`) uncovered **two hidden cmdline budget overruns** that would have caused `f46` to breach the `3,950 B` safety ceiling (or even hit `4,095 B` truncation!):
+Inspecting all 3 live flashed `f45` images (`build:/work/spill/f45-probe/`) uncovered **two hidden cmdline budget overruns** that would have caused `f46` to breach the `3,950 B` safety ceiling (or even hit `4,095 B` truncation!):
 
 1. **`i27-f45` (`hkboot-ios27-f45-daily.slot`) was ALREADY over `3,950 B`:** payload = `3,636 B` → `+336 B` worst-case = **`3,972 / 4,095 B`** (`+22 B` over `3,950`, leaving only `123 B` to hard truncation). Adding `vayu_fp_bio_ta=1 vayu_fp_f45=1` (`+31 B`) without cleanup would have pushed `i27-f46` to `4,003 / 4,095 B`.
 2. **`mac13-f45` (`hkboot-macos-f45.slot`) carried an unmodeled `+192 B` `ufs_macos_*` prefix:** `pack_mac13_f45.py` assumed `+355 B` (`3,416 + 355 = 3,771`), whereas `loader.c:6069-6095` actually prepends **`460 B` typical / `565 B` worst-case** (`3,416 + 565 = 3,981 > 3,950`).
 
 ### 2.3 Verified 100%-Safe Redundant Token Cleanups (Zero Behavior Change)
 
-Every cleanup below was verified directly against live `macbuild:~/hakios-build/vayu-shared/` and `build:/mnt/rb3/hakios-spill/mac-f12/tree/`:
+Every cleanup below was verified directly against live `mac-host:~/hakios-build/vayu-shared/` and `build:/work/spill/mac-f12/tree/`:
 
 | OS | Token Removed | Bytes Saved | Forensic Proof of 100% Safety |
 |---|---|---:|---|
@@ -107,111 +107,111 @@ Every new `f46` behavior is strictly opt-in (default `0` = legacy parity; explic
 ### 4.1 OS #1: iOS 16.5 (`i16-f46` → `triboot-f46-i16-daily-flash.img` → `boot` / `sde49`)
 
 1. **Kernel Build (`build` VM, XNU-8796):**
-   - Tree: `build:/mnt/rb3/hakios-spill/i16-f12/tree`
-   - Build wrapper: `build:/mnt/forge/vlad/hakios/w0/t1-spc-ssa/xnu-build.sh` (sources `xnu-env.sh`, sets `MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_CONFIGS=ARM64`).
-   - Output binary: `build:/mnt/rb3/hakios-spill/i16-f12/tree/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837` (note: final `config/Private.symbolset` step exits non-zero after `STRIP mach.development.bcm2837` has already succeeded — verify timestamp + `built kernel at ...` in log).
+   - Tree: `build:/work/spill/i16-f12/tree`
+   - Build wrapper: `build:/work/hakios/w0/t1-spc-ssa/xnu-build.sh` (sources `xnu-env.sh`, sets `MACHINE_CONFIGS=BCM2837 KERNEL_CONFIGS=DEVELOPMENT ARCH_CONFIGS=ARM64`).
+   - Output binary: `build:/work/spill/i16-f12/tree/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837` (note: final `config/Private.symbolset` step exits non-zero after `STRIP mach.development.bcm2837` has already succeeded — verify timestamp + `built kernel at ...` in log).
    - Mandatory QEMU smoke check before packing (`rb-k33/bin/vmbuild` or `i16-f12/smoke`).
 2. **Userland Staging (`build`):**
-   - Stage updated `i16` binaries into `/mnt/rb3/hakios-spill/f46-work/i16-ul-stage/` (from `f45-work/i16-ul-stage/bin/{apphangd,net_test,vayu_biod}` + any `f46` `i16` updates such as `F46-01` `libhakios.ruca.dylib` / `ruca_selftest` parity).
+   - Stage updated `i16` binaries into `/work/spill/f46-work/i16-ul-stage/` (from `f45-work/i16-ul-stage/bin/{apphangd,net_test,vayu_biod}` + any `f46` `i16` updates such as `F46-01` `libhakios.ruca.dylib` / `ruca_selftest` parity).
 3. **Boot Image Packing (`build`):**
-   - Base image: `/mnt/rb3/hakios-spill/f45-probe/triboot-f45-i16-daily-flash.img`
-   - Packer libs: `/mnt/rb3/hakios-spill/pack_probe_verify.py` (`ppv.rebuild`) + `/mnt/rb3/hakios-spill/pack_ios_userland.py` (`piu.open_boot_image`, `HAKIOS_APFS_TOOLS=/mnt/forge/vlad/hakios/legacy/tools/apfs`)
-   - Output: `/mnt/rb3/hakios-spill/f46-probe/triboot-f46-i16-daily-flash.img`
+   - Base image: `/work/spill/f45-probe/triboot-f45-i16-daily-flash.img`
+   - Packer libs: `/work/spill/pack_probe_verify.py` (`ppv.rebuild`) + `/work/spill/pack_ios_userland.py` (`piu.open_boot_image`, `HAKIOS_APFS_TOOLS=/work/hakios/legacy/tools/apfs`)
+   - Output: `/work/spill/f46-probe/triboot-f46-i16-daily-flash.img`
    - Verify:
      ```bash
-     python3 /mnt/rb3/hakios-spill/pack_probe_verify.py verify /mnt/rb3/hakios-spill/f46-probe/triboot-f46-i16-daily-flash.img
-     python3 verify_f46_artifacts.py --os i16 --strict-f46 /mnt/rb3/hakios-spill/f46-probe/triboot-f46-i16-daily-flash.img
+     python3 /work/spill/pack_probe_verify.py verify /work/spill/f46-probe/triboot-f46-i16-daily-flash.img
+     python3 verify_f46_artifacts.py --os i16 --strict-f46 /work/spill/f46-probe/triboot-f46-i16-daily-flash.img
      ```
 
 ### 4.2 OS #2: iOS 27 (`i27-f46` → `i27-f46-daily-probe.img` + `hkboot-ios27-f46-daily.slot` → `sda34@6275072`)
 
-1. **Kernel Patching & Build (`macbuild`, XNU-12377 `arm64e`):**
-   - Live tree: `macbuild:~/hakios-build/vayu-shared` (always snapshot changed files to `~/hakios-build/bak-f45-pre-f46/` first!).
+1. **Kernel Patching & Build (`mac-host`, XNU-12377 `arm64e`):**
+   - Live tree: `mac-host:~/hakios-build/vayu-shared` (always snapshot changed files to `~/hakios-build/bak-f45-pre-f46/` first!).
    - Apply idempotent `f46` kernel patchers (with `--check` first!):
      - `F46-03` Touch ID `'P'`-group + `F45-01` safety: `python3 apply_f46_03_i27_touchid.py --apply --vayu-shared ~/hakios-build/vayu-shared`
      - `F46-02` optional `kern.vayu_wifi_sta` sysctl: `python3 apply_f46_02_i27_net_call.py --vayu-shared ~/hakios-build/vayu-shared`
      - Plus any remaining `f46` i27 kernel tracks once ready.
-   - Exact build command on `macbuild`:
+   - Exact build command on `mac-host`:
      ```bash
      DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
      KDKROOT=/Library/Developer/KDKs/KDK_26.5_25F71.kdk \
      DXB=~/hakios-build/scion-kernel/build/dxb-12377 \
      ~/hakios-build/vayu-shared/tools/vayu/build-mac.sh -j4 VAYU DEVELOPMENT
      ```
-   - Output kernel: `macbuild:~/hakios-build/vayu-shared/BUILD/obj/DEVELOPMENT_ARM64_VAYU/mach.development.vayu`
-2. **`arm64e` (`pac_ret=0, pac_call=0`) Userland Builds (`macbuild`, `iPhoneOS27.2.sdk`):**
+   - Output kernel: `mac-host:~/hakios-build/vayu-shared/BUILD/obj/DEVELOPMENT_ARM64_VAYU/mach.development.vayu`
+2. **`arm64e` (`pac_ret=0, pac_call=0`) Userland Builds (`mac-host`, `iPhoneOS27.2.sdk`):**
    - `F46-01` RUCA (`libhakios.ruca.f46.i27.dylib`, `ruca_selftest.f46.i27`): `build_f46_01_ruca_i27.sh` (`pac_ret=0, pac_text=0`)
    - `F46-02` Net/Voice/Launchd (`net_test.f46.i27`, `ctshimd.f46.i27`, `apphangd.f46.i27`, `vayu_launchd_merge.f46.i27`): `build_f46_02_i27_net_call.sh` (`pac_ret=0, pac_call=0`)
    - `F46-03` Touch ID (`vayu_biod.f46.i27`, `libhakios.bio.f46.i27.dylib`, `passcoded.f46.i27`): `build_f46_03_i27_biod.sh` (`pac_ret=0`, 4 Touch ID entitlements verified)
    - Carry forward `f45-work/out/{libhakios-venus-vt.f45.dylib,vayu_screenrec.f45,venus_vt_ctl.f45}` (or any `f46` Venus updates).
-   - Transfer kernel + userland bundle to `build:/mnt/rb3/hakios-spill/f46-work/i27-artifacts/`.
+   - Transfer kernel + userland bundle to `build:/work/spill/f46-work/i27-artifacts/`.
 3. **Bootstrap HFSX Ramdisk + Resident + Boot Image + `HKBOOT01` Slot Packing (`build`):**
-   - Base image: `/mnt/rb3/hakios-spill/f45-probe/i27-f45-daily-probe.img`
-   - Reference packers: `/mnt/rb3/hakios-spill/f44-work/pack_i27_and_i16_f44.py` & `pack_i27_f44b.py` (uses `mkhfsx.py` from `/mnt/rb3/hakios-spill/i27t`, `pack_probe_verify.py`, `pack_ios_userland.py`).
+   - Base image: `/work/spill/f45-probe/i27-f45-daily-probe.img`
+   - Reference packers: `/work/spill/f44-work/pack_i27_and_i16_f44.py` & `pack_i27_f44b.py` (uses `mkhfsx.py` from `/work/spill/i27t`, `pack_probe_verify.py`, `pack_ios_userland.py`).
    - **Important `i27` invariant:** Update **BOTH** `ramdisk` AND `resident` Bootstrap HFSX volumes (`14 MiB` each) identically so both RAM-boot and standalone slot-boot carry the exact same `/bin/*`, `/lib/*`, and `/xpc/launchd.plist`!
    - Apply cleaned `i27-f46` cmdline (`3,543 B`, `+336 = 3,879 <= 3,950 B`): remove the 6 redundant keys (`-124 B`) and add `vayu_fp_bio_ta=1 vayu_fp_f45=1` (`+31 B`).
    - Pack `HKBOOT01` slot:
      ```bash
-     python3 /mnt/rb3/hakios-spill/f12-xnuloader29/mkboot_slot.py pack \
-       -o /mnt/rb3/hakios-spill/f46-probe/hkboot-ios27-f46-daily.slot \
+     python3 /work/spill/f12-xnuloader29/mkboot_slot.py pack \
+       -o /work/spill/f46-probe/hkboot-ios27-f46-daily.slot \
        --os ios27 --label "iOS 27 (f46 Daily)" --part-name ios27 \
-       /mnt/rb3/hakios-spill/f46-probe/i27-f46-daily-probe.img
-     python3 /mnt/rb3/hakios-spill/f12-xnuloader29/mkboot_slot.py verify \
+       /work/spill/f46-probe/i27-f46-daily-probe.img
+     python3 /work/spill/f12-xnuloader29/mkboot_slot.py verify \
        --part-name ios27 --max-payload-blocks 16383 \
-       /mnt/rb3/hakios-spill/f46-probe/hkboot-ios27-f46-daily.slot
+       /work/spill/f46-probe/hkboot-ios27-f46-daily.slot
      python3 verify_f46_artifacts.py --os i27 --strict-f46 \
-       /mnt/rb3/hakios-spill/f46-probe/i27-f46-daily-probe.img \
-       /mnt/rb3/hakios-spill/f46-probe/hkboot-ios27-f46-daily.slot
+       /work/spill/f46-probe/i27-f46-daily-probe.img \
+       /work/spill/f46-probe/hkboot-ios27-f46-daily.slot
      ```
 
 ### 4.3 OS #3: macOS 13.4 (`mac13-f46` → `mac13-f46-probe.img` + `hkboot-macos-f46.slot` → `sda35@3670016`)
 
 1. **Kernel Patching & Build (`build` VM, XNU-8796):**
-   - Tree: `build:/mnt/rb3/hakios-spill/mac-f12/tree`
+   - Tree: `build:/work/spill/mac-f12/tree`
    - Apply `F46-04` Wi-Fi/AWDL persistence patcher (`--check` first):
      ```bash
-     python3 apply_f46_04_mac13_wifi_persist.py --kernel-tree /mnt/rb3/hakios-spill/mac-f12/tree
+     python3 apply_f46_04_mac13_wifi_persist.py --kernel-tree /work/spill/mac-f12/tree
      ```
-   - Build via `build:/mnt/forge/vlad/hakios/w0/t1-spc-ssa/xnu-build.sh` (`XNU_SRC=/mnt/rb3/hakios-spill/mac-f12/tree`), producing `BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837`.
+   - Build via `build:/work/hakios/w0/t1-spc-ssa/xnu-build.sh` (`XNU_SRC=/work/spill/mac-f12/tree`), producing `BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837`.
    - Mandatory QEMU smoke check (`mac-f12/smoke`).
 2. **Userland / Metal / Camera Artifacts (`build`):**
    - Carry forward `f45-work/mac13-f45-out/{HakiosMetal.bundle,init.f45,libbt_mac_kc.dylib,vayu-wifi-up}` + `f45-work/f45_04_mac13_camera/out/{HakiosCamera.plugin,mac13_cam_photo}` + harvested T5+T6 shader cache (`f45-probe/mac13-f45-shaders`) + any `f46` mac13 wallpaper/Aqua updates.
 3. **APFS `resident` + Boot Image + `HKBOOT01` Slot Packing (`build`):**
-   - Packer: clone `/mnt/rb3/hakios-spill/f45-work/pack_mac13_f45.py` → `pack_mac13_f46.py`:
+   - Packer: clone `/work/spill/f45-work/pack_mac13_f45.py` → `pack_mac13_f46.py`:
      - Rebuilds `resident` (`md0`) APFS `Boot` volume via `mkapfs.py -z --plain fw` while preserving the exact `4 MiB` `apfs_isc` tail (`NXSB` magic checked).
      - Uses cleaned `mac13_f46_cmdline.txt` (`3,374 B`, `+460 = 3,834` typical / `+565 = 3,939 <= 3,950` worst-case): drops the 5 redundant keys (`-84 B`) and adds `vayu_modem_fw_wait=30 vayu_wifi_persist=1` (`+42 B`).
    - Verify strictly with `--max-payload-blocks 16382` (NEVER `16383`!):
      ```bash
-     python3 /mnt/rb3/hakios-spill/f12-xnuloader29/mkboot_slot.py verify \
+     python3 /work/spill/f12-xnuloader29/mkboot_slot.py verify \
        --part-name macos --max-payload-blocks 16382 \
-       /mnt/rb3/hakios-spill/f46-probe/hkboot-macos-f46.slot
+       /work/spill/f46-probe/hkboot-macos-f46.slot
      python3 verify_f46_artifacts.py --os mac13 --strict-f46 \
-       /mnt/rb3/hakios-spill/f46-probe/mac13-f46-probe.img \
-       /mnt/rb3/hakios-spill/f46-probe/hkboot-macos-f46.slot
+       /work/spill/f46-probe/mac13-f46-probe.img \
+       /work/spill/f46-probe/hkboot-macos-f46.slot
      ```
 
 ---
 
-## 5. Pre-Flight Manifest Gate, RAM-Probe Sequence & Verified Flash (`gunwest` → `11cc4e72`)
+## 5. Pre-Flight Manifest Gate, RAM-Probe Sequence & Verified Flash (`phone-host` → `<serial>`)
 
 1. **Generate Master Pre-Flight SHA-256 Manifest (`build`):**
    ```bash
    python3 verify_f46_artifacts.py --strict-f46 \
-     --write-manifest /mnt/rb3/hakios-spill/f46-probe/f46_release_manifest.json \
-     /mnt/rb3/hakios-spill/f46-probe/triboot-f46-i16-daily-flash.img \
-     /mnt/rb3/hakios-spill/f46-probe/hkboot-ios27-f46-daily.slot \
-     /mnt/rb3/hakios-spill/f46-probe/hkboot-macos-f46.slot
+     --write-manifest /work/spill/f46-probe/f46_release_manifest.json \
+     /work/spill/f46-probe/triboot-f46-i16-daily-flash.img \
+     /work/spill/f46-probe/hkboot-ios27-f46-daily.slot \
+     /work/spill/f46-probe/hkboot-macos-f46.slot
    ```
-2. **Transfer & Re-Verify Manifest on `gunwest` (`/home/gun/vayu-claude/part4/f46-probe/`):**
+2. **Transfer & Re-Verify Manifest on `phone-host` (`/work/phone/vayu-claude/part4/f46-probe/`):**
    ```bash
    python3 verify_f46_artifacts.py --strict-f46 \
-     --verify-manifest /home/gun/vayu-claude/part4/f46-probe/f46_release_manifest.json \
-     --manifest-dir /home/gun/vayu-claude/part4/f46-probe
+     --verify-manifest /work/phone/vayu-claude/part4/f46-probe/f46_release_manifest.json \
+     --manifest-dir /work/phone/vayu-claude/part4/f46-probe
    ```
 3. **Mandatory RAM-Probe ALL 3 OSes (Zero Flash Writes!):**
-   - `probe_i16_f46.py` (based on `gunwest:/home/gun/vayu-claude/part4/f45-probe/probe_i16_f45.py`): verify Lock Screen, `vayu_fp_f45=1` zero-phantom air, `ruca_selftest` `10/10 PASS`, `vayu_en2_isolate=1`, USB `0` rewinds.
+   - `probe_i16_f46.py` (based on `phone-host:/work/phone/vayu-claude/part4/f45-probe/probe_i16_f45.py`): verify Lock Screen, `vayu_fp_f45=1` zero-phantom air, `ruca_selftest` `10/10 PASS`, `vayu_en2_isolate=1`, USB `0` rewinds.
    - `probe_i27_f46.py` (based on `probe_i27_f45.py`): verify `ruca_selftest.f46.i27` `10/10 PASS` (`qr.nspk.ru` ALLOW + `google.com`/`telegram.org`/`apple.com` REJECT), `net_test`/`ctshimd`/`apphangd` running via `launchd` (`0` MachService conflicts), `vayu_biod` + `/dev/vayu-fp` `'P'`-group `VAYU_FP_IOC_BIO_INFO` + zero-phantom air, Venus VPU5 LIVE.
    - `probe_mac13_f46.py` (based on `probe_mac13_f45.py`): verify `vayu_wifi_persist=1` + `vayu_modem_fw_wait=30` (`en0` & `awdl0` attached + surviving past `3600 s`), `0` Keychain modals, `0` `bluetoothd` heartbeat crashes, 3× cameras + CMIO DAL.
 4. **Verified Flash (`flash_f46_verified.py`, ONLY after explicit Vlad approval + 3/3 RAM-probe PASS):**
-   - Cloned from `gunwest:/home/gun/vayu-claude/part4/f45-probe/flash_f45_verified.py`, calling `verify_f46_artifacts.py --verify-manifest f46_release_manifest.json` as Step 0.
+   - Cloned from `phone-host:/work/phone/vayu-claude/part4/f45-probe/flash_f45_verified.py`, calling `verify_f46_artifacts.py --verify-manifest f46_release_manifest.json` as Step 0.
    - Checks battery voltage `>= 3.55 V`, dims TWRP backlight (`0`), captures fresh verified backups of `boot` (`128 MiB`), `sda34@6275072` (`64 MiB`), and `sda35@3670016` (`16,383 × 4K`) into `backups/pre-f46-flash/`, verifies `sda35@3686399` SHA-256 starts with `dc7795f38b48f1e6` BEFORE and matches byte-for-byte AFTER, and verifies exact SHA-256 readback on all 3 written partitions.

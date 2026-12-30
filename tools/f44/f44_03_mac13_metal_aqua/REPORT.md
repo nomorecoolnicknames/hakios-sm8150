@@ -1,11 +1,11 @@
 # F44-03 — macOS 13.4 P0 Black Desktop Killer (`HakiosMetal` `[[color(1)]]` Framebuffer-Fetch Fallback + Non-Blocking `specialise:` + Cache Key Pin)
 
-**Deliverables directory:** [`/home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/`](file:///home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/)  
+**Deliverables directory:** [`/work/port/f44-work/f44_03_mac13_metal_aqua/`](.)  
 **Audited live targets (read-only on `build`, verified on temp copies):**
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/src/render.cpp`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/src/compiler.cpp`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/src/HakiosMetalCA.m`
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/Makefile`
+- `build:/work/spill/f10-mac/ul/hakios-metal/src/render.cpp`
+- `build:/work/spill/f10-mac/ul/hakios-metal/src/compiler.cpp`
+- `build:/work/spill/f10-mac/ul/userland/src/HakiosMetalCA.m`
+- `build:/work/spill/f10-mac/ul/hakios-metal/Makefile`
 
 **Compliance:** Zero edits to `build` live trees; zero Codex; zero DualSense; zero secrets; all behavioral overrides strictly opt-in (`default 0`).
 
@@ -28,10 +28,10 @@
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac_metal_f44_logic.hpp`](file:///home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/vayu_mac_metal_f44_logic.hpp) | Pure C++17 host-testable policy header: boot-arg/env parser (`macos_fb_fetch_null`, `metal_fb_null`, `metal_nospec`, `MACOS_CACHE_BUILD` pin), `fbTarget` null-fallback state machine, GMEM `open_->read` mask guard, once-per-pipeline logger deduplicator, 128-bit `SpecCacheKey` + thread-safe bounded LRU `SpecProgramCache`, `SpecEfficiencyTracker`, and foreground-first `CompilerPriorityGate`. |
-| [`apply_f44_03_mac_metal_aqua.py`](file:///home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/apply_f44_03_mac_metal_aqua.py) | 2-pass idempotent, C/C++/ObjC brace-checked patcher (17 marker-guarded hunks across `render.cpp`, `compiler.cpp`, `HakiosMetalCA.m`, and `Makefile`). |
-| [`test_f44_03.cpp`](file:///home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/test_f44_03.cpp) | C++17 ASan+UBSan host test suite (`490` assertions covering all policies, thread safety, lock priority inversion, LRU eviction, and the 377-draw CoreAnimation scenario). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f44-work/f44_03_mac13_metal_aqua/REPORT.md) | This summary, build/pin instructions, and full verification results. |
+| [`vayu_mac_metal_f44_logic.hpp`](vayu_mac_metal_f44_logic.hpp) | Pure C++17 host-testable policy header: boot-arg/env parser (`macos_fb_fetch_null`, `metal_fb_null`, `metal_nospec`, `MACOS_CACHE_BUILD` pin), `fbTarget` null-fallback state machine, GMEM `open_->read` mask guard, once-per-pipeline logger deduplicator, 128-bit `SpecCacheKey` + thread-safe bounded LRU `SpecProgramCache`, `SpecEfficiencyTracker`, and foreground-first `CompilerPriorityGate`. |
+| [`apply_f44_03_mac_metal_aqua.py`](apply_f44_03_mac_metal_aqua.py) | 2-pass idempotent, C/C++/ObjC brace-checked patcher (17 marker-guarded hunks across `render.cpp`, `compiler.cpp`, `HakiosMetalCA.m`, and `Makefile`). |
+| [`test_f44_03.cpp`](test_f44_03.cpp) | C++17 ASan+UBSan host test suite (`490` assertions covering all policies, thread safety, lock priority inversion, LRU eviction, and the 377-draw CoreAnimation scenario). |
+| [`REPORT.md`](REPORT.md) | This summary, build/pin instructions, and full verification results. |
 
 ### 2.1 `hakios-metal/src/render.cpp` (4 Hunks)
 - **Opt-in `fbFetchNullModeF44()` (`HAKIOS_METAL_FB_FETCH_NULL` / `MACOS_FB_FETCH_NULL` / `METAL_FB_NULL`, default `0`):**
@@ -65,7 +65,7 @@
 - **When pinned (env or CLI):** honors `MACOS_CACHE_BUILD` cleanly in both `make` and `./build-macos.sh`:
   ```bash
   # Example rebuild with pinned cache-build key (preserves existing shader caches):
-  export MACOS_SDK=/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk
+  export MACOS_SDK=/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk
   export MACOS_CACHE_BUILD=e3c879ece65d8b89f3a3623e
   ./build-macos.sh
   ```

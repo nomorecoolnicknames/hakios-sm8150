@@ -1,11 +1,11 @@
 # F46-15 Report — iOS 16.5 Touch ID `F45-01` Refinements, `nfcd` Crash-Loop Fix, `jbreg` Fix, AirDrop & `vayu_nvt` Idle Backoff
 
 - **Target:** POCO X3 Pro (`vayu`, SM8150, HakiOS iOS 16.5 / `i16-f12`, XNU-8796; plus optional `mac-f12` `vayu_nvt.c` parity)
-- **Deliverables Directory:** `/home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/`
-  - [vayu_i16_f46_15_logic.h](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/vayu_i16_f46_15_logic.h) — Pure freestanding C11/C++17 logic header (zero libc/XNU deps, all `static inline`).
-  - [apply_f46_15_i16_fixes.py](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/apply_f46_15_i16_fixes.py) — Brace-checked, 2-pass idempotent patcher (verified read-only via `--check` against live `build:/mnt/rb3/hakios-spill/i16-f12/{tree,ul}` and `mac-f12/tree`).
-  - [test_f46_15.c](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/test_f46_15.c) — Host C11 ASan+UBSan unit test suite (GCC 11.4 + Clang 14, **606/606 PASS, 0 warnings**).
-  - [REPORT.md](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/REPORT.md) — This report.
+- **Deliverables Directory:** `/work/port/f46-work/f46_15_i16_fp_nfcd_power/`
+  - [vayu_i16_f46_15_logic.h](vayu_i16_f46_15_logic.h) — Pure freestanding C11/C++17 logic header (zero libc/XNU deps, all `static inline`).
+  - [apply_f46_15_i16_fixes.py](apply_f46_15_i16_fixes.py) — Brace-checked, 2-pass idempotent patcher (verified read-only via `--check` against live `build:/work/spill/i16-f12/{tree,ul}` and `mac-f12/tree`).
+  - [test_f46_15.c](test_f46_15.c) — Host C11 ASan+UBSan unit test suite (GCC 11.4 + Clang 14, **606/606 PASS, 0 warnings**).
+  - [REPORT.md](REPORT.md) — This report.
 
 ---
 
@@ -69,7 +69,7 @@ All tests ran on `build` (Ubuntu 22.04 `x86_64`) in an ephemeral `/tmp` sandbox;
 | **GCC 11.4 C11 ASan+UBSan** | `gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -Wconversion -fsanitize=address,undefined -O2` | **606 passed, 0 failed, 0 warnings** |
 | **Clang 14 C11 ASan+UBSan** | `clang -std=c11 -Wall -Wextra -Werror -Wpedantic -Wconversion -fsanitize=address,undefined -O2` (`setarch x86_64 -R`) | **606 passed, 0 failed, 0 warnings** |
 | **Clang++ C++17 Header Check** | `clang++ -std=c++17 -x c++ -fsyntax-only -Wall -Wextra -Werror -Wpedantic vayu_i16_f46_15_logic.h` | **0 warnings** |
-| **Live Read-Only `--check`** | `apply_f46_15_i16_fixes.py --kernel-tree /mnt/rb3/hakios-spill/i16-f12/tree --userland-dir /mnt/rb3/hakios-spill/i16-f12/ul --mac-kernel-tree /mnt/rb3/hakios-spill/mac-f12/tree --check` | **13/13 OK (`idempotent=YES, balanced=YES, 0 files modified`)** |
+| **Live Read-Only `--check`** | `apply_f46_15_i16_fixes.py --kernel-tree /work/spill/i16-f12/tree --userland-dir /work/spill/i16-f12/ul --mac-kernel-tree /work/spill/mac-f12/tree --check` | **13/13 OK (`idempotent=YES, balanced=YES, 0 files modified`)** |
 | **2-Pass Sandbox Apply** | Pass 1 + Pass 2 on temporary copies of all 10 source files + 3 header installs | **Pass 1: 13/13 APPLIED/INSTALLED; Pass 2: 13/13 ALREADY_APPLIED/UP_TO_DATE** |
 
 ---

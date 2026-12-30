@@ -5,10 +5,10 @@
 Backported the complete SM8150 Venus hardware bring-up stack (**F42-06** + **F43-02** + **R44-01** + **R44-08** cacheability hardening) into ONE brace-checked, 2-pass idempotent patcher targeting the byte-identical XNU-8796 `vayu_venus.c` & `vayu_venus_pwr.h` shared by **both** `iOS 16.5` (`i16-f12`) and `macOS 13.4` (`mac-f12`).
 
 **Live trees verified untouched on `build`:**
-- `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/vayu_venus.c` — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (3,178 lines)
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_venus.c` — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (byte-identical)
-- `build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/sys/vayu_venus_pwr.h` — SHA-256 `56fefeeeef0c0222758abec77e8db87920b8ff07306586445a4db2239147da25` (154 lines)
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/sys/vayu_venus_pwr.h` — SHA-256 `56fefeeeef0c0222758abec77e8db87920b8ff07306586445a4db2239147da25` (byte-identical)
+- `build:/work/spill/i16-f12/tree/bsd/dev/vayu_venus.c` — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (3,178 lines)
+- `build:/work/spill/mac-f12/tree/bsd/dev/vayu_venus.c` — SHA-256 `f5a2413d7b5df04491ad7f62810ef6fa9c049858333ccb3d93c535835bb6b6d1` (byte-identical)
+- `build:/work/spill/i16-f12/tree/bsd/sys/vayu_venus_pwr.h` — SHA-256 `56fefeeeef0c0222758abec77e8db87920b8ff07306586445a4db2239147da25` (154 lines)
+- `build:/work/spill/mac-f12/tree/bsd/sys/vayu_venus_pwr.h` — SHA-256 `56fefeeeef0c0222758abec77e8db87920b8ff07306586445a4db2239147da25` (byte-identical)
 
 **Strictly opt-in:** `vayu_venus=0` (default/absent) leaves all Venus hardware completely untouched.
 
@@ -57,19 +57,19 @@ Backported the complete SM8150 Venus hardware bring-up stack (**F42-06** + **F43
 
 ## Deliverables
 
-All files reside strictly in `/home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/`:
-- [vayu_venus_xnu8796_f44_logic.h](file:///home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/vayu_venus_xnu8796_f44_logic.h) — Pure C11 zero-float host-testable logic header covering F42-06, F43-02, R44-01, and R44-08.
-- [apply_f44_02_venus_xnu8796.py](file:///home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/apply_f44_02_venus_xnu8796.py) — Brace-checked, 2-pass idempotent patcher for `bsd/sys/vayu_venus_pwr.h` + `bsd/dev/vayu_venus.c`.
-- [test_f44_02.c](file:///home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/test_f44_02.c) — C11 ASan+UBSan host test suite with patched `vayu_venus_pwr.h` ABI parity checks.
-- [REPORT.md](file:///home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/REPORT.md) — This report.
+All files reside strictly in `/work/port/f44-work/f44_02_venus_xnu8796/`:
+- [vayu_venus_xnu8796_f44_logic.h](vayu_venus_xnu8796_f44_logic.h) — Pure C11 zero-float host-testable logic header covering F42-06, F43-02, R44-01, and R44-08.
+- [apply_f44_02_venus_xnu8796.py](apply_f44_02_venus_xnu8796.py) — Brace-checked, 2-pass idempotent patcher for `bsd/sys/vayu_venus_pwr.h` + `bsd/dev/vayu_venus.c`.
+- [test_f44_02.c](test_f44_02.c) — C11 ASan+UBSan host test suite with patched `vayu_venus_pwr.h` ABI parity checks.
+- [REPORT.md](REPORT.md) — This report.
 
 ---
 
 ## Verification Results
 
 1. **Live Tree 2-Pass Idempotency & Delimiter Balance (`--self-test` on `build`, read-only against live trees):**
-   - `build:/mnt/rb3/hakios-spill/i16-f12/tree`: `SELF-TEST PASS` (1 `pwr.h` hunk + 17 `venus.c` hunks, balanced C delimiters, all invariants verified, pass 2 `ALREADY_APPLIED` byte-identical).
-   - `build:/mnt/rb3/hakios-spill/mac-f12/tree`: `SELF-TEST PASS` (identical).
+   - `build:/work/spill/i16-f12/tree`: `SELF-TEST PASS` (1 `pwr.h` hunk + 17 `venus.c` hunks, balanced C delimiters, all invariants verified, pass 2 `ALREADY_APPLIED` byte-identical).
+   - `build:/work/spill/mac-f12/tree`: `SELF-TEST PASS` (identical).
    - Live tree SHA-256 hashes confirmed 100% unmodified afterwards.
 2. **C11 ASan + UBSan Host Test Suite (`-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -O1 -g -DF44_02_CHECK_PATCHED_PWR_H`):**
    - **GCC 11.4.0:** `test_f44_02: PASS=286 FAIL=0` (0 warnings, 0 ASan/UBSan findings).
@@ -81,12 +81,12 @@ All files reside strictly in `/home/vlad/brawl2/f44-work/f44_02_venus_xnu8796/`:
 
 ```bash
 # Dry-run check on i16-f12 and mac-f12:
-python3 apply_f44_02_venus_xnu8796.py --tree /mnt/rb3/hakios-spill/i16-f12/tree --dry-run
-python3 apply_f44_02_venus_xnu8796.py --tree /mnt/rb3/hakios-spill/mac-f12/tree --dry-run
+python3 apply_f44_02_venus_xnu8796.py --tree /work/spill/i16-f12/tree --dry-run
+python3 apply_f44_02_venus_xnu8796.py --tree /work/spill/mac-f12/tree --dry-run
 
 # Apply to both XNU-8796 trees:
-python3 apply_f44_02_venus_xnu8796.py --tree /mnt/rb3/hakios-spill/i16-f12/tree --apply
-python3 apply_f44_02_venus_xnu8796.py --tree /mnt/rb3/hakios-spill/mac-f12/tree --apply
+python3 apply_f44_02_venus_xnu8796.py --tree /work/spill/i16-f12/tree --apply
+python3 apply_f44_02_venus_xnu8796.py --tree /work/spill/mac-f12/tree --apply
 
 # Recommended opt-in boot-args for first SM8150 Venus M1 bring-up probe:
 # vayu_venus=1 vayu_venus_pwr=4 vayu_venus_gdsc=3 vayu_venus_regs=1

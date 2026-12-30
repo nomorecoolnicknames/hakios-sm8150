@@ -103,7 +103,7 @@ DRAM (phys FB) -> DISP_OVL0 -> [COLOR/CCORR/AAL/GAMMA/DITHER] -> DISP_RDMA0 -> D
 
 ### 2.4 Can XNU `MiniIOMobileFramebuffer` Scan Out Immediately with Zero DSI Re-Init?
 
-**Yes — direct analog of [`vayu_mdp.c`](file:///home/vlad/brawl2/f38-work/ctx/i16_k/vayu_mdp.c)!**
+**Yes — direct analog of `vayu_mdp.c`!**
 
 Compare the two architectures side by side:
 
@@ -202,7 +202,7 @@ Because the `RM67162` has **internal GRAM** and **partial-window update** suppor
 
 ## 5. Sources & References
 
-- Local reference: [`vayu_mdp.h`](file:///home/vlad/brawl2/f38-work/ctx/i16_k/vayu_mdp.h), [`vayu_mdp.c`](file:///home/vlad/brawl2/f38-work/ctx/i16_k/vayu_mdp.c) (SM8150 zero-copy scanout pattern)
+- Local reference: `vayu_mdp.h`, `vayu_mdp.c` (SM8150 zero-copy scanout pattern)
 - Linux mainline DRM: `drivers/gpu/drm/mediatek/mtk_disp_ovl.c`, `mtk_disp_rdma.c`, `drivers/soc/mediatek/mtk-mutex.c`
 - MediaTek MT6797 Functional Specification (96Boards): `MMSYS_CONFIG` `0x14000000`, `MDP_RDMA0` `0x14001000`, `DISP_OVL0` `0x1400b000`
 - Community MT6797 kernel reference: `ixoo/gemini-pda-mainline` (`drivers/misc/mediatek/video/mt6797/dispsys/ddp_reg.h`)

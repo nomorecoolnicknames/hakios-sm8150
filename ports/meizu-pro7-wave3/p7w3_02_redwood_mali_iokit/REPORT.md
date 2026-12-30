@@ -1,10 +1,10 @@
 # P7W3-02 — Real IOKit `RedwoodMali.cpp` (`IOService` + `IOUserClient`) for Panfrost Midgard v5 Mali-T880 MP2
 
-**Deliverable Directory:** `/home/vlad/brawl2/meizu-pro7-wave3/p7w3_02_redwood_mali_iokit/`  
+**Deliverable Directory:** `/work/port/meizu-pro7-wave3/p7w3_02_redwood_mali_iokit/`  
 **Target SoC / GPU:** MediaTek `MT6757CD` (Meizu PRO 7 Standard, ARMv8.0-A Cortex-A53, ARM Mali-T880 MP2, Midgard v5, `GPU_PROD_ID = 0x0880`) and `MT6797` (Meizu MX6, MP4)  
-**Target Kernel Tree Verified (Read-Only):** `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
+**Target Kernel Tree Verified (Read-Only):** `build:/work/spill/i16-f12/tree/` (`DEVELOPMENT_ARM64_BCM2837`, XNU-8796)  
 **Upstream Reference Inspected:** `wt-upstream-main` (`remotes/upstream/mtk:xnu/files/iokit/Kernel/RedwoodMali.cpp`, `tools/mesa/redwood-drm/{redwood_drm.c,xf86drm.h}`)  
-**Zero-Mutation Proof:** All compilation, ASan/UBSan execution, disassembly auditing, and `llvm-nm` symbol verification ran in an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w3_02.XXXXXX` directory cleaned automatically via `trap "rm -rf $TD" EXIT`. Live kernel trees were never mutated and zero binaries remain in the workspace.
+**Zero-Mutation Proof:** All compilation, ASan/UBSan execution, disassembly auditing, and `llvm-nm` symbol verification ran in an ephemeral `mktemp -d /work/spill/p7w3_02.XXXXXX` directory cleaned automatically via `trap "rm -rf $TD" EXIT`. Live kernel trees were never mutated and zero binaries remain in the workspace.
 
 ---
 

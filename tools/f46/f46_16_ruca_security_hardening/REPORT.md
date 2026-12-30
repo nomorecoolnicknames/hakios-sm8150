@@ -1,8 +1,8 @@
 # Track F46-16 Report — Hardened RUCA v3 Security Fixes & iOS 16.5 / iOS 27 Parity (Drop-In Replacement for F46-01)
 
 - **Target:** POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860) — iOS 27 (`24A446`, `arm64e`, `pac_ret=0, pac_text=0`) & iOS 16.5 (`arm64`, `16K CS_ADHOC`)
-- **Deliverables:** [`/home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/)
-- **Built Artifacts (`macbuild`):** `~/hakios-build/f46-work/f46_16_out/{libhakios.ruca.f46.i27.dylib,ruca_selftest.f46.i27,libhakios.ruca.f46.i16.dylib,ruca_selftest.f46.i16}`
+- **Deliverables:** [`/work/port/f46-work/f46_16_ruca_security_hardening/`](.)
+- **Built Artifacts (`mac-host`):** `~/hakios-build/f46-work/f46_16_out/{libhakios.ruca.f46.i27.dylib,ruca_selftest.f46.i27,libhakios.ruca.f46.i16.dylib,ruca_selftest.f46.i16}`
 - **Hard Constraints Honored:** Zero Codex calls, zero subagents, zero phone/`adb`/`fastboot` commands, zero mutations to live source trees, zero DualSense/gamepad code, zero secrets, **ZERO** `.mobileconfig` / `TrustStore.sqlite3` / `/trustd/` / `/Keychains/` modifications. MinCifry RUCA remains **100% strictly scoped to Russian banking/gov/NSPK/Mir domains ONLY (`vayu_ruca_scoped=2`, fail-strict Mode 2 on Seatbelt `EPERM`)**, ALWAYS rejects `google.com`, `telegram.org`, `apple.com`, `evilnspk.ru`, `qr.nspk.ru.evil.com`, and all non-Russian domains, and **NEVER** overrides certificate revocation or explicit user/`trustd` deny!
 
 ---
@@ -11,8 +11,8 @@
 
 ### 1.1 [P0 FIX #1] Real Apple `SecBase.h` Revocation & Explicit-Deny Error Codes (+ Compile-Time `_Static_assert`)
 - **Bug in `F46-01`:** `f46_01_ruca_nspk_fix/vayu_ruca_f46_logic.h:68` defined `VAYU_ERR_SEC_CERT_REVOKED = (-67653LL)`, which in Apple `SecBase.h:462` is actually `errSecResourceSignBadExtKeyUsage`, completely missing `errSecCertificateRevoked` (`-67820`) and `errSecTrustSettingDeny` (`-67654`).
-- **Fix in [`vayu_ruca_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/vayu_ruca_f46_logic.h):**
-  - Verified verbatim against BOTH `macbuild` `iPhoneOS27.2.sdk/.../Security.framework/Headers/SecBase.h` AND `build` `iPhoneOS16.5.sdk/.../Security.framework/Headers/SecBase.h` (plus `MacOSX27.2.sdk/.../cssmerr.h`):
+- **Fix in [`vayu_ruca_f46_logic.h`](vayu_ruca_f46_logic.h):**
+  - Verified verbatim against BOTH `mac-host` `iPhoneOS27.2.sdk/.../Security.framework/Headers/SecBase.h` AND `build` `iPhoneOS16.5.sdk/.../Security.framework/Headers/SecBase.h` (plus `MacOSX27.2.sdk/.../cssmerr.h`):
     - `VAYU_ERR_SEC_CERT_REVOKED = -67820LL` (`errSecCertificateRevoked`, `SecBase.h:629` / `i16:623`)
     - `VAYU_ERR_SEC_CERT_SUSPENDED = -67821LL` (`errSecCertificateSuspended`, `SecBase.h:630` / `i16:624`)
     - `VAYU_ERR_SEC_TRUST_SETTING_DENY = -67654LL` (`errSecTrustSettingDeny`, `SecBase.h:463` / `i16:457`)
@@ -25,7 +25,7 @@
     - `VAYU_ERR_SSL_BAD_CERT_STATUS_RESPONSE = -9862LL` (`errSSLBadCertificateStatusResponse`, `SecBase.h:883` / `i16:876`)
     - `VAYU_CSSMERR_TP_CERT_REVOKED = -2147409652LL` (`cssmerr.h:427`)
     - `VAYU_CSSMERR_TP_CERT_SUSPENDED = -2147409651LL` (`cssmerr.h:428`)
-  - Added **11 compile-time `_Static_assert()` checks** in [`apply_f46_16_ruca_hardening.py`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/apply_f46_16_ruca_hardening.py) (`F46_16_SECBASE_STATIC_ASSERTS`) against Apple's real SDK headers so an incorrect error code can never compile again.
+  - Added **11 compile-time `_Static_assert()` checks** in [`apply_f46_16_ruca_hardening.py`](apply_f46_16_ruca_hardening.py) (`F46_16_SECBASE_STATIC_ASSERTS`) against Apple's real SDK headers so an incorrect error code can never compile again.
 
 ### 1.2 [P0 FIX #2] Dual-Pass (Pass-1 + Layer-1) Revocation & Explicit-Deny Gating Across All 4 Hooks
 - **Bug in `F46-01`:** `apply_f46_01_ruca_fix.py:466-468` passed only offline Layer-1 `retry_err_code`/`retry_tr` with hardcoded `explicit_deny=false`, never passing Pass-1 `orig_err_code`/`orig_tr` into `ruca_try_pinned_eval_sync()` or `vayu_ruca_f46_should_run_inproc_fallback()`.
@@ -53,19 +53,19 @@
 
 | File | Role |
 |---|---|
-| [`vayu_ruca_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/vayu_ruca_f46_logic.h) | Hardened v3 freestanding C11 X.509 v3 DER parser, dual-pass revocation/deny gate, RFC 5280/6125 validator & chain verifier (drop-in replacement for `f46_01_ruca_nspk_fix/vayu_ruca_f46_logic.h`). |
-| [`apply_f46_16_ruca_hardening.py`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/apply_f46_16_ruca_hardening.py) | 2-pass idempotent, brace-checked patcher upgrading EITHER base `i16-f42`/`f43-work` OR already-`F46-01`-patched `inject_ruca.c` + `ruca_selftest.c` to RUCA v3. |
-| [`build_f46_16_ruca_all.sh`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/build_f46_16_ruca_all.sh) | Self-contained `macbuild` Xcode 27.2 builder compiling & verifying ALL 4 artifacts (`i27` `arm64e pac=0` + `i16` `arm64 16K CS_ADHOC`) + live macOS 27 Smoke 1/2/3. |
-| [`test_f46_16.c`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/test_f46_16.c) | Host C11 ASan+UBSan + real OpenSSL RSA-2048/4096 security regression suite (`776 PASS, 0 FAIL`). |
-| [`ruca_sub_der.h`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/ruca_sub_der.h), [`f46_test_nspk_leaf_der.h`](file:///home/vlad/brawl2/f46-work/f46_16_ruca_security_hardening/f46_test_nspk_leaf_der.h) | Public official Russian Trusted Sub CA (`serial=0x1005`) and test `qr.nspk.ru` leaf DER headers. |
+| [`vayu_ruca_f46_logic.h`](vayu_ruca_f46_logic.h) | Hardened v3 freestanding C11 X.509 v3 DER parser, dual-pass revocation/deny gate, RFC 5280/6125 validator & chain verifier (drop-in replacement for `f46_01_ruca_nspk_fix/vayu_ruca_f46_logic.h`). |
+| [`apply_f46_16_ruca_hardening.py`](apply_f46_16_ruca_hardening.py) | 2-pass idempotent, brace-checked patcher upgrading EITHER base `i16-f42`/`f43-work` OR already-`F46-01`-patched `inject_ruca.c` + `ruca_selftest.c` to RUCA v3. |
+| [`build_f46_16_ruca_all.sh`](build_f46_16_ruca_all.sh) | Self-contained `mac-host` Xcode 27.2 builder compiling & verifying ALL 4 artifacts (`i27` `arm64e pac=0` + `i16` `arm64 16K CS_ADHOC`) + live macOS 27 Smoke 1/2/3. |
+| [`test_f46_16.c`](test_f46_16.c) | Host C11 ASan+UBSan + real OpenSSL RSA-2048/4096 security regression suite (`776 PASS, 0 FAIL`). |
+| [`ruca_sub_der.h`](ruca_sub_der.h), [`f46_test_nspk_leaf_der.h`](f46_test_nspk_leaf_der.h) | Public official Russian Trusted Sub CA (`serial=0x1005`) and test `qr.nspk.ru` leaf DER headers. |
 
 ### Exact Drop-In Staging Paths
 - **iOS 27 (`i27-f46` HFSX bootstrap ramdisk, replacing `F46-01`):**
-  - `/lib/libhakios.ruca.dylib` <- `macbuild:~/hakios-build/f46-work/f46_16_out/libhakios.ruca.f46.i27.dylib` (`install_name=/private/bootstrap/lib/libhakios.ruca.dylib`)
-  - `/bin/ruca_selftest` <- `macbuild:~/hakios-build/f46-work/f46_16_out/ruca_selftest.f46.i27`
+  - `/lib/libhakios.ruca.dylib` <- `mac-host:~/hakios-build/f46-work/f46_16_out/libhakios.ruca.f46.i27.dylib` (`install_name=/private/bootstrap/lib/libhakios.ruca.dylib`)
+  - `/bin/ruca_selftest` <- `mac-host:~/hakios-build/f46-work/f46_16_out/ruca_selftest.f46.i27`
 - **iOS 16.5 (`i16-f46` `/redwood` userland stage, replacing old `f42` RUCA):**
-  - `/redwood/lib/libhakios.ruca.dylib` <- `macbuild:~/hakios-build/f46-work/f46_16_out/libhakios.ruca.f46.i16.dylib` (`install_name=/redwood/lib/libhakios.ruca.dylib`)
-  - `/redwood/bin/ruca_selftest` <- `macbuild:~/hakios-build/f46-work/f46_16_out/ruca_selftest.f46.i16`
+  - `/redwood/lib/libhakios.ruca.dylib` <- `mac-host:~/hakios-build/f46-work/f46_16_out/libhakios.ruca.f46.i16.dylib` (`install_name=/redwood/lib/libhakios.ruca.dylib`)
+  - `/redwood/bin/ruca_selftest` <- `mac-host:~/hakios-build/f46-work/f46_16_out/ruca_selftest.f46.i16`
 - **Source-tree drop-in (when ready to update `i16-f12` / `f43-work/ruca-src`):**
   - Copy `vayu_ruca_f46_logic.h` + `ruca_sub_der.h` alongside `inject_ruca.c` and run `python3 apply_f46_16_ruca_hardening.py --inject-ruca .../inject_ruca.c --selftest .../ruca_selftest.c`.
 
@@ -83,7 +83,7 @@
 | Host Suite + Real OpenSSL RSA-2048/4096 + Synthetic P2 X.509 + DER Fuzz + `O_CLOEXEC` | GCC 11.4.0 (`-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -DF46_USE_OPENSSL -lcrypto`) | **`TEST_F46_16: 776 PASS, 0 FAIL`** |
 | Host Suite + Real OpenSSL RSA-2048/4096 + Synthetic P2 X.509 + DER Fuzz + `O_CLOEXEC` | Clang 14.0.0 (`setarch $(uname -m) -R`, `-fsanitize=address,undefined -DF46_USE_OPENSSL -lcrypto`) | **`TEST_F46_16: 776 PASS, 0 FAIL`** |
 
-### 3.2 Built Target Artifacts (`macbuild` Xcode 27.2, `iPhoneOS27.2.sdk`, `-Wall -Wextra -Werror`, all 11 `SecBase.h` `_Static_assert`s PASS)
+### 3.2 Built Target Artifacts (`mac-host` Xcode 27.2, `iPhoneOS27.2.sdk`, `-Wall -Wextra -Werror`, all 11 `SecBase.h` `_Static_assert`s PASS)
 
 | Artifact | Arch | `pac_ret` / `pac_text` | CodeSign (`CodeDirectory`) | `install_name` / `minos` | Size | SHA-256 |
 |---|---|---:|---|---|---:|---|

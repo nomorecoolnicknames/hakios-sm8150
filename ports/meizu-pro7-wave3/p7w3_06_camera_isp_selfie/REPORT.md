@@ -71,7 +71,7 @@ Meizu PRO 7 pairs two identical 12 MP Sony IMX386 sensors: an RGGB Bayer sensor 
 
 ---
 
-## 4. Deliverables (`/home/vlad/brawl2/meizu-pro7-wave3/p7w3_06_camera_isp_selfie/`)
+## 4. Deliverables (`/work/port/meizu-pro7-wave3/p7w3_06_camera_isp_selfie/`)
 
 1. `pro7_camera_isp_logic.h` — Freestanding C11 ARMv8.0-A NEON + bit-exact scalar Camera ISP, Dual-IMX386 RGB+Mono fusion, Rear-AMOLED selfie SHM crop/downscaler, and RT5081 `<= 2400 ms` flash-sync helper.
 2. `pro7_camera_isp_daemon.c` — Native iOS 16.5 ARMv8.0-A daemon (`/redwood/bin/pro7_camera_isp_daemon`) with `--dry-run` benchmark mode, live `/dev/hakios-camera` → `/var/run/meizu-rear-selfie.shm` bridge, and self-contained baseline JFIF 4:2:0 JPEG capture encoder.
@@ -82,11 +82,11 @@ Meizu PRO 7 pairs two identical 12 MP Sony IMX386 sensors: an RGGB Bayer sensor 
 
 ## 5. Verification & Real iOS 16.5 `arm64` Mach-O Audit
 
-All builds and tests ran on `remeizu-build-base` inside an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w3_06.XXXXXX` sandbox with `trap 'rm -rf "$TD"' EXIT` (zero live tree mutations, zero residual binaries).
+All builds and tests ran on `build-host` inside an ephemeral `mktemp -d /work/spill/p7w3_06.XXXXXX` sandbox with `trap 'rm -rf "$TD"' EXIT` (zero live tree mutations, zero residual binaries).
 
 ### Real iOS 16.5 `arm64` Mach-O Build & Instruction Audit
 
-Compiled with `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wall -Wextra -Werror -Wl,-adhoc_codesign` and audited with `/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
+Compiled with `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wall -Wextra -Werror -Wl,-adhoc_codesign` and audited with `/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
 
 | Artifact | Mach-O Type & Flags | File Size | Exec Size | Linked Libraries | ARMv8.0-A Traps | HINT NOPs (`--strict-hints`) | Status |
 |---|---|---:|---:|---|---:|---:|---|

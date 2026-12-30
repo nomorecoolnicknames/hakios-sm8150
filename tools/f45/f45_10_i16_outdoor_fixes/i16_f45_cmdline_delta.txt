@@ -5,8 +5,8 @@
 #   pack_i16_* enforces: len(payload_cmdline) + 355 <= 3950  (max raw payload = 3595 B).
 #
 # ------------------------------------------------------------------------------
-# 1. LIVE FLASHED IMAGE BASELINE (build:/mnt/rb3/hakios-spill/f43-probe/triboot-f43b-i16-daily-flash.img
-#    and build:/mnt/rb3/hakios-spill/f44-probe/triboot-f44-i16-daily-flash.img)
+# 1. LIVE FLASHED IMAGE BASELINE (build:/work/spill/f43-probe/triboot-f43b-i16-daily-flash.img
+#    and build:/work/spill/f44-probe/triboot-f44-i16-daily-flash.img)
 # ------------------------------------------------------------------------------
 #   Current raw payload cmdline:      3539 B
 #   + 355 B bootloader suffix:        3894 B  (<= 3950 B cap, 56 B margin; 201 B under 4095 B XNU cap)

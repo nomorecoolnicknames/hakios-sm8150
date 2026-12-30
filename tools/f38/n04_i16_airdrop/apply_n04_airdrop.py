@@ -23,8 +23,8 @@ import os
 import shutil
 import sys
 
-DEFAULT_TREE = "/mnt/rb3/hakios-spill/i16-f12/tree"
-DEFAULT_UL = "/mnt/rb3/hakios-spill/i16-f12/ul/userland/src"
+DEFAULT_TREE = "/work/spill/i16-f12/tree"
+DEFAULT_UL = "/work/spill/i16-f12/ul/userland/src"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 

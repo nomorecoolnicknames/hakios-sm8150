@@ -8,7 +8,7 @@ Serves both **iOS Screen Recording (`replayd` / `pro7_screenrec` at `540×960` a
 
 ## 1. Deliverables Summary
 
-All files reside exclusively under `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_07_venc_kernel/`:
+All files reside exclusively under `/work/port/meizu-pro7-wave4/p7w4_07_venc_kernel/`:
 
 | File | Role |
 |---|---|
@@ -22,12 +22,12 @@ All files reside exclusively under `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_07_v
 ## 2. Verified `MT6757CD` Hardware Register Table
 
 Cross-verified read-only against:
-- `[D1]` `/home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts`
-- `[K1]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c`
-- `[K2]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c`
-- `[K3]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c`
-- `[K4]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/{m4u_reg.h,m4u_platform.h,m4u_hw.c}`
-- `[K5]` `n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c`
+- `[D1]` `/work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts`
+- `[K1]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c`
+- `[K2]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c`
+- `[K3]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/videocodec/mt6757/videocodec_kernel_driver.c`
+- `[K4]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/{m4u_reg.h,m4u_platform.h,m4u_hw.c}`
+- `[K5]` `lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/smi/smi_configuration.c`
 
 ### 2.1 MMIO Blocks & GICv3 Interrupts
 
@@ -102,7 +102,7 @@ Sysctl telemetry: `sysctl kern.meizu.venc` (read-only string registered under `S
 
 ---
 
-## 5. Verification Results (Build VM `remeizu-build-base`, Isolated `mktemp` Dir)
+## 5. Verification Results (Build VM `build-host`, Isolated `mktemp` Dir)
 
 | Check | Toolchain & Flags | Result |
 |---|---|---|

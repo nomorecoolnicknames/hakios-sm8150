@@ -4,7 +4,7 @@ F46-08: 2-pass idempotent, lexer-aware brace-checked patcher for SM8150 Venus VP
 M2 Hardware Video Encode (SESSION_OPEN + Frame Encode) fixes.
 
 Targets:
-  --vayu-shared <dir>   XNU-12377 iOS 27 tree (macbuild:~/hakios-build/vayu-shared)
+  --vayu-shared <dir>   XNU-12377 iOS 27 tree (mac-host:~/hakios-build/vayu-shared)
                         Patches:
                           - bsd/sys/vayu_venus_m2_f46_logic.h (installed)
                           - bsd/sys/vayu_venus_hfi_ext.h (60B compressed ETB)

@@ -1,7 +1,7 @@
 /*
  * vayu_f46_cmdline_budget.h — Pure freestanding C11 cmdline, HKBOOT01/ANDROID!
  * header, UFS slot geometry, and safety verifier for HakiOS `f46` 3-OS release
- * on POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, device `11cc4e72`).
+ * on POCO X3 Pro (`vayu`, SM8150 / Snapdragon 860, device `<serial>`).
  *
  * Covers all 3 Tri-Boot operating systems:
  *   - iOS 16.5  (`i16-f46`,  `boot` / `sde49`,  ANDROID! v1 <= 128 MiB)

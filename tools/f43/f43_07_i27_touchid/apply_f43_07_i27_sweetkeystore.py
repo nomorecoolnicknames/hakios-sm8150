@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 apply_f43_07_i27_sweetkeystore.py -- Idempotent Round f43 (F43-07) patcher for:
-  1. macbuild:~/hakios-build/vayu-shared/iokit/Kernel/arm/SweetKeyStore.cpp
+  1. mac-host:~/hakios-build/vayu-shared/iokit/Kernel/arm/SweetKeyStore.cpp
      - Strictly opt-in behind vayu_bio27=1 (and vayu_bio_unlock_f41=1, default 0).
      - Ports kHKChangeSecret (0x100), kHKCopyBlob (0x101), kHKStatus (0x102),
        and root-only (kauth_cred_getuid(kauth_cred_get()) == 0) kHKBioUnlock (0x103)
        + BioUnlocked (7) 15s TTL & nil-passcode promotion + F42-09 no-passcode guard.
      - Preserves sweetspeed&0x400000 no-passcode contract 100%.
      - Copies vayu_sweetkeystore_f43_logic.h next to SweetKeyStore.cpp.
-  2. macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_fp.c (line ~2516)
+  2. mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_fp.c (line ~2516)
      - Adds safe opt-in vayu_bio27_hw=1 read-only alias (default 0; vayu_bio27=1
        alone never touches SPI/GPIO/QSEECOM).
-  3. macbuild:~/hakios-build/vayu-shared/iokit/Kernel/arm/MiniAppleBiometric.cpp (line ~169)
+  3. mac-host:~/hakios-build/vayu-shared/iokit/Kernel/arm/MiniAppleBiometric.cpp (line ~169)
      - Adds matching safe opt-in vayu_bio27_hw=1 read-only alias (default 0).
   4. Optional staged iOS 27 arm64e userland sources (--patch-userland-dir):
      - vayu_biod.c, inject_bio.c, passcoded.m (adds vayu_bio27=1 recognition,

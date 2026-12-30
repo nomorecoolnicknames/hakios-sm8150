@@ -1,6 +1,6 @@
 # F44-08 — macOS 13.4 Packer (`pack_mac13_f44.py`), Cmdline & Shader Cache Harvester
 
-**Deliverables directory:** `/home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/`  
+**Deliverables directory:** `/work/port/f44-work/f44_08_mac13_pack_and_harvest/`  
 **Mode:** Local deliverable implementation + read-only verification against `build` (`pack_mac13_f43.py`, `pack_f24_all.py`, `pack_ios_userland.py`, `mkboot_slot.py`, `mac-f12/tree`, `f10-mac/ul/userland`). Zero live-tree edits on `build`, zero Codex, zero secrets.
 
 ---
@@ -9,10 +9,10 @@
 
 | File | Purpose |
 |---|---|
-| [`pack_mac13_f44.py`](file:///home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/pack_mac13_f44.py) | Rebuilds `resident` (`md0`) APFS with `mkapfs.py -z --plain fw`, preserves 4 MiB `apfs_isc` tail (`NXSB`), validates/writes `mac13_f44_cmdline.txt`, packs `.img` & `.slot`, verifies via `pack_probe_verify.py verify` + `mkboot_slot.py verify --part-name macos --max-payload-blocks 16382`. |
-| [`mac13_f44_cmdline.txt`](file:///home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/mac13_f44_cmdline.txt) | Clean, deduplicated macOS 13.4 (`f44`) boot-arg line (`3,526 B`, `+355 = 3,881 / 4,095`, `69 B` below `3,950 B` safety cap, `191` unique tokens). |
-| [`harvest_mac13_f44_cache.py`](file:///home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/harvest_mac13_f44_cache.py) | Pulls live `.stage`/`.kernel` shaders from `mac13-f44` via `eyes.sweet()` (port 5143), double-checks `sweetd` remote `sha256` vs local SHA-256, non-empty size, and `HMCS`/`HMCK` magic, saving into a clean `--shader-cache-dir` directory. |
-| [`test_f44_08_pack.py`](file:///home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest/test_f44_08_pack.py) | Automated `unittest` suite (`15/15 PASS` under `python3 -W error`). |
+| [`pack_mac13_f44.py`](pack_mac13_f44.py) | Rebuilds `resident` (`md0`) APFS with `mkapfs.py -z --plain fw`, preserves 4 MiB `apfs_isc` tail (`NXSB`), validates/writes `mac13_f44_cmdline.txt`, packs `.img` & `.slot`, verifies via `pack_probe_verify.py verify` + `mkboot_slot.py verify --part-name macos --max-payload-blocks 16382`. |
+| [`mac13_f44_cmdline.txt`](mac13_f44_cmdline.txt) | Clean, deduplicated macOS 13.4 (`f44`) boot-arg line (`3,526 B`, `+355 = 3,881 / 4,095`, `69 B` below `3,950 B` safety cap, `191` unique tokens). |
+| [`harvest_mac13_f44_cache.py`](harvest_mac13_f44_cache.py) | Pulls live `.stage`/`.kernel` shaders from `mac13-f44` via `eyes.sweet()` (port 5143), double-checks `sweetd` remote `sha256` vs local SHA-256, non-empty size, and `HMCS`/`HMCK` magic, saving into a clean `--shader-cache-dir` directory. |
+| [`test_f44_08_pack.py`](test_f44_08_pack.py) | Automated `unittest` suite (`15/15 PASS` under `python3 -W error`). |
 
 ---
 
@@ -52,7 +52,7 @@ Verified against live `mac13-f43-probe.img`'s `resident` APFS (`Boot` volume `16
 
 ### 2.4 Live Shader Cache Harvest Workflow (`harvest_mac13_f44_cache.py`)
 1. Boot `mac13-f44` (pass 1, with `sweetd=1`) to live Aqua desktop so `WindowServer` / clients compile shaders into `/private/var/db/hakios-metal-cache` (or fallback `/private/var/tmp/hakios-metal-cache`).
-2. Pull & verify on `gunwest` / host:
+2. Pull & verify on `phone-host` / host:
    ```bash
    python3 harvest_mac13_f44_cache.py -o /tmp/mac13_f44_shaders --manifest /tmp/mac13_f44_shaders_manifest.json
    ```
@@ -68,7 +68,7 @@ Verified against live `mac13-f43-probe.img`'s `resident` APFS (`Boot` volume `16
 
 Command:
 ```bash
-cd /home/vlad/brawl2/f44-work/f44_08_mac13_pack_and_harvest
+cd /work/port/f44-work/f44_08_mac13_pack_and_harvest
 python3 -W error -m py_compile pack_mac13_f44.py harvest_mac13_f44_cache.py test_f44_08_pack.py
 python3 -W error test_f44_08_pack.py
 ```

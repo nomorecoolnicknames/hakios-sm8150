@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """verify_f46_artifacts.py — Pre-flight automated validator & SHA-256 manifest
-gate for all 3 HakiOS `f46` OS artifacts on POCO X3 Pro (`vayu`, SM8150, `11cc4e72`).
+gate for all 3 HakiOS `f46` OS artifacts on POCO X3 Pro (`vayu`, SM8150, `<serial>`).
 
 Checks EVERY built `ANDROID!` boot image or `HKBOOT01` slot BEFORE it ever
-touches `11cc4e72`:
+touches `<serial>`:
   1. Binary header magic, version, alignment, CRC-32 (HKBOOT01), SHA-1 ID
      (ANDROID!), SHA-256 payload digest, and embedded `XNUP` container parse.
   2. Iron partition/slot size & LBA bounds:
@@ -665,7 +665,7 @@ def verify_artifact(path: str, expected_os: str = None, strict_f46: bool = False
 def build_manifest(records):
     return {
         "schema": "hakios-vayu-f46-manifest-v1",
-        "device": "11cc4e72",
+        "device": os.environ.get("SERIAL"),
         "layout_guard": {
             "partition": "sda35",
             "layout_lba": MACOS_LAYOUT_LBA,

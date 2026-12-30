@@ -1,11 +1,11 @@
 # F46-11 — macOS 13.4 LaunchDaemons (`vayu-wifi-up`), `bluetoothd`, Camera DAL, CoreAudio HAL & Trackpad Polish
 
-**Deliverable directory:** [`/home/vlad/brawl2/f46-work/f46_11_mac13_polish/`](file:///home/vlad/brawl2/f46-work/f46_11_mac13_polish/)  
+**Deliverable directory:** [`/work/port/f46-work/f46_11_mac13_polish/`](.)  
 **Live evidence audited (read-only):**
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`43,621` lines) vs `mac13-f44b` baseline
-- `build:/mnt/rb3/hakios-spill/f45-work/` (`pack_mac13_f45.py`, `f10-mac-ul-f45/`, `vayu_wifi_up_mac13.f45.c`, `mac13-f45-out/`)
-- `build:/mnt/rb3/hakios-spill/f45-probe/` (`mac13-f45-probe.img`, `hkboot-macos-f45.slot`)
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (`iokit/Kernel/VayuTouchPointer.cpp`, `iokit/Kernel/vayu_mac_trackpad.h`)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`43,621` lines) vs `mac13-f44b` baseline
+- `build:/work/spill/f45-work/` (`pack_mac13_f45.py`, `f10-mac-ul-f45/`, `vayu_wifi_up_mac13.f45.c`, `mac13-f45-out/`)
+- `build:/work/spill/f45-probe/` (`mac13-f45-probe.img`, `hkboot-macos-f45.slot`)
+- `build:/work/spill/mac-f12/tree/` (`iokit/Kernel/VayuTouchPointer.cpp`, `iokit/Kernel/vayu_mac_trackpad.h`)
 
 **Compliance:** Zero live tree mutations (all patcher tests & cross-compiles ran in `/tmp` and were cleaned up), zero Codex/subagent calls, zero phone/adb/fastboot commands, zero forbidden controller code, zero secrets. All new init runtime behavior is strictly opt-in behind **`macos_f46_polish=1`** (default `0`). Slot size strictly `< 16,383 × 4K` blocks (`sda35@3686399` untouched).
 
@@ -86,10 +86,10 @@
 
 | File | Description |
 |---|---|
-| [`vayu_mac13_polish_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_11_mac13_polish/vayu_mac13_polish_f46_logic.h) | Pure C11 freestanding (`-DKERNEL` + C++17 + `libmini` clean, zero floats/libc) logic & validators for slot bounds, opt-in boot-args, LaunchDaemon paths, `libbt_mac_kc` ctor safety, CMIO listeners/HogMode, CoreAudio HAL format/seed, and trackpad FSM invariants. |
-| [`apply_f46_11_mac13_polish.py`](file:///home/vlad/brawl2/f46-work/f46_11_mac13_polish/apply_f46_11_mac13_polish.py) | Brace/AST-checked, 2-pass idempotent patcher & read-only `--check` / `--validate-stage` / `--validate-slot` validator covering `macos_root.h`, `HakiosAudioPlugin.c`, `vayu_wifi_up_mac13.f45.c`, `inject_bt_mac_kc_f45.m`, `build_f45_02_mac13_artifacts.sh`, `vayu_mac_cmio_bridge.c`, `vayu_mac_trackpad.h`, `VayuTouchPointer.cpp`, and `pack_mac13_f45.py`. |
-| [`test_f46_11.c`](file:///home/vlad/brawl2/f46-work/f46_11_mac13_polish/test_f46_11.c) | Host C11 ASan+UBSan test suite (`106` standalone + `111` with `-DF46_TEST_PATCHED_TRACKPAD` assertions). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_11_mac13_polish/REPORT.md) | This forensic report & integration guide. |
+| [`vayu_mac13_polish_f46_logic.h`](vayu_mac13_polish_f46_logic.h) | Pure C11 freestanding (`-DKERNEL` + C++17 + `libmini` clean, zero floats/libc) logic & validators for slot bounds, opt-in boot-args, LaunchDaemon paths, `libbt_mac_kc` ctor safety, CMIO listeners/HogMode, CoreAudio HAL format/seed, and trackpad FSM invariants. |
+| [`apply_f46_11_mac13_polish.py`](apply_f46_11_mac13_polish.py) | Brace/AST-checked, 2-pass idempotent patcher & read-only `--check` / `--validate-stage` / `--validate-slot` validator covering `macos_root.h`, `HakiosAudioPlugin.c`, `vayu_wifi_up_mac13.f45.c`, `inject_bt_mac_kc_f45.m`, `build_f45_02_mac13_artifacts.sh`, `vayu_mac_cmio_bridge.c`, `vayu_mac_trackpad.h`, `VayuTouchPointer.cpp`, and `pack_mac13_f45.py`. |
+| [`test_f46_11.c`](test_f46_11.c) | Host C11 ASan+UBSan test suite (`106` standalone + `111` with `-DF46_TEST_PATCHED_TRACKPAD` assertions). |
+| [`REPORT.md`](REPORT.md) | This forensic report & integration guide. |
 
 ---
 

@@ -15,13 +15,13 @@
 
 ---
 
-## Deliverables (`/home/vlad/brawl2/f42-work/f42_02_i16_cam_05x_pill/`)
+## Deliverables (`/work/port/f42-work/f42_02_i16_cam_05x_pill/`)
 
 | File | Description |
 |---|---|
-| [`cam_05x_f42_logic.h`](file:///home/vlad/brawl2/f42-work/f42_02_i16_cam_05x_pill/cam_05x_f42_logic.h) | Pure C11 host-testable logic (co-includable with `cam_05x_ui_logic.h`): token-boundary-safe boot-arg parser, 4-key `AVGQ*` matcher, safe ARM64 4-insn prologue validator & relocating trampoline builder (`ADRP`/`ADR`/`BL`/`B`/`CBZ`/`CBNZ`/`TBZ`/`TBNZ`/`B.cond` + `<16B` thunk rejection), `FigCaptureSource`/`AVCaptureFigVideoDevice` matching, extended `CAMCaptureCapabilities` policy, `CAMZoomControl` `[0.5x \| 1x]` promotion, OV8856 (`s3`) <-> IMX582 (`s1`) sensor/zoom mapping, lens IPC serializer/parser, zero-freeze worker sensor resolver, and first-3-frame preview diagnostics policy. |
-| [`apply_f42_02_camera.py`](file:///home/vlad/brawl2/f42-work/f42_02_i16_cam_05x_pill/apply_f42_02_camera.py) | Brace-checked, 2-pass idempotent patcher applying cleanly on top of F41-02-patched `i16-f12/ul/userland/src/` (`inject_app.c`, `camera_device.c`, `inject_media.c`, `camera_isp.c`). |
-| [`test_f42_02_cam.c`](file:///home/vlad/brawl2/f42-work/f42_02_i16_cam_05x_pill/test_f42_02_cam.c) | Host C11 ASan+UBSan unit test suite (`128 PASS, 0 FAIL` on both NEON and scalar builds). |
+| [`cam_05x_f42_logic.h`](cam_05x_f42_logic.h) | Pure C11 host-testable logic (co-includable with `cam_05x_ui_logic.h`): token-boundary-safe boot-arg parser, 4-key `AVGQ*` matcher, safe ARM64 4-insn prologue validator & relocating trampoline builder (`ADRP`/`ADR`/`BL`/`B`/`CBZ`/`CBNZ`/`TBZ`/`TBNZ`/`B.cond` + `<16B` thunk rejection), `FigCaptureSource`/`AVCaptureFigVideoDevice` matching, extended `CAMCaptureCapabilities` policy, `CAMZoomControl` `[0.5x \| 1x]` promotion, OV8856 (`s3`) <-> IMX582 (`s1`) sensor/zoom mapping, lens IPC serializer/parser, zero-freeze worker sensor resolver, and first-3-frame preview diagnostics policy. |
+| [`apply_f42_02_camera.py`](apply_f42_02_camera.py) | Brace-checked, 2-pass idempotent patcher applying cleanly on top of F41-02-patched `i16-f12/ul/userland/src/` (`inject_app.c`, `camera_device.c`, `inject_media.c`, `camera_isp.c`). |
+| [`test_f42_02_cam.c`](test_f42_02_cam.c) | Host C11 ASan+UBSan unit test suite (`128 PASS, 0 FAIL` on both NEON and scalar builds). |
 
 ---
 

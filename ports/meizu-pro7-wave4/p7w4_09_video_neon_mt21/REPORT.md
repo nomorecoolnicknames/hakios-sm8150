@@ -9,14 +9,14 @@ Task P7W4-09 delivers the strict **ARMv8.0-A NEON** (with **100% bit-exact C11 s
 3. **Screen Recording Ultra-Fast Half-Res → VENC (`pro7_bgra_to_nv12_half`)**: Fused single-pass 4-row streaming **2×2 box-filter downsample + BT.601 `'420f'` RGB→NV12** (`1080×1920` `4352 B` → anti-aliased `540×960` / padded `544×960` `NV12`, zero intermediate RGB buffer).
 4. **Software Preview / Direct Framebuffer Fallback (`pro7_nv12_to_bgra`)**: Converts linear `'420f'` `NV12` → `BGRA8888` (`A = 0xFF`) with exact Q6 rounding and `[0..255]` clamping via single-instruction ARMv8.0-A `SQRSHRUN`.
 
-### Deliverables (`/home/vlad/brawl2/meizu-pro7-wave4/p7w4_09_video_neon_mt21/`)
+### Deliverables (`/work/port/meizu-pro7-wave4/p7w4_09_video_neon_mt21/`)
 
 | File | Description |
 |---|---|
-| [`pro7_video_neon_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_09_video_neon_mt21/pro7_video_neon_logic.h) | Pure freestanding C11 header (zero libc, zero libm, zero heap; verified `nm -u` empty under `-ffreestanding` on x86_64 and AArch64) containing all 4 strict ARMv8.0-A NEON kernels (`#ifdef __ARM_NEON`) and their 100% bit-exact scalar equivalents. |
-| [`pro7_video_neon_bench.c`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_09_video_neon_mt21/pro7_video_neon_bench.c) | Native iOS 16.5 ARMv8.0-A benchmark & self-verification CLI (`/redwood/bin/pro7_video_neon_bench`, `--verify`, `--bench`, `--iters N`, `--json`). |
-| [`test_p7w4_09_video_neon.c`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_09_video_neon_mt21/test_p7w4_09_video_neon.c) | Host ASan/UBSan + live AArch64 `qemu-aarch64-static` verification suite (**280 assertions**). |
-| [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_09_video_neon_mt21/REPORT.md) | This engineering report, tiling geometry, bit-exactness & PSNR proof, benchmarks, and Mach-O audit. |
+| [`pro7_video_neon_logic.h`](pro7_video_neon_logic.h) | Pure freestanding C11 header (zero libc, zero libm, zero heap; verified `nm -u` empty under `-ffreestanding` on x86_64 and AArch64) containing all 4 strict ARMv8.0-A NEON kernels (`#ifdef __ARM_NEON`) and their 100% bit-exact scalar equivalents. |
+| [`pro7_video_neon_bench.c`](pro7_video_neon_bench.c) | Native iOS 16.5 ARMv8.0-A benchmark & self-verification CLI (`/redwood/bin/pro7_video_neon_bench`, `--verify`, `--bench`, `--iters N`, `--json`). |
+| [`test_p7w4_09_video_neon.c`](test_p7w4_09_video_neon.c) | Host ASan/UBSan + live AArch64 `qemu-aarch64-static` verification suite (**280 assertions**). |
+| [`REPORT.md`](REPORT.md) | This engineering report, tiling geometry, bit-exactness & PSNR proof, benchmarks, and Mach-O audit. |
 
 ---
 
@@ -89,7 +89,7 @@ $$R = \text{sat}_{[0,255]}\!\left(\left\lfloor \frac{64 Y + 90 E + 32}{64} \righ
 
 ## 4. Verification & Benchmark Results
 
-All verification ran on `remeizu-build-base` inside an ephemeral sandbox (`TD=$(mktemp -d /mnt/rb3/hakios-spill/p7w4_09.XXXXXX)` with `trap 'rm -rf "$TD"' EXIT`, zero live tree mutations, zero leftover binaries):
+All verification ran on `build-host` inside an ephemeral sandbox (`TD=$(mktemp -d /work/spill/p7w4_09.XXXXXX)` with `trap 'rm -rf "$TD"' EXIT`, zero live tree mutations, zero leftover binaries):
 
 ### 4.1 Test Matrix
 
@@ -126,7 +126,7 @@ xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk \
     -o "$TD/stage/bin/pro7_video_neon_bench" pro7_video_neon_bench.c
 ```
 
-Audited with [`build_meizu_ios16_rootfs.py`](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump`):
+Audited with [`build_meizu_ios16_rootfs.py`](../../meizu-ios/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump`):
 
 | Artifact | Mach-O Type & Flags | File Size | Exec Size | Linked Libraries | Total Insns | ARMv8.0-A Traps | HINT NOPs (`--strict-hints`) | Audit Verdict |
 |---|---|---:|---:|---|---:|---:|---:|---|

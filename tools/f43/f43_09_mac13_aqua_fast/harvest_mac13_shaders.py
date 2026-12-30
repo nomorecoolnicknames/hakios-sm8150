@@ -599,7 +599,7 @@ def main() -> int:
     p_pull.add_argument("--remote-dir", default="/private/var/db/hakios-metal-cache")
     p_pull.add_argument("--user", default="root")
     p_pull.add_argument("--port", type=int)
-    p_pull.add_argument("--proxy-jump", help="Optional SSH ProxyJump (e.g. gunwest)")
+    p_pull.add_argument("--proxy-jump", help="Optional SSH ProxyJump (e.g. phone-host)")
     p_pull.add_argument("--out-dir", required=True, type=pathlib.Path, help="Local harvest output directory")
     p_pull.add_argument("--stage-root", type=pathlib.Path, help="Optional staging root to populate <root>/redwood/share/hakios-metal-cache")
     p_pull.add_argument("--observed-build", default=TARGET_CACHE_BUILD)

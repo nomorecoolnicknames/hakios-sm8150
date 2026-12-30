@@ -2,7 +2,7 @@
 
 > **Target:** Meizu PRO 7 Standard (`MT6757CD` / Helio P25, 8× Cortex-A53 **ARMv8.0-A**, **Mali-T880 MP2**, `GPU_PROD_ID = 0x0880`, `PAN_ARCH = 5`, Midgard v5).  
 > **Toolchain & Host:** `build` VM (8 vCPU, 64 GiB RAM), pristine `mesa-25.0.7.tar.xz` (`sha256: 592272df3cf01e85e7db300c449df5061092574d099da275d19e97ef0510f8a6`), `xnu-clang` (LLVM 18, `arm64-apple-ios16.5`, `iPhoneOS16.5.sdk`), explicit `-arch arm64 -march=armv8-a -mno-outline-atomics`.  
-> **Zero-Mutation Proof:** All extraction, patching, compilation, linking, and instruction auditing ran inside ephemeral `/mnt/rb3/hakios-spill/p7_07.XXXXXX` cleaned up automatically via `trap 'rm -rf "$TD"' EXIT`. Live Mesa trees and `i16-f12` were never modified.
+> **Zero-Mutation Proof:** All extraction, patching, compilation, linking, and instruction auditing ran inside ephemeral `/work/spill/p7_07.XXXXXX` cleaned up automatically via `trap 'rm -rf "$TD"' EXIT`. Live Mesa trees and `i16-f12` were never modified.
 
 ---
 
@@ -44,11 +44,11 @@ Cross-auditing `src/panfrost/midgard/midgard_compile.c`, `midgard_derivatives.c`
 
 ## 2. Real Mesa 25.0.7 Darwin Cross-Build Results (`build` VM)
 
-Executed cleanly end-to-end via [`build_pro7_panfrost_midgard.sh`](file:///home/vlad/brawl2/meizu-pro7-work/p7_07_pro7_panfrost_mesa/build_pro7_panfrost_midgard.sh) (`--arches 5`, duration **1m 59s**, exit code `0`):
+Executed cleanly end-to-end via [`build_pro7_panfrost_midgard.sh`](build_pro7_panfrost_midgard.sh) (`--arches 5`, duration **1m 59s**, exit code `0`):
 
 ### 2.1 Patch Application & Build Summary
 - `apply_mz09_panfrost_midgard.py --arches 5 --apply`: adapted `panfrost-darwin.patch` & `air-panfrost.patch` to Midgard v5 (`['5']`), removing the v7-only `pan_raw_format_mask_midgard` hack and dispatching `dev->arch == 5 -> panfrost_cmdstream_screen_init_v5(screen)`.
-- Applied all 12 upstream `remotes/upstream/mtk:tools/mesa/*.patch` + [`pro7_panfrost_midgard_v5.patch`](file:///home/vlad/brawl2/meizu-pro7-work/p7_07_pro7_panfrost_mesa/pro7_panfrost_midgard_v5.patch) (**0 fuzz, 0 offset** on `src/panfrost/midgard/midgard_compile.c`).
+- Applied all 12 upstream `remotes/upstream/mtk:tools/mesa/*.patch` + [`pro7_panfrost_midgard_v5.patch`](pro7_panfrost_midgard_v5.patch) (**0 fuzz, 0 offset** on `src/panfrost/midgard/midgard_compile.c`).
 - Meson configuration: `gallium-drivers=softpipe,panfrost`, `osmesa=true`, `gles2=enabled`, `opengl=true`, `shared-glapi=enabled`, `buildtype=release`, `optimization=s`, `b_ndebug=true`, `llvm=disabled`.
 - Ninja targets built with **0 errors**:
   - `[1092/1092] Linking target src/gallium/targets/osmesa/libOSMesa.8.dylib`
@@ -133,6 +133,6 @@ mali=1 metal=1 rwm_async=0 rwm_finish=1 osmesa_ext=1
 
 ## 5. Deliverables
 
-1. [`build_pro7_panfrost_midgard.sh`](file:///home/vlad/brawl2/meizu-pro7-work/p7_07_pro7_panfrost_mesa/build_pro7_panfrost_midgard.sh) — Repeatable, zero-mutation ephemeral build & ARMv8.0-A audit driver on `build` VM (supports `--arches 5` and `--arches 5,7`).
-2. [`pro7_panfrost_midgard_v5.patch`](file:///home/vlad/brawl2/meizu-pro7-work/p7_07_pro7_panfrost_mesa/pro7_panfrost_midgard_v5.patch) — Clean, verified Mesa 25.0.7 Midgard v5 16-bit derivative & sub-dword UBO lowering patch for Metal AIR.
-3. [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-work/p7_07_pro7_panfrost_mesa/REPORT.md) — This report.
+1. [`build_pro7_panfrost_midgard.sh`](build_pro7_panfrost_midgard.sh) — Repeatable, zero-mutation ephemeral build & ARMv8.0-A audit driver on `build` VM (supports `--arches 5` and `--arches 5,7`).
+2. [`pro7_panfrost_midgard_v5.patch`](pro7_panfrost_midgard_v5.patch) — Clean, verified Mesa 25.0.7 Midgard v5 16-bit derivative & sub-dword UBO lowering patch for Metal AIR.
+3. [`REPORT.md`](REPORT.md) — This report.

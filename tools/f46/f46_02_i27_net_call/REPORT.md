@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-21
 - **Target Device / OS:** POCO X3 Pro (`vayu`, SM8150 / Kryo 485 — no ARMv8.3 PAC hardware), HakiOS iOS 27 (`XNU-12377`, `iPhoneOS27.2.sdk`)
-- **Inputs Audited:** [`f45_06_outdoor_audit/REPORT.md`](file:///home/vlad/brawl2/f45-work/f45_06_outdoor_audit/REPORT.md), [`f45_10_i16_outdoor_fixes/REPORT.md`](file:///home/vlad/brawl2/f45-work/f45_10_i16_outdoor_fixes/REPORT.md), [`f45_09_i27_outdoor_fixes/REPORT.md`](file:///home/vlad/brawl2/f45-work/f45_09_i27_outdoor_fixes/REPORT.md), [`f43_06_i27_cell_umbrella/build_f43_06_cell_daemons.sh`](file:///home/vlad/brawl2/f43-work/f43_06_i27_cell_umbrella/build_f43_06_cell_daemons.sh), [`f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.{h,c}`](file:///home/vlad/brawl2/f44-work/f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.c), live read-only inspection of `i27-f44-daily-probe.img` Bootstrap HFSX + `macbuild:~/hakios-build/vayu-shared`.
+- **Inputs Audited:** [`f45_06_outdoor_audit/REPORT.md`](REPORT.md), [`f45_10_i16_outdoor_fixes/REPORT.md`](REPORT.md), [`f45_09_i27_outdoor_fixes/REPORT.md`](REPORT.md), [`f43_06_i27_cell_umbrella/build_f43_06_cell_daemons.sh`](../../f43/f43_06_i27_cell_umbrella/build_f43_06_cell_daemons.sh), [`f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.{h,c}`](../../f44/f44_09_i27_vt_and_calm/vayu_launchd_merge_rules.f44.c), live read-only inspection of `i27-f44-daily-probe.img` Bootstrap HFSX + `mac-host:~/hakios-build/vayu-shared`.
 - **Constraints Respected:** ZERO DualSense/gamepad code, ZERO secrets, ZERO phone/adb/fastboot access, ZERO subagents/Codex, ZERO mutations to live `vayu-shared` or `build` trees, ZERO leftover temp files.
 
 ---
@@ -12,7 +12,7 @@
 Inspecting live `i27-f44-daily-probe.img`, `f43-work/out/{ctshimd,apphangd}.f43.i27`, and `vayu-shared` uncovered **5 concrete blockers** that prevented cellular data & voice calls from working on iOS 27 userland:
 
 1. **Missing `-fno-ptrauth-calls` in `f43-06` binaries (SM8150 `SIGILL` risk):**
-   - `otool -tV` on existing `macbuild:~/hakios-build/f43-work/out/ctshimd.f43.i27` and `apphangd.f43.i27` found **12** and **6** PAC call/sign instructions (`pacia`, `blraa`) because `f43-06` only passed `-fno-ptrauth-returns`.
+   - `otool -tV` on existing `mac-host:~/hakios-build/f43-work/out/ctshimd.f43.i27` and `apphangd.f43.i27` found **12** and **6** PAC call/sign instructions (`pacia`, `blraa`) because `f43-06` only passed `-fno-ptrauth-returns`.
    - **Fix:** All binaries (`net_test.f46.i27`, `ctshimd.f46.i27`, `apphangd.f46.i27`, `vayu_launchd_merge.f46.i27`) now enforce compile-time `#if __has_feature(ptrauth_returns)` & `#if __has_feature(ptrauth_calls)` guards, build with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics`, and pass automated `otool -tV` **`pac_ret=0, pac_call=0`** verification.
 2. **All 3 daemons unregistered in iOS 27 `launchd.plist` + conflicting stock `callservicesd`:**
    - Inside live `i27-f44-daily-probe.img` Bootstrap HFSX, `/bin/ctshimd` and `/bin/apphangd` existed on disk while `/bin/net_test` was completely absent — and `/xpc/launchd.plist` (`718` LaunchDaemons) registered **none** of the 3 (`only com.hakios.sweetd` and `com.hakios.lockdown.bridge` were present!). Meanwhile, stock `com.apple.telephonyutilities.callservicesd` remained enabled owning all `com.apple.telephonyutilities.callservicesdaemon.*` MachServices!
@@ -30,25 +30,25 @@ Inspecting live `i27-f44-daily-probe.img`, `f43-work/out/{ctshimd,apphangd}.f43.
 
 ---
 
-## Deliverables (`/home/vlad/brawl2/f46-work/f46_02_i27_net_call/`)
+## Deliverables (`/work/port/f46-work/f46_02_i27_net_call/`)
 
 | File | Purpose |
 |---|---|
-| [`vayu_i27_net_call_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/vayu_i27_net_call_f46_logic.h) | Pure freestanding C11 logic header: strict token-bounded boot-arg parser, iOS 27 umbrella resolvers (`net_test`, `ctshimd`, `apphangd`, `vayu_launchd_merge`), fail-closed `kern.vayu_wifi_sta` + `ENOENT`-only `SIOCGIFFLAGS(en0)` evaluator, and declarative 12-service MachServices/conflict validator. |
-| [`net_test_i27.m`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/net_test_i27.m) | Portable iOS 27 `arm64e` (`-fno-ptrauth-returns -fno-ptrauth-calls`, ARC) `net_test` with full `F45-10` fail-closed Wi-Fi STA check, stale Wi-Fi `configd` scrubbing (0-tick drop edge, `en0`-only UUID guard, `PrimaryRank="Never"` fallback), `pdp_ip0` `SCDynamicStore` `IPv4`/`DNS`/`PrimaryRank="First"` publisher, RFC1918 DNS guard, and iOS 27 umbrella resolution. |
-| [`apply_f46_02_i27_net_call.py`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/apply_f46_02_i27_net_call.py) | Brace-checked, 2-pass idempotent patcher supporting `--validate-plists`, `--stage-userland`, `--launchd-plist`, `--launchd-merge-dir`, and optional `--vayu-shared` (`--dry-run` / `--check` supported). |
-| [`build_f46_02_i27_net_call.sh`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/build_f46_02_i27_net_call.sh) | End-to-end `macbuild` `arm64e` build script compiling `net_test.f46.i27`, `ctshimd.f46.i27`, `apphangd.f46.i27`, and optional `vayu_launchd_merge.f46.i27` in a temp staging dir against `iPhoneOS27.2.sdk` + `vayu-shared/bsd/sys/{vayu_voice.h,vayu_sms.h}` with automated `pac_ret=0, pac_call=0` enforcement. |
-| [`com.hakios.net_test.plist`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/com.hakios.net_test.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/net_test cell-net`, `KeepAlive.SuccessfulExit=false`). |
-| [`com.hakios.ctshimd.plist`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/com.hakios.ctshimd.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/ctshimd`, 2 CoreTelephony `MachServices`). |
-| [`com.hakios.apphangd.plist`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/com.hakios.apphangd.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/apphangd`, exact 10 `TelephonyUtilities` `MachServices`, 0 `identityservicesd` overlap). |
-| [`test_f46_02.c`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/test_f46_02.c) | Host C11 unit test suite (`108/108` assertions PASS under both GCC 11.4 and Clang 14.0 ASan+UBSan). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_02_i27_net_call/REPORT.md) | This report. |
+| [`vayu_i27_net_call_f46_logic.h`](vayu_i27_net_call_f46_logic.h) | Pure freestanding C11 logic header: strict token-bounded boot-arg parser, iOS 27 umbrella resolvers (`net_test`, `ctshimd`, `apphangd`, `vayu_launchd_merge`), fail-closed `kern.vayu_wifi_sta` + `ENOENT`-only `SIOCGIFFLAGS(en0)` evaluator, and declarative 12-service MachServices/conflict validator. |
+| [`net_test_i27.m`](net_test_i27.m) | Portable iOS 27 `arm64e` (`-fno-ptrauth-returns -fno-ptrauth-calls`, ARC) `net_test` with full `F45-10` fail-closed Wi-Fi STA check, stale Wi-Fi `configd` scrubbing (0-tick drop edge, `en0`-only UUID guard, `PrimaryRank="Never"` fallback), `pdp_ip0` `SCDynamicStore` `IPv4`/`DNS`/`PrimaryRank="First"` publisher, RFC1918 DNS guard, and iOS 27 umbrella resolution. |
+| [`apply_f46_02_i27_net_call.py`](apply_f46_02_i27_net_call.py) | Brace-checked, 2-pass idempotent patcher supporting `--validate-plists`, `--stage-userland`, `--launchd-plist`, `--launchd-merge-dir`, and optional `--vayu-shared` (`--dry-run` / `--check` supported). |
+| [`build_f46_02_i27_net_call.sh`](build_f46_02_i27_net_call.sh) | End-to-end `mac-host` `arm64e` build script compiling `net_test.f46.i27`, `ctshimd.f46.i27`, `apphangd.f46.i27`, and optional `vayu_launchd_merge.f46.i27` in a temp staging dir against `iPhoneOS27.2.sdk` + `vayu-shared/bsd/sys/{vayu_voice.h,vayu_sms.h}` with automated `pac_ret=0, pac_call=0` enforcement. |
+| [`com.hakios.net_test.plist`](com.hakios.net_test.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/net_test cell-net`, `KeepAlive.SuccessfulExit=false`). |
+| [`com.hakios.ctshimd.plist`](com.hakios.ctshimd.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/ctshimd`, 2 CoreTelephony `MachServices`). |
+| [`com.hakios.apphangd.plist`](com.hakios.apphangd.plist) | Validated iOS 27 LaunchDaemon plist (`/private/bootstrap/bin/apphangd`, exact 10 `TelephonyUtilities` `MachServices`, 0 `identityservicesd` overlap). |
+| [`test_f46_02.c`](test_f46_02.c) | Host C11 unit test suite (`108/108` assertions PASS under both GCC 11.4 and Clang 14.0 ASan+UBSan). |
+| [`REPORT.md`](REPORT.md) | This report. |
 
 ---
 
 ## Verification Evidence
 
-### 1. Real `arm64e` iOS 27 Compile & Strict PAC Audit (`macbuild`, `iPhoneOS27.2.sdk`, temp `/tmp` dir, zero live mutations)
+### 1. Real `arm64e` iOS 27 Compile & Strict PAC Audit (`mac-host`, `iPhoneOS27.2.sdk`, temp `/tmp` dir, zero live mutations)
 Compiled with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics -miphoneos-version-min=16.0 -O2 -Wl,-adhoc_codesign` + `codesign`/`ldid`:
 
 | Built Binary | Arch | `pac_ret` | `pac_call` | Size | Linked Libraries |
@@ -69,7 +69,7 @@ Compiled with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth
   - **Pass 2:** `applied=0 skipped=21` (100% strict idempotency)
   - Verified live merged `launchd.plist`: `com.hakios.net_test` (`0` MachServices), `com.hakios.ctshimd` (`2` MachServices), `com.hakios.apphangd` (`10` MachServices), stock `com.apple.telephonyutilities.callservicesd` `Disabled=True` (10 conflicting MachServices stripped `35 -> 25`), `com.apple.identityservicesd` untouched (`Disabled=None`, `8` MachServices).
 - **Optional `--vayu-shared` (`vayu_wifi_sta.c` `kern.vayu_wifi_sta` sysctl):**
-  - Read-only `--dry-run` against live `macbuild:~/hakios-build/vayu-shared`: `applied=2 skipped=0` (live tree untouched).
+  - Read-only `--dry-run` against live `mac-host:~/hakios-build/vayu-shared`: `applied=2 skipped=0` (live tree untouched).
   - Shadow copy Pass 1: `applied=2 skipped=0`; Pass 2: `applied=0 skipped=2`.
 - **Standalone plist validation (`apply_f46_02_i27_net_call.py --validate-plists`):** `3/3` plists valid via `plistlib`, `0` conflicts.
 
@@ -77,7 +77,7 @@ Compiled with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth
 
 ## Integration Notes (When Packing Next `i27` Probe)
 
-1. Build binaries on `macbuild`:
+1. Build binaries on `mac-host`:
    ```bash
    PULL_FROM_BUILD=1 MERGE_DIR=/path/to/f44_09_i27_vt_and_calm \
    VAYU_SHARED=~/hakios-build/vayu-shared OUT_DIR=~/hakios-build/f46-work/out \

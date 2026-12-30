@@ -1,7 +1,7 @@
 # HakiOS / POCO X3 Pro (`vayu`, SM8150) — Итоги раундов `f44` + `f45` + `f46` (100% Gemini, прорыв Venus VPU5 LIVE, 3 камеры + 6ч51м macOS 13.4, фикс Touch ID и уличных багов iOS 16.5/27, Meizu iOS Stage-1)
 
 - **Дата:** 2026-12-21
-- **Устройство:** POCO X3 Pro (`vayu`, SM8150, `11cc4e72`)
+- **Устройство:** POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 - **Состав воркеров (строго 100% Gemini — 0 Codex, 0 DualSense/gamepad, 0 секретов):**
   - **Раунд `f44`:** 8 исследователей `Gemini Helium` (`R44-01..R44-08`) + 9 кодеров `Gemini Neon` (`F44-01..F44-09`).
   - **Раунд `f45`:** 10 кодеров/аудиторов `Gemini Neon` + `Gemini Helium` (`F45-01..F45-10`, **34 000+ ASan/UBSan проверок PASS / `0` FAIL**).
@@ -10,9 +10,9 @@
 
 ---
 
-## 1. Прошитые образы `f45` на `11cc4e72` (свежие бэкапы + 100% побитовый SHA-256 readback MATCH)
+## 1. Прошитые образы `f45` на `<serial>` (свежие бэкапы + 100% побитовый SHA-256 readback MATCH)
 
-- **Свежие бэкапы до записи (`gunwest:/home/gun/vayu-claude/part4/backups/pre-f45-flash/SHA256SUMS`):**
+- **Свежие бэкапы до записи (`phone-host:/work/phone/vayu-claude/part4/backups/pre-f45-flash/SHA256SUMS`):**
   - `boot_sde49_pre_f45.img.bak`: `c7431c80fcfcd776c0ee3f560b200d6578ba6b7dd177d4bd10b95fc47e477ecb` (`128 MiB`)
   - `sda34_hkboot_lba6275072_pre_f45.slot.bak`: `6741a111c3d2fa2926a490997b08758c5e36685cd293fb8f9b40c71fec6e351e` (`64 MiB`)
   - `sda35_hkboot_lba3670016_pre_f45.slot.bak`: `551cf426f20c0eac6bd02a452cbd9cc1127fab9a7a859ac48a02b2c9ba7aab03` (`16 383 × 4K`)
@@ -27,16 +27,16 @@
 
 ---
 
-## 2. Главные прорывы (подтверждено на реальном `11cc4e72`)
+## 2. Главные прорывы (подтверждено на реальном `<serial>`)
 
-### A. Исторический прорыв SM8150 Venus VPU5 (`0x5010002f`) — 100% ЖИВОЙ на `11cc4e72`!
+### A. Исторический прорыв SM8150 Venus VPU5 (`0x5010002f`) — 100% ЖИВОЙ на `<serial>`!
 По официальным исходникам Xiaomi `vayu-r-oss` (`drivers/media/platform/msm/vidc/venus_hfi.c`, `vidc_hfi_io.h`, `sm8150-vidc.dtsi`) найдены и устранены все **4 точные отличия SM8150 VPU5**:
 1. **`QCOM_SCM_MP_VIDEO_VAR`** = **`SCM_CALL(0x0c, 0x08)`** (а не `(0x0c, 0x02)` `RESTORE_SEC_CFG` -> `-5` и не `(0x04, 0x0d)` -> `-1`), вызывается после `AUTH_AND_RESET` с `(0, 0x25800000, 0x01000000, 0x24800000)`.
 2. **`clock_config_on_enable_vpu5()`:** `WRAPPER_CPU_CGC_DIS (0x2010) = 0` и `WRAPPER_CPU_CLOCK_CONFIG (0x2000) = 0`.
 3. **`setup_dsp_uc_memmap_vpu5()`:** `HFI_DSP_QTBL_ADDR (CPU_CS+0x34) = g_table_iova`, `HFI_DSP_UC_REGION_ADDR (0x38) = g_table_iova`, `HFI_DSP_UC_REGION_SIZE (0x3c) = 0x300000`.
 4. **`interrupt_init_vpu5()`:** из `WRAPPER_INTR_MASK` (`0x1f6`) снимаются только биты `0x10 | 0x04` (`-> 0x1e2`).
 
-**Живое доказательство на `i27-f44c` и `i27-f45` (`11cc4e72`):**
+**Живое доказательство на `i27-f44c` и `i27-f45` (`<serial>`):**
 - `TrustZone memprot, svc 0x0c cmd 0x08 (QCOM_SCM_SVC_MP / TZBSP_MEM_PROTECT_VIDEO_VAR), SMC64: 0, answer 0`
 - `the firmware took VIDC_CTRL_INIT (arg0 0x40000001); wrapper version 5.16.47; cpu status 0x1 (WFI)`
 - `HFI: SYS_INIT done: error 0, 75 properties, 3112 bytes`
@@ -47,15 +47,15 @@
 - **Честный остаток M2 (HW-кодирование кадров):** в живом тесте `probe_i27_f45_hw_encode.py` на `i27-f45` первый `SESSION_OPEN[0]` вернул `Input/output error` (`state=2`), после чего мост `F45-07` корректно и без паник переключился на SW `VCPHEVC` (`vayu_screenrec vthw` `rc=0`, `40 690 B` `540×1200` HEVC MP4). Причина ошибки `SESSION_OPEN` (детали HFI-ответа в `5140`) — следующая микро-задача для полного HW-кодирования.
 
 ### B. macOS 13.4 (`mac13-f44b` / `mac13-f45`) — 6ч51м непрерывного аптайма, 3 живые камеры + вспышка + CMIO DAL, 0 модалок Keychain, 0 крашей `bluetoothd`
-1. **Многочасовая стабильность (`mac13-f44b`):** **6 часов 51 минута** непрерывной работы без паник и перезагрузок (`gpu=1909/1909`, `frames=847`, запущен Firefox, верхняя строка меню, Dock, батарея `80%` Charging) — [`mac13_f44b_6h_upright.png`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_6h_upright.png).
+1. **Многочасовая стабильность (`mac13-f44b`):** **6 часов 51 минута** непрерывной работы без паник и перезагрузок (`gpu=1909/1909`, `frames=847`, запущен Firefox, верхняя строка меню, Dock, батарея `80%` Charging) — `mac13_f44b_6h_upright.png`.
 2. **Устранены всплывающее окно Keychain и краши `bluetoothd` (`F45-02`, `mac13-f45`):**
-   - `systemkeychain -C -f` (`macos_syskc_init=1`) создал реальную `/Library/Keychains/System.keychain-db` (`20 460 B`, `rc=0`) + неинтерактивная `libbt_mac_kc.dylib` -> **0 модальных окон «Keychain System cannot be found»** ([`mac13_f45_240s_upright.png`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_240s_upright.png)).
+   - `systemkeychain -C -f` (`macos_syskc_init=1`) создал реальную `/Library/Keychains/System.keychain-db` (`20 460 B`, `rc=0`) + неинтерактивная `libbt_mac_kc.dylib` -> **0 модальных окон «Keychain System cannot be found»** (`mac13_f45_240s_upright.png`).
    - Гонка `thread_call_t` в `vayu.bt.dt.cpp` (`vayu_bt_hb_fix=1 vayu_bt_hb_ms=10000`) закрыта -> **0 строк `Missed heart beat` / 0 рестартов `bluetoothd`**!
    - Собрано `562` скомпилированных T5+T6 шейдеров (`0` ошибок).
 3. **Впервые на macOS 13.4 работают ВСЕ 3 физические камеры + прямая JFIF JPEG-съёмка + вспышка PM8150L + CMIO DAL (`F45-04`, `129/129 PASS`):**
-   - Основная 1x IMX582 со вспышкой (`mac13_cam_photo --sensor 0 --flash 1`, `flash_verified=true`): [`mac13_f45_rear_flash.jpg`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_rear_flash.jpg) (`91 663 B`, чёткий освещённый стол и кабели!).
-   - Ширик 0.5x OV8856 со вспышкой: [`mac13_f44b_uw_flash.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_uw_flash.jpg) (`47 112 B`).
-   - Фронталка S5K3T2: [`mac13_f44b_front.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_front.jpg) (`11 295 B`).
+   - Основная 1x IMX582 со вспышкой (`mac13_cam_photo --sensor 0 --flash 1`, `flash_verified=true`): `mac13_f45_rear_flash.jpg` (`91 663 B`, чёткий освещённый стол и кабели!).
+   - Ширик 0.5x OV8856 со вспышкой: `mac13_f44b_uw_flash.jpg` (`47 112 B`).
+   - Фронталка S5K3T2: `mac13_f44b_front.jpg` (`11 295 B`).
    - `HakiosCamera.plugin` исправлен под `MacOSX13.3.sdk` (`CoreMediaIO.framework`, реальный UUID `kCMIOHardwarePlugInInterfaceID`, `420v` NV12) и смонтирован через `bindfs` в `/Library/CoreMediaIO/Plug-Ins/DAL/` с активным `cmio.registerassistantservice`.
 4. **Честные остатки macOS 13.4:**
    - Фон рабочего стола (обои) в `mac13-f45` всё ещё чёрный (меню, Dock, окна и Firefox чёткие), т.к. `VTMTSComputeFunction declares 202 and was given 64` упирается в 64-FC лимит в `HakiosMetalCA.m` несмотря на `metal_cc=255`.
@@ -75,7 +75,7 @@
 2. **Плавность интерфейса (`F45-05`, `15 673 PASS` + `34/34` self-test, `vayu_fluency27=1`):** кап `xpcproxy` `500 ms`, мгновенный touch poke, снятие SDP ICL-лимита, `vayu_fb_irq_wait`, `vayu_mdp_sleep_flush`, `vayu_vsync_lead_us=800`, `hakios_display_frames`.
 3. **Уличный daily-driver и энергосбережение (`F45-09`, `126/126 PASS`, 80 анкеров в 23 файлах):** `vayu_wifi_linkloss=1`, `vayu_cell27_outdoor=1`, `vayu_i27_power_save=1` (снижение wakeups `4 210/s -> 146/s`, **0 записей в PMIC**).
 4. **Снижение нагрузки `launchd` PID 1 (`F44-09`):** `vayu_launchd_merge.f44` (`41` правило -> **`disabled=32/41` LIVE**).
-5. **Визуально проверено:** чистый Lock Screen без обрезки cmdline ([`i27_f45_lock_upright.png`](file:///home/vlad/brawl2/f45-work/shots/i27_f45_lock_upright.png)), панель `120 Гц` (`601 ticks / 5008 ms`).
+5. **Визуально проверено:** чистый Lock Screen без обрезки cmdline (`i27_f45_lock_upright.png`), панель `120 Гц` (`601 ticks / 5008 ms`).
 
 ---
 
@@ -92,16 +92,16 @@
 
 ## 4. Исследование порта iOS на линейку Meizu (`M01..M20` + `F45-08` + `F46-05`)
 
-- Полная сводка: [`reports/meizu-ios-feasibility.md`](file:///home/vlad/brawl2/reports/meizu-ios-feasibility.md) и 20 отчётов [`meizu-ios-research/M01..M20`](file:///home/vlad/brawl2/meizu-ios-research/M20_meizu_ios_master_roadmap.md).
-- **Вывод:** **Meizu PRO 7 Standard (`MT6757CD`, Helio P25, `unlocked: yes, secure: no`)** — лучший кандидат для самой быстрой первой живой RAM-пробы (`7.0/10` среди MTK, `0` записей в PMIC/флеш, 43-патчевое ядро 6.18.54 на `n8n`), а **Meizu MX6 (`MT6797`, Helio X20, `Mali-T880 MP4`, mainline `GICv3`)** — лучший MTK-кандидат под Panfrost/Vulkan. **PRO 7 Plus (`MT6799`, PowerVR 7XTP)** — тупик (`2.0/10`).
-- **Готовый Stage-1 код:** спецификация [`STAGE1_BRINGUP_SPEC.md`](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/STAGE1_BRINGUP_SPEC.md), заголовок [`mtk_meizu_board_defs.h`](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/mtk_meizu_board_defs.h) и рабочий bare-metal прототип [`meizu-ios-research/stage1_bringup/code/REPORT.md`](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/code/REPORT.md).
+- Полная сводка: [`reports/meizu-ios-feasibility.md`](meizu-ios-feasibility.md) и 20 отчётов [`meizu-ios-research/M01..M20`](../research/meizu-ios/M20_meizu_ios_master_roadmap.md).
+- **Вывод:** **Meizu PRO 7 Standard (`MT6757CD`, Helio P25, `unlocked: yes, secure: no`)** — лучший кандидат для самой быстрой первой живой RAM-пробы (`7.0/10` среди MTK, `0` записей в PMIC/флеш, 43-патчевое ядро 6.18.54 на `lab-host`), а **Meizu MX6 (`MT6797`, Helio X20, `Mali-T880 MP4`, mainline `GICv3`)** — лучший MTK-кандидат под Panfrost/Vulkan. **PRO 7 Plus (`MT6799`, PowerVR 7XTP)** — тупик (`2.0/10`).
+- **Готовый Stage-1 код:** спецификация [`STAGE1_BRINGUP_SPEC.md`](../research/meizu-ios/stage1_bringup/STAGE1_BRINGUP_SPEC.md), заголовок [`mtk_meizu_board_defs.h`](../research/meizu-ios/stage1_bringup/mtk_meizu_board_defs.h) и рабочий bare-metal прототип [`meizu-ios-research/stage1_bringup/code/REPORT.md`](../research/meizu-ios/stage1_bringup/code/REPORT.md).
 
 ---
 
 ## 5. Скриншоты и фото прогонов (`f44` / `f45`)
-- macOS 13.4 (`6h51m` uptime, Firefox + меню + Dock): [`mac13_f44b_6h_upright.png`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_6h_upright.png)
-- macOS 13.4 (`f45`, 0 модалок Keychain, 0 крашей BT): [`mac13_f45_240s_upright.png`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_240s_upright.png)
-- macOS 13.4 фото 1x IMX582 + вспышка PM8150L: [`mac13_f45_rear_flash.jpg`](file:///home/vlad/brawl2/f45-work/shots/mac13_f45_rear_flash.jpg)
-- macOS 13.4 фото 0.5x OV8856 + вспышка PM8150L: [`mac13_f44b_uw_flash.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_uw_flash.jpg)
-- macOS 13.4 фото фронталки S5K3T2: [`mac13_f44b_front.jpg`](file:///home/vlad/brawl2/f44-work/shots/mac13_f44b_front.jpg)
-- iOS 27 `f45` Lock Screen (0 обрезки cmdline, Venus VPU5 READY): [`i27_f45_lock_upright.png`](file:///home/vlad/brawl2/f45-work/shots/i27_f45_lock_upright.png)
+- macOS 13.4 (`6h51m` uptime, Firefox + меню + Dock): `mac13_f44b_6h_upright.png`
+- macOS 13.4 (`f45`, 0 модалок Keychain, 0 крашей BT): `mac13_f45_240s_upright.png`
+- macOS 13.4 фото 1x IMX582 + вспышка PM8150L: `mac13_f45_rear_flash.jpg`
+- macOS 13.4 фото 0.5x OV8856 + вспышка PM8150L: `mac13_f44b_uw_flash.jpg`
+- macOS 13.4 фото фронталки S5K3T2: `mac13_f44b_front.jpg`
+- iOS 27 `f45` Lock Screen (0 обрезки cmdline, Venus VPU5 READY): `i27_f45_lock_upright.png`

@@ -2,7 +2,7 @@
 
 ## 1. Root-Cause Findings from Live `i16-f46` Hardware Probe
 
-Analysis of `gunwest:/home/gun/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log` and all three live trees (`i16-f12`, `vayu-shared` / `i27`, `mac-f12` / `mac13`) uncovered **five concrete bugs**:
+Analysis of `phone-host:/work/phone/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log` and all three live trees (`i16-f12`, `vayu-shared` / `i27`, `mac-f12` / `mac13`) uncovered **five concrete bugs**:
 
 1. **WCN3990 truncates `WMI_MGMT_TX_SEND` `desc_id` to 16 bits (`0x5a000001` -> `0x00000001`):**
    - `i16-f12/bsd/dev/vayu_wifi_awdl.c:388` sent `desc_id = 0x5a000000U | (awdl.desc & 0x00ffffffU)` (`104`-byte WMI TX at log line `23354`).
@@ -39,7 +39,7 @@ All new behavior is gated behind **`vayu_airdrop_f47=1`** (with optional **`vayu
 
 ## 3. Deliverables
 
-Located strictly in `/home/vlad/brawl2/f47-work/f47_03_airdrop_awdl_5ghz/`:
+Located strictly in `/work/port/f47-work/f47_03_airdrop_awdl_5ghz/`:
 - `vayu_awdl_f47_logic.h` — Freestanding C11 logic header (GCC + Clang + XNU clean)
 - `apply_f47_03_awdl_5ghz.py` — Self-contained 2-pass idempotent, brace-checked patcher for `i16-f12`, `vayu-shared` (`i27`), and `mac-f12` (`mac13`)
 - `test_f47_03.c` — Host C11 ASan+UBSan test suite (5 suites, runs both standalone and proto-integrated)

@@ -15,14 +15,14 @@
 
 ---
 
-## 2. Deliverables (`/home/vlad/brawl2/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/`)
+## 2. Deliverables (`/work/port/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/`)
 
 | File | Description |
 |---|---|
-| [`pro7_diag_ctl_logic.h`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/pro7_diag_ctl_logic.h) | Pure freestanding C11 logic (zero libc / zero libm / zero heap): parses all `kern.meizu.*` sysctls (`pro7_status`, `clks_status`, `cpu_ll_mhz`, `cpu_l_mhz`, `cci_mhz`, `mali_mhz`, `temp_mc`, `gpu_temp_mc`, `thermal_level`, `vproc_mv`, `mali`, `mali_id`, `emmc`, `wifi`, `sensors`, `mback`, `audio_route`, `fb_stats`) + `kern.bootargs` (`vayu_ruca_scoped=2`), evaluates all 25 PRO 7 subsystems (`PASS` / `OPT-OFF` / `WARN` / `FAIL`), formats strict RFC 8259 JSON & ANSI/plain tables, embeds the 49 disabled A53 hogs + 67 protected daemons calm catalog, and provides bounded PCM tone, 8-bar Rear AMOLED RGB565 card, and `<= 300 ms` torch pulse planners. |
-| [`pro7_diag_ctl.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/pro7_diag_ctl.c) | Native iOS 16.5 ARMv8.0-A executable (`/redwood/bin/pro7_diag_ctl`) implementing live Darwin `sysctlbyname` / `KERN_PROC_ALL` probes, `dlopen` IOKit `RedwoodMali` + `libOSMesa.8.dylib` probes, interactive hardware tests, RUCA & launchd audits, and host/device `--dry-run`. |
-| [`test_p7w3_09_diag_ctl.c`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/test_p7w3_09_diag_ctl.c) | Host C11 ASan+UBSan unit test suite (**259 assertions**). |
-| [`REPORT.md`](file:///home/vlad/brawl2/meizu-pro7-wave3/p7w3_09_pro7_diag_ctl/REPORT.md) | This engineering report, CLI reference, example outputs, and Mach-O verification proof. |
+| [`pro7_diag_ctl_logic.h`](pro7_diag_ctl_logic.h) | Pure freestanding C11 logic (zero libc / zero libm / zero heap): parses all `kern.meizu.*` sysctls (`pro7_status`, `clks_status`, `cpu_ll_mhz`, `cpu_l_mhz`, `cci_mhz`, `mali_mhz`, `temp_mc`, `gpu_temp_mc`, `thermal_level`, `vproc_mv`, `mali`, `mali_id`, `emmc`, `wifi`, `sensors`, `mback`, `audio_route`, `fb_stats`) + `kern.bootargs` (`vayu_ruca_scoped=2`), evaluates all 25 PRO 7 subsystems (`PASS` / `OPT-OFF` / `WARN` / `FAIL`), formats strict RFC 8259 JSON & ANSI/plain tables, embeds the 49 disabled A53 hogs + 67 protected daemons calm catalog, and provides bounded PCM tone, 8-bar Rear AMOLED RGB565 card, and `<= 300 ms` torch pulse planners. |
+| [`pro7_diag_ctl.c`](pro7_diag_ctl.c) | Native iOS 16.5 ARMv8.0-A executable (`/redwood/bin/pro7_diag_ctl`) implementing live Darwin `sysctlbyname` / `KERN_PROC_ALL` probes, `dlopen` IOKit `RedwoodMali` + `libOSMesa.8.dylib` probes, interactive hardware tests, RUCA & launchd audits, and host/device `--dry-run`. |
+| [`test_p7w3_09_diag_ctl.c`](test_p7w3_09_diag_ctl.c) | Host C11 ASan+UBSan unit test suite (**259 assertions**). |
+| [`REPORT.md`](REPORT.md) | This engineering report, CLI reference, example outputs, and Mach-O verification proof. |
 
 ---
 
@@ -151,7 +151,7 @@ iOS Daemons & Calm Launchd     PASS     SB=1 mediaremoted=1 sweetd=1 rear=1 hogs
 
 ## 5. Verification Results (Build VM Ephemeral Sandbox)
 
-All verification ran on `remeizu-build-base` inside `mktemp -d /mnt/rb3/hakios-spill/p7w3_09.XXXXXX` with automatic `trap 'rm -rf "$TD"' EXIT` cleanup (zero live tree mutations, zero binaries left in workspace):
+All verification ran on `build-host` inside `mktemp -d /work/spill/p7w3_09.XXXXXX` with automatic `trap 'rm -rf "$TD"' EXIT` cleanup (zero live tree mutations, zero binaries left in workspace):
 
 ### 5.1 Host ASan + UBSan Suite (`-std=c11 -O2 -g -Wall -Wextra -Werror -Wpedantic -fsanitize=address,undefined`, `setarch x86_64 -R`)
 
@@ -174,7 +174,7 @@ xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk \
     -o "$TD/stage/bin/pro7_diag_ctl" pro7_diag_ctl.c
 ```
 
-Audited with [`build_meizu_ios16_rootfs.py`](file:///home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump`):
+Audited with [`build_meizu_ios16_rootfs.py`](../../meizu-ios/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py) (`--target pro7s --strict-hints --objdump`):
 
 | Artifact | Mach-O Header & Flags | File Size | Exec Size | Linked Libraries | ARMv8.0-A Traps | HINT NOPs (`--strict-hints`) | Status |
 |---|---|---:|---:|---|---:|---:|---|

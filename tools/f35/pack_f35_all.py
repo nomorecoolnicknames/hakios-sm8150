@@ -8,27 +8,27 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, "/mnt/rb3/hakios-spill")
-sys.path.insert(0, "/mnt/rb3/hakios-spill/i27t")
-sys.path.insert(0, "/mnt/rb3/hakios-spill/f33-work/w4")
+sys.path.insert(0, "/work/spill")
+sys.path.insert(0, "/work/spill/i27t")
+sys.path.insert(0, "/work/spill/f33-work/w4")
 import pack_probe_verify as ppv
 import pack_ios_userland as piu
 import mkhfsx
 import ios27_bluetoothd_f33 as bt_f33
 
-OUT_DIR = "/mnt/rb3/hakios-spill/f35-flash"
+OUT_DIR = "/work/spill/f35-flash"
 os.makedirs(OUT_DIR, exist_ok=True)
 
-K_I27 = "/mnt/rb3/hakios-spill/i27-f35/mach.development.vayu.f35"
-BASE_I27 = "/mnt/rb3/hakios-spill/f32-flash/i27-f32-replay-video-probe.img"
+K_I27 = "/work/spill/i27-f35/mach.development.vayu.f35"
+BASE_I27 = "/work/spill/f32-flash/i27-f32-replay-video-probe.img"
 
-PREFS27_F35   = "/mnt/rb3/hakios-spill/f35-work/libhakios-prefs27.f35.dylib"
-REPLAY27_F35  = "/mnt/rb3/hakios-spill/f35-work/libhakios-replay.f35.i27.dylib"
-SCREENREC_I27 = "/mnt/rb3/hakios-spill/f35-work/vayu_screenrec.f35.i27"
-PREBOOT_F35   = "/mnt/rb3/hakios-spill/f35-work/libvayu-preboot.f35.dylib"
-METAL_F35_GZ  = "/mnt/rb3/hakios-spill/f35-work/HakiosMetal.f35b.arm64e.gz"
-CC_STATE_PLIST = "/mnt/rb3/hakios-spill/f33-work/ControlsIconState.f33.plist"
-CACHE_917_VMC = "/mnt/rb3/hakios-spill/f35-work/metal-cache-917.vmc.gz"
+PREFS27_F35   = "/work/spill/f35-work/libhakios-prefs27.f35.dylib"
+REPLAY27_F35  = "/work/spill/f35-work/libhakios-replay.f35.i27.dylib"
+SCREENREC_I27 = "/work/spill/f35-work/vayu_screenrec.f35.i27"
+PREBOOT_F35   = "/work/spill/f35-work/libvayu-preboot.f35.dylib"
+METAL_F35_GZ  = "/work/spill/f35-work/HakiosMetal.f35b.arm64e.gz"
+CC_STATE_PLIST = "/work/spill/f33-work/ControlsIconState.f33.plist"
+CACHE_917_VMC = "/work/spill/f35-work/metal-cache-917.vmc.gz"
 
 
 def sha256_bytes(b):
@@ -195,7 +195,7 @@ def pack_probe(src_img, dst_name, kernel_bytes, new_rd, set_words, replace_sweet
     out_bytes = ppv.rebuild(image, again, new_line)
     piu.write_atomic(dst_img, out_bytes)
 
-    r = subprocess.run(["python3", "/mnt/rb3/hakios-spill/pack_probe_verify.py", "verify", dst_img],
+    r = subprocess.run(["python3", "/work/spill/pack_probe_verify.py", "verify", dst_img],
                        capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout, r.stderr)

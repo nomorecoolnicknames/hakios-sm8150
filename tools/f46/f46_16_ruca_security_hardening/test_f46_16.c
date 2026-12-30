@@ -6,7 +6,7 @@
  * Build with real OpenSSL RSA-2048/RSA-4096 SHA-256 verification:
  *   gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
  *       -DF46_USE_OPENSSL -I. -I../../f41-work/f41_09_airdrop_hotspot_nfc_ir \
- *       -I../../f38-work/ctx/i16_ul/mnt/rb3/hakios-spill/i16-f12/ul/userland/src \
+ *       -I../../f38-work/ctx/i16_ul/work/spill/i16-f12/ul/userland/src \
  *       test_f46_16.c -lcrypto -o test_f46_16
  */
 #define _POSIX_C_SOURCE 200809L

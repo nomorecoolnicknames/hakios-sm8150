@@ -2,7 +2,7 @@
  * vayu_ufs_var_f46_logic.h -- Freestanding C11 UFS `/dev/ufs_var` LBA bounds/overlap
  * verifier and `fsck_hfs` exit-code recovery state machine for POCO X3 Pro (vayu, SM8150).
  *
- * Verified against live `11cc4e72` GPT dump (`run-20261208/after-verify.log`),
+ * Verified against live `<serial>` GPT dump (`run-20261208/after-verify.log`),
  * `i16_f45_coldboot_5140.log` (`kern.bootargs`), `hakios.ufs.c`, `var_store.c`,
  * and `flash_f45_verified.py`.
  *
@@ -18,7 +18,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* ---- Verified POCO X3 Pro (`vayu`, `11cc4e72`) UFS LUN 0 (`sda`) Geometry ---------------- */
+/* ---- Verified POCO X3 Pro (`vayu`, `<serial>`) UFS LUN 0 (`sda`) Geometry ---------------- */
 
 #define VAYU_UFS_LUN_SDA                        0U
 #define VAYU_UFS_LUN_SDE_BOOT                   4U

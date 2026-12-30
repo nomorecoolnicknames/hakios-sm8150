@@ -216,7 +216,7 @@ class TestMachOScannerAndBuilder(unittest.TestCase):
         self.assertFalse(b_mx6["fits"])  # 10.41 + 7.02 + 16.62 + 0.39 = 34.44 MiB > 32 MiB
 
     def test_pack_apfs_roundtrip_if_mkapfs_available(self):
-        mkapfs = Path("/home/vlad/brawl2/wt-upstream-main/tools/apfs/mkapfs.py")
+        mkapfs = Path("/work/port/wt-upstream-main/tools/apfs/mkapfs.py")
         if not mkapfs.is_file():
             self.skipTest("mkapfs.py not available")
         with tempfile.TemporaryDirectory() as td:

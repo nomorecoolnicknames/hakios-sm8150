@@ -13,7 +13,7 @@ Applies strictly opt-in (default=0) patches behind `vayu_i27_f38=1` + individual
   - i27_ul/f38/: stages vayu_metal27_planar_logic.h, vayu_replay_policy_f38.h, vayu_replay_enc.f38.m,
                  vayu_prefs27_f38_logic.h, vayu_libprefs27.f38.m
 
-SAFETY: refuses to touch `/home/vlad/brawl2/f38-work/ctx` (read-only context).
+SAFETY: refuses to touch `/work/port/f38-work/ctx` (read-only context).
 """
 
 import argparse
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FORBIDDEN_CTX = Path("/home/vlad/brawl2/f38-work/ctx").resolve()
+FORBIDDEN_CTX = Path("/work/port/f38-work/ctx").resolve()
 
 
 def find_rel(root: Path, candidates):
@@ -51,22 +51,22 @@ def apply_hunk(path: Path, marker: str, target: str, replacement: str, label: st
 def patch_metal_plugin(root: Path):
     logs = []
     tex_hpp = find_rel(root, [
-        "metal_plugin/mnt/rb3/hakios-spill/vayu-modern/components/metal/include/hakios-metal/texture.hpp",
+        "metal_plugin/work/spill/vayu-modern/components/metal/include/hakios-metal/texture.hpp",
         "metal_plugin/include/hakios-metal/texture.hpp",
         "include/hakios-metal/texture.hpp",
     ])
     c_hdr = find_rel(root, [
-        "metal_plugin/mnt/rb3/hakios-spill/vayu-modern/components/metal/include/hakios-metal/hakios_metal.h",
+        "metal_plugin/work/spill/vayu-modern/components/metal/include/hakios-metal/hakios_metal.h",
         "metal_plugin/include/hakios-metal/hakios_metal.h",
         "include/hakios-metal/hakios_metal.h",
     ])
     tex_cpp = find_rel(root, [
-        "metal_plugin/mnt/rb3/hakios-spill/vayu-modern/components/metal/src/texture.cpp",
+        "metal_plugin/work/spill/vayu-modern/components/metal/src/texture.cpp",
         "metal_plugin/src/texture.cpp",
         "src/texture.cpp",
     ])
     c_api = find_rel(root, [
-        "metal_plugin/mnt/rb3/hakios-spill/vayu-modern/components/metal/src/c_api.cpp",
+        "metal_plugin/work/spill/vayu-modern/components/metal/src/c_api.cpp",
         "metal_plugin/src/c_api.cpp",
         "src/c_api.cpp",
     ])
@@ -209,7 +209,7 @@ hakios_metal_texture* hakios_metal_texture_new_iosurface_plane(hakios_metal_devi
 def patch_hakios_metal_ca(root: Path):
     logs = []
     ca_m = find_rel(root, [
-        "i27_metal/mnt/rb3/hakios-spill/i27-f12/ul/userland/src/HakiosMetalCA.m",
+        "i27_metal/work/spill/i27-f12/ul/userland/src/HakiosMetalCA.m",
         "i27_metal/src/HakiosMetalCA.m",
         "src/HakiosMetalCA.m",
     ])

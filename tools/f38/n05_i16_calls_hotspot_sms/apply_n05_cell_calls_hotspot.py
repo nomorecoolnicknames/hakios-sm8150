@@ -28,8 +28,8 @@ import argparse
 import os
 import sys
 
-DEFAULT_TREE = "/mnt/rb3/hakios-spill/i16-f12/tree"
-DEFAULT_UL = "/mnt/rb3/hakios-spill/i16-f12/ul/userland/src"
+DEFAULT_TREE = "/work/spill/i16-f12/tree"
+DEFAULT_UL = "/work/spill/i16-f12/ul/userland/src"
 
 
 def patch_file(base, rel, edits, optional=False):

@@ -43,8 +43,8 @@ import argparse
 import os
 import sys
 
-DEFAULT_KERNEL = "/mnt/rb3/hakios-spill/i16-f12/tree"
-DEFAULT_UL = "/mnt/rb3/hakios-spill/i16-f12/ul/userland/src"
+DEFAULT_KERNEL = "/work/spill/i16-f12/tree"
+DEFAULT_UL = "/work/spill/i16-f12/ul/userland/src"
 
 
 def resolve_path(base, rel_candidates):

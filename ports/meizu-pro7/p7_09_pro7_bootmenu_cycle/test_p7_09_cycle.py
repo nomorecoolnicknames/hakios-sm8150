@@ -3,7 +3,7 @@
 test_p7_09_cycle.py — Unit tests for pro7_xnu_cycle.py (zero real phones touched!).
 
 Covers:
-  1. Mandatory --serial guard and hard-block of 11cc4e72, 882HADTQW3E3C,
+  1. Mandatory --serial guard and hard-block of FORBIDDEN_SERIALS and
      0123456789ABCDEF (including case-insensitive variants).
   2. boot.img ANDROID! magic & PRO 7 32 MiB size-cap validation.
   3. SubprocessRunner hard-refusal of `fastboot flash`.
@@ -17,6 +17,11 @@ Covers:
 """
 
 from __future__ import annotations
+
+import os
+
+# read by the tool when it is imported
+os.environ["FORBIDDEN_SERIALS"] = "VAYUTEST0001,OTHERTEST0002"
 
 import socketserver
 import struct
@@ -98,10 +103,10 @@ class TestSerialAndSafetyGuards(unittest.TestCase):
 
     def test_forbidden_serials_hard_blocked(self) -> None:
         for bad in (
-            "11cc4e72",
-            "11CC4E72",
-            "882HADTQW3E3C",
-            "882hadtqw3e3c",
+            "VAYUTEST0001",
+            "vayutest0001",
+            "OTHERTEST0002",
+            "othertest0002",
             "0123456789ABCDEF",
             "0123456789abcdef",
         ):
@@ -308,10 +313,10 @@ class TestCliDryRun(unittest.TestCase):
             rc_ok = cyc.main(["-s", "HAKIOS0000000000", "--boot-img", str(img), "--dry-run"])
             self.assertEqual(rc_ok, 0)
 
-            rc_bad = cyc.main(["-s", "11cc4e72", "--boot-img", str(img), "--dry-run"])
+            rc_bad = cyc.main(["-s", "VAYUTEST0001", "--boot-img", str(img), "--dry-run"])
             self.assertEqual(rc_bad, 1)
 
-            rc_bad2 = cyc.main(["-s", "882HADTQW3E3C", "--mode", "pmsg-oneshot", "--dry-run"])
+            rc_bad2 = cyc.main(["-s", "OTHERTEST0002", "--mode", "pmsg-oneshot", "--dry-run"])
             self.assertEqual(rc_bad2, 1)
 
             rc_bad3 = cyc.main(["-s", "0123456789ABCDEF", "--mode", "pmsg-oneshot", "--dry-run"])

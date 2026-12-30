@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# build_f46_14_bt_kc.sh -- Build and Mach-O / runtime-verify libbt_mac_kc.f46.dylib on macbuild
+# build_f46_14_bt_kc.sh -- Build and Mach-O / runtime-verify libbt_mac_kc.f46.dylib on mac-host
 #
 # Non-destructive: builds into OUT_DIR (default: temporary scratch dir) without mutating any
 # live hakios-build trees.
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f46_14_bt_kc.sh [SRC_M] [OUT_DYLIB]
 #
 # Verification performed:

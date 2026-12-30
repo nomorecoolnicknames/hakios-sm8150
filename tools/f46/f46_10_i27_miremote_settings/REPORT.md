@@ -1,14 +1,14 @@
 # Track F46-10 Report — iOS 27 `MiRemote.app` Home Screen LaunchServices Registration & `Settings -> General -> About` Polish
 
 - **Target Device / OS:** POCO X3 Pro (`vayu`, SM8150 / Kryo 485 — no ARMv8.3 PAC hardware), HakiOS iOS 27 (`24A446`, `XNU-12377`, `iPhoneOS27.2.sdk`)
-- **Deliverables Directory:** `/home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/`
+- **Deliverables Directory:** `/work/port/f46-work/f46_10_i27_miremote_settings/`
 - **Constraints Honored:** ZERO Codex calls, ZERO subagents, ZERO phone/adb/fastboot commands, ZERO mutations to live trees, ZERO DualSense/gamepad code, ZERO secrets, ZERO leftover temp files.
 
 ---
 
 ## 1. Forensic Audit Findings (Read-Only Live Inspection)
 
-Inspected `macbuild:~/hakios-build/{lsreg27,miremote,f42-work/out,f43-work/out}`, `build:/mnt/rb3/hakios-spill/f45-probe/{i27-f45-daily-probe.img,hkboot-ios27-f45-daily.slot}` (Bootstrap HFSX `14,680,064 B`), `build:/mnt/rb3/hakios-spill/{ref-guacamole/userland/flame/lsreg.m,f32-work/stage-i16/LaunchDaemons/com.hakios.jbreg.plist}`, and `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`1,138,167 B`, `15,707` lines).
+Inspected `mac-host:~/hakios-build/{lsreg27,miremote,f42-work/out,f43-work/out}`, `build:/work/spill/f45-probe/{i27-f45-daily-probe.img,hkboot-ios27-f45-daily.slot}` (Bootstrap HFSX `14,680,064 B`), `build:/work/spill/{ref-guacamole/userland/flame/lsreg.m,f32-work/stage-i16/LaunchDaemons/com.hakios.jbreg.plist}`, and `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`1,138,167 B`, `15,707` lines).
 
 ### 1.1 Why `MiRemote.app` Icon Did NOT Appear on iOS 27 SpringBoard Home Screen
 1. **Unentitled `SpringBoard` fallback failed (`i27_f45_5140.log:2438,9700-9701`):**
@@ -21,9 +21,9 @@ Inspected `macbuild:~/hakios-build/{lsreg27,miremote,f42-work/out,f43-work/out}`
 2. **`vayu_lsreg` was completely absent from `i27-f45` Bootstrap HFSX and `launchd.plist`:**
    - `Bootstrap/bin/` contained 17 tools (`sweetd`, `vayu_irsend`, `vayu_launchd_merge`, etc.) — **`vayu_lsreg` was missing**, and `Bootstrap/xpc/launchd.plist` (`718` LaunchDaemons) had **no `com.hakios.lsreg27.plist`** job.
    - By contrast, `i16-f45` registers `MiRemote.f41` reliably on try 1 via `com.hakios.jbreg.plist` running in `user/501` (`mobile`) calling `uicache -p` (which registers via `LSApplicationWorkspace registerApplicationDictionary:` in uid 501's LaunchServices DB).
-   - Meanwhile `macbuild:~/hakios-build/lsreg27/vayu_lsreg.i27` lacked `registerApplicationDictionary:`, lacked `InstallCoordination`/`MobileContainerManager`/`LookupForLaunchServices` entitlements, had no bounded retry/settle loop, and had **`pac_ret=4, pac_call=4`**.
+   - Meanwhile `mac-host:~/hakios-build/lsreg27/vayu_lsreg.i27` lacked `registerApplicationDictionary:`, lacked `InstallCoordination`/`MobileContainerManager`/`LookupForLaunchServices` entitlements, had no bounded retry/settle loop, and had **`pac_ret=4, pac_call=4`**.
 3. **Non-zero PAC instructions across staged `i27-f45` binaries (SM8150 has NO PAC hardware):**
-   - `macbuild:~/hakios-build/miremote/out/MiRemote.i27.app/MiRemote`: **419 PAC instructions**, unsigned.
+   - `mac-host:~/hakios-build/miremote/out/MiRemote.i27.app/MiRemote`: **419 PAC instructions**, unsigned.
    - `f43-work/out/MiRemote.f43.i27` (staged inside `i27-f45` `Bootstrap/share/MiRemote.vmc.gz`, `252,400 B`): **`pac_ret=0, pac_call=103`** (built without `-fno-ptrauth-calls -fno-ptrauth-intrinsics`).
    - `lsreg27/vayu_lsreg.i27`: **`pac_ret=4, pac_call=4`**.
    - `f42-work/out/libhakios-prefs27.f42.dylib` (staged inside `i27-f45` `Bootstrap/lib/libprefs27.dylib`, `131,328 B`): **`pac_ret=0, pac_call=75`**.
@@ -46,20 +46,20 @@ Inspected `macbuild:~/hakios-build/{lsreg27,miremote,f42-work/out,f43-work/out}`
 
 | File | Description |
 |---|---|
-| [`vayu_i27_miremote_ls_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/vayu_i27_miremote_ls_f46_logic.h) | Pure freestanding C11 header (zero libc/ObjC deps): `MiRemote.app` bundle & `Info.plist` validator (`CFBundleIdentifier`, `CFBundleExecutable`, `CFBundleIconFiles`, `LSApplicationCategoryType`, `/dev/vayu-ir`, `arm64e`, `pac_ret=0`, `pac_call=0`, codesign, `120x120`/`180x180` icons), bounded non-stalling 4-tier `lsd` registration FSM (`VMLS_MAX_ATTEMPTS=6`, `VMLS_TOTAL_BUDGET_SEC=90`, uid `501`), LaunchDaemon config validator, and `Settings -> General -> About` F46 policy resolver. |
-| [`vayu_lsreg_f46.m`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/vayu_lsreg_f46.m) | iOS 27 `arm64e` (`pac_ret=0, pac_call=0`, compile-time PAC `#error` guards) LaunchServices helper switching to `uid=501, gid=501` (`mobile`) and driving the 4-tier registration ladder (`registerApplicationDictionary:` → `registerApplication:` → `MobileInstallationUpdateSystemAppState` → `_LSPrivateRebuildApplicationDatabasesForSystemApps` + `_LSPrivateSyncWithMobileInstallation`) with bounded retries and fast-path exit. |
-| [`vayu_lsreg_f46_entitlements.plist`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/vayu_lsreg_f46_entitlements.plist) | Minimal, complete LaunchServices + MobileInstallation (`8` SPIs) + InstallCoordination + MobileContainerManager entitlements. |
-| [`com.hakios.lsreg27.plist`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/com.hakios.lsreg27.plist) | One-shot background LaunchDaemon (`RunAtLoad=true`, `KeepAlive=false`, `ProcessType=Background`, `AbandonProcessGroup=true`, `ThrottleInterval=30`, `0` MachServices — zero boot stall, zero launchd loop). |
-| [`build_f46_10_i27_miremote.sh`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/build_f46_10_i27_miremote.sh) | Self-contained `macbuild` Xcode 27.2 builder compiling `MiRemote.f46.i27` (+ `MiRemote.f46.i27.vmc.gz`), `vayu_lsreg.f46.i27`, and `libprefs27.f46.dylib` in a temp `mktemp` dir with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics`, verifying `otool -tV` `pac_ret=0, pac_call=0`, `codesign --verify --deep --strict`, `plutil -lint`, PNG IHDR dimensions, and VMC1 round-trip. |
-| [`apply_f46_10_i27_miremote_settings.py`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/apply_f46_10_i27_miremote_settings.py) | 2-pass idempotent, brace-checked, `plistlib`-validated patcher supporting `--validate-plists`, `--miremote-plist`, `--launchd-plist`, `--launchd-merge-dir`, and `--prefs27-dir` (with `--dry-run` / `--check`). |
-| [`test_f46_10.c`](file:///home/vlad/brawl2/f46-work/f46_10_i27_miremote_settings/test_f46_10.c) | Host C11 ASan + UBSan unit + 500-trial deterministic fuzz test suite (`2094/2094` checks PASS under both GCC and Clang). |
+| [`vayu_i27_miremote_ls_f46_logic.h`](vayu_i27_miremote_ls_f46_logic.h) | Pure freestanding C11 header (zero libc/ObjC deps): `MiRemote.app` bundle & `Info.plist` validator (`CFBundleIdentifier`, `CFBundleExecutable`, `CFBundleIconFiles`, `LSApplicationCategoryType`, `/dev/vayu-ir`, `arm64e`, `pac_ret=0`, `pac_call=0`, codesign, `120x120`/`180x180` icons), bounded non-stalling 4-tier `lsd` registration FSM (`VMLS_MAX_ATTEMPTS=6`, `VMLS_TOTAL_BUDGET_SEC=90`, uid `501`), LaunchDaemon config validator, and `Settings -> General -> About` F46 policy resolver. |
+| [`vayu_lsreg_f46.m`](vayu_lsreg_f46.m) | iOS 27 `arm64e` (`pac_ret=0, pac_call=0`, compile-time PAC `#error` guards) LaunchServices helper switching to `uid=501, gid=501` (`mobile`) and driving the 4-tier registration ladder (`registerApplicationDictionary:` → `registerApplication:` → `MobileInstallationUpdateSystemAppState` → `_LSPrivateRebuildApplicationDatabasesForSystemApps` + `_LSPrivateSyncWithMobileInstallation`) with bounded retries and fast-path exit. |
+| [`vayu_lsreg_f46_entitlements.plist`](vayu_lsreg_f46_entitlements.plist) | Minimal, complete LaunchServices + MobileInstallation (`8` SPIs) + InstallCoordination + MobileContainerManager entitlements. |
+| [`com.hakios.lsreg27.plist`](com.hakios.lsreg27.plist) | One-shot background LaunchDaemon (`RunAtLoad=true`, `KeepAlive=false`, `ProcessType=Background`, `AbandonProcessGroup=true`, `ThrottleInterval=30`, `0` MachServices — zero boot stall, zero launchd loop). |
+| [`build_f46_10_i27_miremote.sh`](build_f46_10_i27_miremote.sh) | Self-contained `mac-host` Xcode 27.2 builder compiling `MiRemote.f46.i27` (+ `MiRemote.f46.i27.vmc.gz`), `vayu_lsreg.f46.i27`, and `libprefs27.f46.dylib` in a temp `mktemp` dir with `-arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics`, verifying `otool -tV` `pac_ret=0, pac_call=0`, `codesign --verify --deep --strict`, `plutil -lint`, PNG IHDR dimensions, and VMC1 round-trip. |
+| [`apply_f46_10_i27_miremote_settings.py`](apply_f46_10_i27_miremote_settings.py) | 2-pass idempotent, brace-checked, `plistlib`-validated patcher supporting `--validate-plists`, `--miremote-plist`, `--launchd-plist`, `--launchd-merge-dir`, and `--prefs27-dir` (with `--dry-run` / `--check`). |
+| [`test_f46_10.c`](test_f46_10.c) | Host C11 ASan + UBSan unit + 500-trial deterministic fuzz test suite (`2094/2094` checks PASS under both GCC and Clang). |
 
 ---
 
 ## 3. Verification Results
 
-### 3.1 Real `macbuild` Xcode 27.2 (`Apple clang 21.0.0`, `iPhoneOS27.2.sdk`) Build & PAC Verification
-Executed in isolated `/tmp` directories on `macbuild` (zero mutations to live trees, cleaned on exit):
+### 3.1 Real `mac-host` Xcode 27.2 (`Apple clang 21.0.0`, `iPhoneOS27.2.sdk`) Build & PAC Verification
+Executed in isolated `/tmp` directories on `mac-host` (zero mutations to live trees, cleaned on exit):
 
 | Built Artifact | Arch | `pac_ret` | `pac_call` | Codesign | Size | Extra Checks |
 |---|---|---:|---:|---|---:|---|
@@ -85,7 +85,7 @@ Executed in isolated `/tmp` directories on `macbuild` (zero mutations to live tr
 
 ## 4. Integration Guide for `i27-f46`
 
-1. **Build all 3 `arm64e pac_ret=0 pac_call=0` artifacts on `macbuild`:**
+1. **Build all 3 `arm64e pac_ret=0 pac_call=0` artifacts on `mac-host`:**
    ```bash
    bash build_f46_10_i27_miremote.sh --out ~/hakios-build/f46-work/out
    ```

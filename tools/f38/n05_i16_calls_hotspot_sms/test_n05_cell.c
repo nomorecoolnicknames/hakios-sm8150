@@ -3,7 +3,7 @@
  *
  * Build & run:
  *   cc -std=c11 -Wall -Wextra -Werror -O2 \
- *      -I/home/vlad/brawl2/f38-work/ctx/i16_k \
+ *      -I/work/port/f38-work/ctx/i16_k \
  *      -o test_n05_cell test_n05_cell.c && ./test_n05_cell
  */
 #include <stdbool.h>

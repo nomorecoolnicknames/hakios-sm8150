@@ -14,7 +14,7 @@
 #   - Never edits live source trees: stages everything in mktemp -d with trap cleanup.
 #   - Validates all 3 LaunchDaemon plists via Python plistlib.
 #
-# Usage on macbuild:
+# Usage on mac-host:
 #   SRC_DIR=/path/to/i16-ul-src VAYU_SHARED=~/hakios-build/vayu-shared \
 #   OUT_DIR=/tmp/out_f46_02 ./build_f46_02_i27_net_call.sh
 #
@@ -31,7 +31,7 @@ OUT_DIR="${OUT_DIR:-$PWD/out_f46_02}"
 MIN_IOS="${MIN_IOS:-16.0}"
 PULL_FROM_BUILD="${PULL_FROM_BUILD:-0}"
 BUILD_HOST="${BUILD_HOST:-build}"
-BUILD_UL_SRC="${BUILD_UL_SRC:-/mnt/rb3/hakios-spill/i16-f12/ul/userland/src}"
+BUILD_UL_SRC="${BUILD_UL_SRC:-/work/spill/i16-f12/ul/userland/src}"
 DRY_RUN=0
 
 if [[ "${1:-}" == "--dry-run" ]]; then

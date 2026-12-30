@@ -1,9 +1,9 @@
 # R44-05 — macOS 13.4 Touchpad/Pointer, Virtual Keyboard, Display Rotation & WLED Backlight Research
 
-**Target kernel tree:** `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (XNU 22.5.0 / macOS 13.4 `arm64`, built into `mac-f43/mach.development.bcm2837.mac13.f43`)  
-**Live probe analyzed:** `gunwest:/home/gun/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (19,224 lines) + `mac13_f43_330s.png`  
-**Boot-arg source:** `build:/mnt/rb3/hakios-spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt` (packed by `pack_mac13_f43.py`)  
-**Mode:** Read-only research. No edits to `build`, `gunwest`, or phone. Zero Codex, zero DualSense, zero secrets.
+**Target kernel tree:** `build:/work/spill/mac-f12/tree/` (XNU 22.5.0 / macOS 13.4 `arm64`, built into `mac-f43/mach.development.bcm2837.mac13.f43`)  
+**Live probe analyzed:** `phone-host:/work/phone/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (19,224 lines) + `mac13_f43_330s.png`  
+**Boot-arg source:** `build:/work/spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt` (packed by `pack_mac13_f43.py`)  
+**Mode:** Read-only research. No edits to `build`, `phone-host`, or phone. Zero Codex, zero DualSense, zero secrets.
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## 1. Active `mac13-f43` Input / Display / WLED Boot-Args
 
-From `build:/mnt/rb3/hakios-spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt` (verified packed by `pack_mac13_f43.py`):
+From `build:/work/spill/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt` (verified packed by `pack_mac13_f43.py`):
 
 ```text
 vayu_wled=2  buttons=1  touchscreen=1  nvt_qup=1  nvt_wait_rek=1000  vayu_fps_fix2=1
@@ -39,7 +39,7 @@ Notable **omissions**: `vayu_wled_level`, `vayu_mac_trackpad_natural`, `vayu_mac
 
 ## 2. Live Log Cross-Check (`mac13_f43_5140.log`)
 
-Key verbatim lines from `gunwest:/home/gun/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log`:
+Key verbatim lines from `phone-host:/work/phone/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log`:
 
 - **Display / Framebuffer:**
   - `L5:` `MiniIOMobileFramebuffer: macos_panel_native=1: the display is the 1080x2400 panel as it is; landscape is macOS's own display rotation`

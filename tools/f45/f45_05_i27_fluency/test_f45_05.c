@@ -3,7 +3,7 @@
  * (iOS 27 UI Smoothness, Compositor FPS, Touch-to-Photon Latency, Idle CPU & Screen Recording).
  *
  * Build & run under BOTH GCC and Clang:
- *   /home/vlad/rebench-tools/env/bin/gcc -std=c11 -O2 -Wall -Wextra -Werror -Wshadow -Wconversion \
+ *   /work/home/rebench-tools/env/bin/gcc -std=c11 -O2 -Wall -Wextra -Werror -Wshadow -Wconversion \
  *       -fsanitize=address,undefined test_f45_05.c -o test_f45_05_gcc && ./test_f45_05_gcc
  *   python3 -m ziglang cc -std=c11 -O2 -Wall -Wextra -Werror -Wshadow -Wconversion \
  *       -fsanitize=address,undefined test_f45_05.c -o test_f45_05_clang && ./test_f45_05_clang

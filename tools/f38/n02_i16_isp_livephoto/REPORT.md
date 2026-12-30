@@ -111,7 +111,7 @@ All verification ran locally on ARM64 Linux without touching `ctx/`, SSH, or the
 
 ---
 
-## 6. Deliverables in `/home/vlad/brawl2/f38-work/neon/n02_i16_isp_livephoto/`
+## 6. Deliverables in `/work/port/f38-work/neon/n02_i16_isp_livephoto/`
 
 - `REPORT.md` — this report
 - `camera_isp_pro.h` — pure C11 + ARM64 NEON (+ bit-exact scalar fallback) Pro ISP module

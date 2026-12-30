@@ -23,7 +23,7 @@
  *        - Aligns odd width/height to even (>= 2)
  *        - Strips H.264-only `ProfileLevel` / `H264EntropyMode` and HW-only compression keys
  *
- * Build (macbuild / Linux clang + iOS 16 SDK, pure arm64, ad-hoc signed with ldid -S):
+ * Build (mac-host / Linux clang + iOS 16 SDK, pure arm64, ad-hoc signed with ldid -S):
  *   clang -arch arm64 -dynamiclib -fobjc-arc \
  *         -miphoneos-version-min=16.0 -isysroot <iPhoneOS16.5.sdk> \
  *         -install_name /redwood/lib/libhakios-replay.dylib \

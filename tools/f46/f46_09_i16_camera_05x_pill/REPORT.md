@@ -11,7 +11,7 @@
 Visual evidence from `i16-f42` / `i16-f43` (`i16b_camera_app.jpg`, `i16_f42_cam_real_1x.jpg`) confirmed `Camera.app` displayed a **single `2×` zoom button** (no button platter) even when booted with `vayu_cam_05x=1 vayu_cam_05x_f41=1 vayu_cam_05x_f42=1 vayu_cam_flash=1`. Direct ARM64 disassembly of 20F66 `CameraUI.framework` (`0x1cdc3d000`) and inspection of `i16-f12/ul/userland/src/{inject_app.c,camera_device.c,inject_media.c,init.c}` exposed **five compounding root causes**:
 
 ### Root Cause 1 (Primary): Seatbelt `EPERM` on `sysctlbyname("kern.bootargs")` in `Camera.app`
-- In [inject_app.c](file:///mnt/rb3/hakios-spill/i16-f12/ul/userland/src/inject_app.c) line 2855 (`hakios_app_init`), `libhakios.app.dylib` gated **all** F41/F42/F43 hooks on `sysctlbyname("kern.bootargs", ba, &bsz, NULL, 0) == 0`.
+- In [inject_app.c](../../../userland/src/inject_app.c) line 2855 (`hakios_app_init`), `libhakios.app.dylib` gated **all** F41/F42/F43 hooks on `sysctlbyname("kern.bootargs", ba, &bsz, NULL, 0) == 0`.
 - Inside Seatbelt-sandboxed iOS 16.5 apps (`Camera.app`), `sysctlbyname("kern.bootargs")` returns `-1` (`EPERM`, same sandbox restriction documented by F42-09 in `inject_ruca.c`). `ba` remained zeroed, so `f41c`, `f42c`, and `f43c` all evaluated `false` and **zero** `AVGestalt` / `CAMCaptureCapabilities` / `AVCaptureFigVideoDevice` / `CAMZoomControl` hooks installed in `Camera.app`.
 - Meanwhile, unsandboxed `mediaserverd` read `vayu_cam_05x=1`, served `built-in_video:6` (`Back Dual Wide Camera`, `BaseZoomFactors = {Wide: 2.0, SuperWide: 1.0}`), and reported `videoZoomFactor = 2.0` via KVO. Unhooked `Camera.app` (stock `iPhone10,3` D22 Wide+Tele, `displayZoomFactors = [1.0, 2.0, 10.0]`, `_buttonPlatter = nil`) rendered logical `2.0` directly as **`2×`**.
 - **Opt-in-safe fix:** Increase `ba` buffer to `8192` bytes; on `sysctlbyname` failure (`EPERM`/`EACCES`), inspect `/System/Library/PrivateFrameworks/CMCapture.framework/D22/AVCaptureSession.plist`, which `init.c:321-325` bind-mounts over stock D22 **strictly and exclusively when `boot_number("vayu_cam_05x", 0) != 0`**. F46 activates only if the plist contains both `"built-in_video:6"` and `"Back Dual Wide Camera"` (never present in stock Apple D22).
@@ -65,17 +65,17 @@ Actual 20F66 `CAMViewfinderViewController` call chain (`0x1cdcf26d8..0x1cdcf28c0
 
 ## 2. Deliverables Created
 
-All files live in `/home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/`:
+All files live in `/work/port/f46-work/f46_09_i16_camera_05x_pill/`:
 
-1. [vayu_cam_05x_f46_logic.h](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/vayu_cam_05x_f46_logic.h) — Pure freestanding C11 logic header (zero libc-IO / Apple headers):
+1. [vayu_cam_05x_f46_logic.h](vayu_cam_05x_f46_logic.h) — Pure freestanding C11 logic header (zero libc-IO / Apple headers):
    - Boot-arg parser + opt-in-safe Seatbelt `EPERM` D22 plist DualWide marker detector (`vayu_cam_05x_f46_cfg_resolve`).
    - Capability table (`DualWide=YES`, `UltraWide=YES`, `Telephoto=NO`, `DualCamera=NO`, `TripleCamera=NO`, `ZoomPlatter=YES`, `ZoomDialStyle=1`, `displayMultiplier=0.5`, `switchOver=2.0`, `launchZoom=2.0`).
    - Exact 3-point DualWide platter planner (`vayu_f46_build_platter_plan`), promotion predicate (`vayu_f46_should_promote_zoom_points`, never touches Front), and piecewise-linear display mapper (`vayu_f46_piecewise_linear_map`).
    - Unified zoom <-> physical sensor mapper (`vayu_f46_map_logical_zoom` / `vayu_f46_map_display_zoom`: `< 1.95 -> OV8856 (role 1, hw sensor 3)`, `>= 1.95 -> IMX582 (role 0, hw sensor 1)`, Front -> `S5K3T2 (role 2, hw sensor 2)`).
-2. [apply_f46_09_i16_camera_05x.py](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/apply_f46_09_i16_camera_05x.py) — 2-pass idempotent, lexically C-brace/paren/bracket-checked patcher (`--dry-run`, `--apply`, `--check`) targeting `inject_app.c` (9 hunks), `camera_device.c` (4 hunks), `inject_media.c` (2 hunks), and installing `vayu_cam_05x_f46_logic.h`.
-3. [build_f46_09_i16_cam.sh](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/build_f46_09_i16_cam.sh) — Scratch verification build script (streams to `build:/tmp` scratch, zero mutations to live trees) verifying `--dry-run`, Pass 1 `--apply`, `--check`, Pass 2 0-byte idempotency, `xnu-clang` `arm64` compilation of both `libhakios.app.dylib` and `libhakios.media.dylib`, `pack_ios_userland.macho_check()` signature validation, symbol presence, and all 4 host GCC/Clang ASan+UBSan test matrices.
-4. [test_f46_09.c](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/test_f46_09.c) — 144-assertion host C11 ASan+UBSan test suite covering opt-in gating, Seatbelt `EPERM` fallback, capability invariants (`Telephoto=NO`), 3-point platter math, promotion of D22 `[1x|2x]` and broken 2-point configs, Front preservation, `0.5x <-> 1x` transitions (`1.949 -> OV8856`, `1.950 -> IMX582`), launch default `1x`, NaN/Inf/edge-value safety, and F41+F42+F43 co-inclusion.
-5. [REPORT.md](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/REPORT.md) — This report.
+2. [apply_f46_09_i16_camera_05x.py](apply_f46_09_i16_camera_05x.py) — 2-pass idempotent, lexically C-brace/paren/bracket-checked patcher (`--dry-run`, `--apply`, `--check`) targeting `inject_app.c` (9 hunks), `camera_device.c` (4 hunks), `inject_media.c` (2 hunks), and installing `vayu_cam_05x_f46_logic.h`.
+3. [build_f46_09_i16_cam.sh](build_f46_09_i16_cam.sh) — Scratch verification build script (streams to `build:/tmp` scratch, zero mutations to live trees) verifying `--dry-run`, Pass 1 `--apply`, `--check`, Pass 2 0-byte idempotency, `xnu-clang` `arm64` compilation of both `libhakios.app.dylib` and `libhakios.media.dylib`, `pack_ios_userland.macho_check()` signature validation, symbol presence, and all 4 host GCC/Clang ASan+UBSan test matrices.
+4. [test_f46_09.c](test_f46_09.c) — 144-assertion host C11 ASan+UBSan test suite covering opt-in gating, Seatbelt `EPERM` fallback, capability invariants (`Telephoto=NO`), 3-point platter math, promotion of D22 `[1x|2x]` and broken 2-point configs, Front preservation, `0.5x <-> 1x` transitions (`1.949 -> OV8856`, `1.950 -> IMX582`), launch default `1x`, NaN/Inf/edge-value safety, and F41+F42+F43 co-inclusion.
+5. [REPORT.md](REPORT.md) — This report.
 
 ---
 
@@ -95,7 +95,7 @@ All files live in `/home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/`:
 
 ## 4. Build, Signing & Test Verification Evidence
 
-Executed via `bash /home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/build_f46_09_i16_cam.sh` against an isolated `/tmp` copy of live `build:/mnt/rb3/hakios-spill/i16-f12/ul/userland/src` (live tree untouched):
+Executed via `bash /work/port/f46-work/f46_09_i16_camera_05x_pill/build_f46_09_i16_cam.sh` against an isolated `/tmp` copy of live `build:/work/spill/i16-f12/ul/userland/src` (live tree untouched):
 
 - **Patcher dry-run, Pass 1, `--check`, Pass 2 idempotency:**
   - `inject_app.c`: 9/9 hunks applied, C balance OK, Pass 2 `changed=False` (`sha256=ffa8ec789e49`)

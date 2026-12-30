@@ -20,8 +20,8 @@
  *
  * Build & run:
  *   gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
- *       -I /home/vlad/brawl2/f41-work/f41_09_airdrop_hotspot_nfc_ir \
- *       -I /home/vlad/brawl2/f42-work/f42_09_cross_os_polish \
+ *       -I /work/port/f41-work/f41_09_airdrop_hotspot_nfc_ir \
+ *       -I /work/port/f42-work/f42_09_cross_os_polish \
  *       test_f42_09.c -o test_f42_09 && ./test_f42_09
  *
  * SPDX-License-Identifier: MIT

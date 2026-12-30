@@ -1,7 +1,7 @@
 # F45-06 — Comprehensive Outdoor Street-Test Audit (`iOS 16.5` & `iOS 27`)
 
 - **Date:** 2026-12-21
-- **Target Device:** POCO X3 Pro (`vayu`, SM8150, `11cc4e72`)
+- **Target Device:** POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 - **Audited Flashed Baseline:**
   - **iOS 16.5 (`i16-f43b`, `boot`/`sde49`):** `triboot-f43b-i16-daily-flash.img` (`5c988c27…`) — `✅ FLASHED & COLD-BOOTED (+108.2 s)`
   - **iOS 27 (`i27-f43b`, `sda34@6275072`):** `hkboot-ios27-f43b-daily.slot` (`d2d36b9a…`) — `✅ FLASHED`

@@ -4,7 +4,7 @@
 
 Adapted directly from upstream HakiOS MediaTek camera bring-up (`remotes/upstream/mtk:xnu/files/bsd/dev/redwood_mtkcam.c` & `redwood_mtkcam_skel.c`, `docs/camera-mtk-porting.md`, `docs/camera-x6826b.md`) and wired to the existing HakiOS `/dev/hakios-camera` (`bsd/sys/hakios.camera.h`, `RWFRAME1` MIPI RAW10) and `/dev/hakios-torch` (`bsd/sys/hakios.torch.h`) binary ABIs so it feeds the existing NEON `camera_isp.c` + HDR+ pipeline directly.
 
-All deliverables live exclusively in `/home/vlad/brawl2/meizu-ios-work/mz10_camera_seninf_imx386/`:
+All deliverables live exclusively in `/work/port/meizu-ios-work/mz10_camera_seninf_imx386/`:
 - `mtk_meizu_cam_logic.h` — Pure freestanding C11 core (`-DKERNEL` + host `-std=c11 -Wall -Wextra -Wpedantic -Werror`): MMIO maps, `SMI_LARB2` PA-mode (bypass M4U), `SENINF`, `CAMSV` RAW10 DMA & ring buffer, `struct mtk_cam_ops` board isolation for PRO 7 & MX6, `IMX386`/`S5K3P8SP`/`OV5695` register helpers, bit-exact MIPI RAW10 ↔ 16-bit Bayer unpacker/packer, `RT5081`/`LM3644` flash control, and mandatory `<= 3000 ms` safety watchdog.
 - `mtk_meizu_camera.c` — XNU-8796 `bsd/dev/` kernel module exposing `/dev/hakios-camera` (`open`/`close`/`read`/`write`/`ioctl(HAKIOS_CAMERA_SWITCH)`).
 - `mtk_meizu_torch.c` — XNU-8796 `bsd/dev/` kernel module exposing `/dev/hakios-torch` (`open`/`close`/`read`/`write`/`ioctl(HAKIOS_TORCH_SYNC)`) with a 20 Hz watchdog thread enforcing hard `<= 3000 ms` auto-OFF.
@@ -19,7 +19,7 @@ All deliverables live exclusively in `/home/vlad/brawl2/meizu-ios-work/mz10_came
 
 ---
 
-## 2. Verified Hardware Register & Driver Citations (`n8n` + Stock DTBs)
+## 2. Verified Hardware Register & Driver Citations (`lab-host` + Stock DTBs)
 
 ### 2.1 CAMSYS / SENINF / CAMSV / SMI Physical Bases
 
@@ -33,7 +33,7 @@ All deliverables live exclusively in `/home/vlad/brawl2/meizu-ios-work/mz10_came
 
 ### 2.2 `SMI_LARB2` PA-Mode (Bypass M4U!) — Critical SoC Divergence
 
-| SoC | Register Offset | Bit / Mask | Exact `n8n` Citation |
+| SoC | Register Offset | Bit / Mask | Exact `lab-host` Citation |
 |---|---|---|---|
 | **PRO 7 (`MT6757CD`)** | `SMI_LARB_NON_SEC_CONx(port) = 0x380 + (port << 2)` | Bit `0` (`F_SMI_NON_SEC_MMU_EN(0)`) = `0` for PA pass-through | `pro7s-kernel-lts44/drivers/misc/mediatek/m4u/mt6757/m4u_reg.h:335-336`, `m4u_hw.c:1416` |
 | **MX6 (`MT6797`)** | `SMI_LARB_MMU_EN = 0xFC0` (single 32-bit bitmask) | `F_SMI_MMU_EN(port, 0)` (clear bit `port`) for PA pass-through | `meizu_mx6_m95/kernel/m685/drivers/misc/mediatek/m4u/mt6797/m4u_reg.h:340-341`, `m4u_hw.c:1407-1408` |
@@ -52,7 +52,7 @@ All deliverables live exclusively in `/home/vlad/brawl2/meizu-ios-work/mz10_came
 
 ### 2.4 Verified Image Sensors & Power/GPIO Sequences
 
-| Board | Role (HAKIOS ID) | Sensor | I2C Bus / 7-bit (8-bit WR) | Chip ID (Reg) | Bayer / Format | Preview (Mode 0) | Full (Mode 1) | Lanes | Exact `n8n` Citations |
+| Board | Role (HAKIOS ID) | Sensor | I2C Bus / 7-bit (8-bit WR) | Chip ID (Reg) | Bayer / Format | Preview (Mode 0) | Full (Mode 1) | Lanes | Exact `lab-host` Citations |
 |---|---|---|---|---|---|---|---|---|---|
 | **PRO 7** | Wide (`1`) | **Sony IMX386** (Primax, `mid=0x3`) | Bus 4 / `0x1A` (`0x34`) | `0x0386` (`0x0016/17`) | **RGGB** (`0`, `RAW_R`) | `2016×1508` (`pclk=253.32M`, `ll=4296`, `fl=1964`) | `4032×3016` (`pclk=400M`, `ll=4296`, `fl=3102`) | 4 | `pro7s_camera_re.md:19-46`, `mt6757/imx386_mipi_raw/imx386mipi_sensor.c:80-104,250-253,1190,2453` |
 | **PRO 7** | Front (`2`) | **Samsung S5K3P8SP** (Ofilm, `mid=0x5`) | Bus 0 / `0x2D` (`0x5A`) | `0x3108` (`0x0000/01`) | **GBRG** (`2`, `RAW_4CELL_Gb`) | `2304×1728` (`pclk=560M`, `ll=5120`, `fl=3643`) | `4608×3456` (`pclk=560M`, `ll=5120`, `fl=3643`) | 4 | `pro7s_camera_re.md:21-37`, `mt6757/s5k3p8sp_mipi_raw/s5k3p8spmipiraw_Sensor.c:58-82,169-174,415-465,1131` |

@@ -1,6 +1,6 @@
 /*
  * vayu_mg27_prologue.h -- ARM64/arm64e PAC-safe prologue decoder & 16-byte branch encoder.
- * Standalone copy in f42_05_i27_about_bulletproof for self-contained macbuild compilation.
+ * Standalone copy in f42_05_i27_about_bulletproof for self-contained mac-host compilation.
  *
  * SPDX-License-Identifier: MIT
  */

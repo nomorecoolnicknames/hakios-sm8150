@@ -3,7 +3,7 @@
  *
  * Build & run (with real ARM64 NEON on aarch64):
  *   gcc -std=c11 -Wall -Wextra -Werror -O2 \
- *       -I/tmp/n06_test/k -I/home/vlad/brawl2/f38-work/ctx/i16_k \
+ *       -I/tmp/n06_test/k -I/work/port/f38-work/ctx/i16_k \
  *       -o test_n06 test_n06.c -lm && ./test_n06
  */
 #define _POSIX_C_SOURCE 200809L

@@ -1,6 +1,6 @@
 # Round F45 — F45-04 Report: macOS 13.4 `mac13_cam_photo` CLI, `HakiosCamera.plugin` (CMIO DAL) & `init` Overlay Audit & Fixes
 
-**Deliverable directory:** `/home/vlad/brawl2/f45-work/f45_04_mac13_camera/`  
+**Deliverable directory:** `/work/port/f45-work/f45_04_mac13_camera/`  
 **Constraints verified:** Zero DualSense/gamepad code, zero secrets, zero phone/adb/fastboot touches, zero subagents/Codex, zero edits to `build` live trees (all verification run inside `/tmp/f45_04_verify/` and cleaned up).
 
 ---
@@ -22,7 +22,7 @@ When `sweetd` ran `/redwood/bin/mac13_cam_photo --sensor 0 --flash 1 --out /tmp/
 Auditing the F43-10 plugin binary and source against the real macOS 13.3 SDK (`CoreMediaIO.framework/Headers/CMIOHardware*.h`) uncovered **eight showstopping defects**:
 
 1. **CRITICAL — Wrong `kCMIOHardwarePlugInInterfaceID` UUID:** F43-10's fallback stub defined `454E8F9C-E71C-4E8F-98B8-1B8CD09E4A10`, whereas Apple's real macOS 13.4 SDK (`CMIOHardwarePlugIn.h:82`) requires **`B89DFABA-93BF-11D8-8EA6-000A95AF9C6A`**. CoreMediaIO's `QueryInterface` returned `E_NOINTERFACE` 100% of the time.
-2. **CRITICAL — Built against `iPhoneOS16.5.sdk` with missing `CoreMediaIO.framework` link:** `build_f43_10_mac_cmio.sh` missed the real macOS SDK at `/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk`, fell back to `iPhoneOS16.5.sdk` + `-DVAYU_CMIO_STUB_SDK`, emitting iOS framework paths (`/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation` instead of `.../Versions/A/CoreFoundation`) and **zero `LC_LOAD_DYLIB` for `CoreMediaIO.framework`**.
+2. **CRITICAL — Built against `iPhoneOS16.5.sdk` with missing `CoreMediaIO.framework` link:** `build_f43_10_mac_cmio.sh` missed the real macOS SDK at `/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk`, fell back to `iPhoneOS16.5.sdk` + `-DVAYU_CMIO_STUB_SDK`, emitting iOS framework paths (`/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation` instead of `.../Versions/A/CoreFoundation`) and **zero `LC_LOAD_DYLIB` for `CoreMediaIO.framework`**.
 3. **CRITICAL — Streams never published via `CMIOObjectsPublishedAndDied()`:** `InitializeWithObjectID()` created stream objects with `CMIOObjectCreate()` but only published devices (`kCMIOObjectSystemObject`), never calling `CMIOObjectsPublishedAndDied(self, dev_id, 1, &stream_id, 0, NULL)`.
 4. **CRITICAL — Missing mandatory CoreMediaIO / AVFoundation properties:** Only 4 device properties and 1 stream property were implemented. Missing `kCMIOStreamPropertyFormatDescription`, `kCMIOStreamPropertyFormatDescriptions` (`CFArrayRef` of `CMVideoFormatDescriptionRef`), `kCMIOStreamPropertyFrameRate`, `kCMIOStreamPropertyFrameRates`, `kCMIOStreamPropertyFrameRateRanges`, `kCMIOStreamPropertyClock`, `kCMIODevicePropertyTransportType`, `DeviceIsAlive`, `ModelUID`, `Manufacturer`, `HogMode`, `DeviceCanBeDefaultDevice`, `DeviceMaster`, `Location`, `PlugInPropertyBundleID`, etc. — without these, `AVCaptureDevice` sees 0 formats and Photo Booth / FaceTime cannot open the camera.
 5. **CRITICAL — Missing `420v` (NV12) pixel format & linear-only color:** Only output linear-only `32BGRA` with no gamma/AWB; `Photo Booth`, `FaceTime`, and `VideoToolbox` prefer `kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange` (`'420v'`).
@@ -41,14 +41,14 @@ Auditing the F43-10 plugin binary and source against the real macOS 13.3 SDK (`C
 
 | File | Purpose |
 |---|---|
-| [`mac13_jpeg_enc.h`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/mac13_jpeg_enc.h) | Pure-C11, zero-dependency ITU-T T.81 / JFIF 1.01 Baseline DCT YCbCr 4:4:4 JPEG encoder (`mac13_write_jpeg()`) |
-| [`mac13_cam_photo.c`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/mac13_cam_photo.c) | Fixed CLI: accepts numeric (`1`/`2`/`3` + `0` aliased to rear IMX582 `1`) & named (`rear`/`back`/`wide`/`front`/`uw`/`ultrawide`/`0.5x`) sensors, `--flash` & `--torch` with PM8150L readback verification + signal/atexit/alarm auto-OFF, real JFIF `.jpg` & `.ppm` atomic writes, dead/black frame rejection (`rc=3`), fixed RAW10 stride |
-| [`vayu_mac_cmio_bridge.c`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/vayu_mac_cmio_bridge.c) | Fixed `HakiosCamera.plugin`: exact Apple `kCMIOHardwarePlugInInterfaceID` (`B89DFABA-...`), linked against real `MacOSX13.3.sdk` `CoreMediaIO.framework`, dual `420v` (NV12 default) + `32BGRA` with AWB + sRGB gamma, full PlugIn/Device/Stream property set, `CMIOStreamClockCreate` + `CMIOSampleBufferCreateForImageBuffer`, publishes devices + streams, 3-sensor enumeration (`1` IMX582, `2` S5K3T2, `3` OV8856), conflict-free yield when `macos_cam_enable=1` |
-| [`vayu_mac13_cmio_init_f45_logic.h`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/vayu_mac13_cmio_init_f45_logic.h) | Pure-C11 (`libmini`-compatible, zero `<string.h>` conflict) opt-in boot-arg logic shared by `macos_root.h` and `HakiosCamera.plugin` |
-| [`com.apple.cmio.registerassistantservice.plist`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/com.apple.cmio.registerassistantservice.plist) | macOS 13.4 LaunchDaemon plist for `com.apple.cmio.registerassistantservice` (5 Mach services) |
-| [`apply_f45_04_mac13_camera.py`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/apply_f45_04_mac13_camera.py) | Brace-checked, 2-pass idempotent patcher for `src/macos_root.h` (adds opt-in `macos_cmio_dal_plugin()` bindfs union mount + legacy symlink fallback + assistant job) and optional `pack_mac13_f44.py` (`redwood/share/cmio-dal/HakiosCamera.plugin/` staging) |
-| [`build_f45_04_mac13_camera.sh`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/build_f45_04_mac13_camera.sh) | Host ASan+UBSan test runner + real `MacOSX13.3.sdk` `xnu-clang` arm64 builder with strict Mach-O (`platform macos`, `minos 13.4`, `LC_CODE_SIGNATURE`, `CoreMediaIO.framework/Versions/A/CoreMediaIO`, `_HakiosCameraCMIOFactory`) and `plistlib` checks |
-| [`test_f45_04.c`](file:///home/vlad/brawl2/f45-work/f45_04_mac13_camera/test_f45_04.c) | Host C11 ASan+UBSan test suite (`129 PASS, 0 FAIL`) |
+| [`mac13_jpeg_enc.h`](mac13_jpeg_enc.h) | Pure-C11, zero-dependency ITU-T T.81 / JFIF 1.01 Baseline DCT YCbCr 4:4:4 JPEG encoder (`mac13_write_jpeg()`) |
+| [`mac13_cam_photo.c`](mac13_cam_photo.c) | Fixed CLI: accepts numeric (`1`/`2`/`3` + `0` aliased to rear IMX582 `1`) & named (`rear`/`back`/`wide`/`front`/`uw`/`ultrawide`/`0.5x`) sensors, `--flash` & `--torch` with PM8150L readback verification + signal/atexit/alarm auto-OFF, real JFIF `.jpg` & `.ppm` atomic writes, dead/black frame rejection (`rc=3`), fixed RAW10 stride |
+| [`vayu_mac_cmio_bridge.c`](vayu_mac_cmio_bridge.c) | Fixed `HakiosCamera.plugin`: exact Apple `kCMIOHardwarePlugInInterfaceID` (`B89DFABA-...`), linked against real `MacOSX13.3.sdk` `CoreMediaIO.framework`, dual `420v` (NV12 default) + `32BGRA` with AWB + sRGB gamma, full PlugIn/Device/Stream property set, `CMIOStreamClockCreate` + `CMIOSampleBufferCreateForImageBuffer`, publishes devices + streams, 3-sensor enumeration (`1` IMX582, `2` S5K3T2, `3` OV8856), conflict-free yield when `macos_cam_enable=1` |
+| [`vayu_mac13_cmio_init_f45_logic.h`](vayu_mac13_cmio_init_f45_logic.h) | Pure-C11 (`libmini`-compatible, zero `<string.h>` conflict) opt-in boot-arg logic shared by `macos_root.h` and `HakiosCamera.plugin` |
+| [`com.apple.cmio.registerassistantservice.plist`](com.apple.cmio.registerassistantservice.plist) | macOS 13.4 LaunchDaemon plist for `com.apple.cmio.registerassistantservice` (5 Mach services) |
+| [`apply_f45_04_mac13_camera.py`](apply_f45_04_mac13_camera.py) | Brace-checked, 2-pass idempotent patcher for `src/macos_root.h` (adds opt-in `macos_cmio_dal_plugin()` bindfs union mount + legacy symlink fallback + assistant job) and optional `pack_mac13_f44.py` (`redwood/share/cmio-dal/HakiosCamera.plugin/` staging) |
+| [`build_f45_04_mac13_camera.sh`](build_f45_04_mac13_camera.sh) | Host ASan+UBSan test runner + real `MacOSX13.3.sdk` `xnu-clang` arm64 builder with strict Mach-O (`platform macos`, `minos 13.4`, `LC_CODE_SIGNATURE`, `CoreMediaIO.framework/Versions/A/CoreMediaIO`, `_HakiosCameraCMIOFactory`) and `plistlib` checks |
+| [`test_f45_04.c`](test_f45_04.c) | Host C11 ASan+UBSan test suite (`129 PASS, 0 FAIL`) |
 
 ---
 
@@ -60,7 +60,7 @@ Auditing the F43-10 plugin binary and source against the real macOS 13.3 SDK (`C
 | Host ASan+UBSan C11 (`gcc`) | `test_f45_04.c` + standalone `mac13_cam_photo` (`-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined`) | **`129 PASS, 0 FAIL`** |
 | Real JPEG validation | `file` (`JPEG image data, JFIF standard 1.01, baseline, precision 8, 32x16, components 3`) + strict ITU-T T.81 full Huffman+IDCT pixel decoder (`left=[230,10,10]`, `right=[10,10,230]`) | **PASS (exact RGB roundtrip)** |
 | CLI `--sensor 0 --flash 1 --out ...` check | Verified `--sensor 0` aliases cleanly to rear IMX582 (sensor `1`), `--flash 1` requests torch=`1000` (exits `1` on missing device, NOT `2`!) | **PASS** |
-| Real macOS 13.4 arm64 cross-compile | `xnu-clang` + `/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk`: `mac13_cam_photo` (`85 KB`) + `HakiosCamera.plugin` (`71 KB` `MH_BUNDLE`) | **PASS (`platform macos`, `minos 13.4`, `LC_CODE_SIGNATURE`, `CoreMediaIO.framework/Versions/A/CoreMediaIO`, `_HakiosCameraCMIOFactory`)** |
+| Real macOS 13.4 arm64 cross-compile | `xnu-clang` + `/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk`: `mac13_cam_photo` (`85 KB`) + `HakiosCamera.plugin` (`71 KB` `MH_BUNDLE`) | **PASS (`platform macos`, `minos 13.4`, `LC_CODE_SIGNATURE`, `CoreMediaIO.framework/Versions/A/CoreMediaIO`, `_HakiosCameraCMIOFactory`)** |
 | `plistlib` validation | `HakiosCamera.plugin/Contents/Info.plist` + `com.apple.cmio.registerassistantservice.plist` | **PASS** |
 | `apply_f45_04_mac13_camera.py` + `init.c` compile | 2-pass idempotency + brace check on `macos_root.h` (+4 266 B) and `pack_mac13_f44.py` (+639 B); compiled `init.c` (`libmini`, `arm64-apple-macos13.4`) BOTH standalone AND stacked after `f44_07` | **PASS (`0 warnings, 0 errors`, `116 KB` `init_test.o`)** |
 
@@ -74,7 +74,7 @@ Auditing the F43-10 plugin binary and source against the real macOS 13.3 SDK (`C
    ```
 2. Patch `f10-mac/ul/userland/src/macos_root.h` (and rebuild `sbin/launchd` / `init.c`):
    ```bash
-   python3 /path/to/f45_04_mac13_camera/apply_f45_04_mac13_camera.py --userland-tree /mnt/rb3/hakios-spill/f10-mac/ul/userland
+   python3 /path/to/f45_04_mac13_camera/apply_f45_04_mac13_camera.py --userland-tree /work/spill/f10-mac/ul/userland
    ```
 3. Patch `pack_mac13_f44.py` (or pass `--cam-photo out/mac13_cam_photo --camera-plugin out/HakiosCamera.plugin` after staging `com.apple.cmio.registerassistantservice.plist` alongside `HakiosCamera.plugin`):
    - `mac13_f44_cmdline.txt` already carries `torch=3 vayu_torch_fix=1 vayu_camera=6 vayu_camera_xnu_tlmm=1 vayu_cam_pins=1 vayu_cam_uw=1 vayu_cam_uw_pin=1 vayu_mac_cmio=1`.

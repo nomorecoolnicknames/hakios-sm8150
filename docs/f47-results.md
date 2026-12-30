@@ -1,15 +1,15 @@
-# HakiOS / POCO X3 Pro (`vayu`, SM8150) — Отчёт раунда `f47` (10 параллельных Gemini-субагентов `F47-01..F47-10`, 3 ОС прошиты и проверены на `11cc4e72`)
+# HakiOS / POCO X3 Pro (`vayu`, SM8150) — Отчёт раунда `f47` (10 параллельных Gemini-субагентов `F47-01..F47-10`, 3 ОС прошиты и проверены на `<serial>`)
 
 - **Дата:** 2026-12-23
-- **Устройство:** POCO X3 Pro (`vayu`, Qualcomm SM8150 / Snapdragon 860, серийный `11cc4e72`)
+- **Устройство:** POCO X3 Pro (`vayu`, Qualcomm SM8150 / Snapdragon 860, серийный `<serial>`)
 - **Исполнители:** 10 параллельных Gemini-субагентов (`F47-01..F47-08` Neon, `F47-09..F47-10` Helium) — **0 Codex**, **0 DualSense/gamepad**, **0 секретов**, **0 бинарников/`._*` в git**.
-- **Безопасность флеша:** все 3 образа сначала прошли живые RAM-пробы на `11cc4e72`, сняты свежие побитовые бэкапы (`gunwest:~/vayu-claude/part4/backups/pre-f47-flash/SHA256SUMS`), **3/3 SHA-256 readback EXACT MATCH**, `sda35@3686399` (`HKLAYOUT`) **НЕ ТРОНУТ** (`dc7795f38b48f1e6b00b3a31fda854793191f58d7ea3753ac9d2d1032cd2a7c3`), `/dev/ufs_var` (`sda33@3145728`) **НЕ ТРОНУТ**.
+- **Безопасность флеша:** все 3 образа сначала прошли живые RAM-пробы на `<serial>`, сняты свежие побитовые бэкапы (`phone-host:~/vayu-claude/part4/backups/pre-f47-flash/SHA256SUMS`), **3/3 SHA-256 readback EXACT MATCH**, `sda35@3686399` (`HKLAYOUT`) **НЕ ТРОНУТ** (`dc7795f38b48f1e6b00b3a31fda854793191f58d7ea3753ac9d2d1032cd2a7c3`), `/dev/ufs_var` (`sda33@3145728`) **НЕ ТРОНУТ**.
 
 ---
 
-## 1. Главные результаты раунда `f47` (подтверждено вживую на реальном `11cc4e72`)
+## 1. Главные результаты раунда `f47` (подтверждено вживую на реальном `<serial>`)
 
-| Направление | Что исправлено (`F47-01..F47-10`) | Живое доказательство на `11cc4e72` (`f46` → `f47`) |
+| Направление | Что исправлено (`F47-01..F47-10`) | Живое доказательство на `<serial>` (`f46` → `f47`) |
 |---|---|---|
 | **AWDL 5 ГГц + AirDrop (`F47-03`, `F47-04`)** | WCN3990 16-бит усечение `desc_id` (`0x5a005a00\|seq`), реальный `status` на `p+8`, переход с `ch 6` на 5 ГГц `ch 149`/`44`, STA-safe 40 мс off-channel dwell (`scan_id=0xa047`), Action `0xd0` RX, нативный кросс-ОС `vayu_airdrop_probe`, фикс 3 missing `sharingd` `idswake` MachServices (`0` конфликтов среди 432 демонов) | **`i27-f47`:** `tx_ok=0, tx_fail=53, last_st=1` → **`tx_ok=8, tx_fail=0, last_st=0, dwell=8/8, oc_tx=8` (ch 149, 5745 МГц)**! **`mac13-f47`:** **`tx_ok=55, tx_fail=0, last_st=0, dwell=55/55, oc_tx=55` (`psf=48, mif=7`)**! **`i16-f47`:** `sharingd` `override 2826 B`, **`0` ошибок `idswake EPERM`** (было 3/3)! |
 | **AirDrop BLE Continuity TX + `mac13` `tty` `leinit` (`F47-02`)** | Мультиплексор 8 инстансов Broadcom Multi-Adv `0xfd48..0xfd4e` → реальные legacy LE `0x2005..0x200a` под `vayu_airdrop_f47=1`; на `mac13` включён `tty` `leinit` (`0x200c(0)` + `0x2005` до `0x200b`) + `vayu_bt_vsc_dup=16` | **`i16-f47`:** `BTServer` выделил 4 инстанса `0xfd48` (`0..3`) + `0xfd4e` → реальный WCN3990 `0x2005 status 0 (ok=4, err=0)`! **`mac13-f47`:** **`0` рестартов `bluetoothd reason=718`** (было 16× `0x200c -> 0x12`), `0x200c` → **`status 0`**, `bluetoothd` PID `339` (`0.0%` CPU, стабилен)! |
@@ -20,9 +20,9 @@
 
 ---
 
-## 2. Прошитые артефакты `f47` на `11cc4e72` (100% SHA-256 readback MATCH)
+## 2. Прошитые артефакты `f47` на `<serial>` (100% SHA-256 readback MATCH)
 
-| Слот / Раздел | Артефакт | Размер / Блоки | Cmdline (payload / worst / лимит) | SHA-256 (`gunwest` == UFS readback) | Статус |
+| Слот / Раздел | Артефакт | Размер / Блоки | Cmdline (payload / worst / лимит) | SHA-256 (`phone-host` == UFS readback) | Статус |
 |---|---|---|---|---|---|
 | **`boot` (`sde49`)** | `triboot-f47-i16-daily-flash.img` | `27 600 896 B` (`13 477 × 2K`) | `3 510` / `3 890` / `4 095 B` | `c335bed046e3e2622eb605bbdc040af5aa41ba710a2a5af0806484f73f96fe51` | ✅ RAM + ✅ FLASH + ✅ COLD-BOOT |
 | **`sda34@6275072`** | `hkboot-ios27-f47-daily.slot` (`iOS 27 (f47 Venus+AD+Cam)`) | `52 543 488 B` (`12 828/16 384 × 4K`) | `3 612` / `3 948` / `4 095 B` | `60b4212cd7acfcc2bfe999f62e64c5dce357e7cb49e940e0fec5bf95203a53dd` | ✅ RAM + ✅ FLASH |
@@ -30,17 +30,17 @@
 | **`sda35@3686399`** | `HKLAYOUT` (НЕ ТРОНУТ) | `4 096 B` | — | `dc7795f38b48f1e6b00b3a31fda854793191f58d7ea3753ac9d2d1032cd2a7c3` | ✅ UNTOUCHED BEFORE == AFTER |
 | **`/dev/ufs_var`** | `sda33@3145728` (НЕ ТРОНУТ) | `12 GiB` | — | Восстановленный HFSX из `f46` (`0` ошибок) | ✅ RW JOURNALED COLD-BOOT |
 
-- **Свежие бэкапы до прошивки:** `gunwest:/home/gun/vayu-claude/part4/backups/pre-f47-flash/` (`boot` `47d5d9a0…`, `sda34` `2dbaf328…`, `sda35` `b23b7ee5…`).
+- **Свежие бэкапы до прошивки:** `phone-host:/work/phone/vayu-claude/part4/backups/pre-f47-flash/` (`boot` `47d5d9a0…`, `sda34` `2dbaf328…`, `sda35` `b23b7ee5…`).
 - **Строгая автопроверка:** `verify_f47_artifacts.py --strict-f47` — **5/5 PASS**, `0` ошибок, `0` секретов, `0` DualSense.
 
 ---
 
 ## 3. Живые скриншоты и фото `f47` (проверены глазами)
 
-- **iOS 27 (`i27-f47`) полноцветный Home Screen (Liquid Glass):** [`i27_f47_lock_woken.png`](file:///home/vlad/brawl2/f47-work/shots/i27_f47_lock_woken.png) (`169 КБ`)
-- **iOS 16.5 (`i16-f47`) полноцветный Lock Screen:** [`i16_f47_screen.png`](file:///home/vlad/brawl2/f47-work/shots/i16_f47_screen.png) (`2.0 МБ`)
-- **macOS 13.4 (`mac13-f47`) полноцветный рабочий стол Ventura (`100.0% non-black`):** [`mac13_f47_195s_upright.png`](file:///home/vlad/brawl2/f47-work/shots/mac13_f47_195s_upright.png) (`746 КБ`)
-- **macOS 13.4 (`mac13-f47`) реальное фото IMX582 со вспышкой + EXIF 2.31 (`FF E1` `POCO / vayu HakiOS`):** [`mac13_f47_rear_flash.jpg`](file:///home/vlad/brawl2/f47-work/shots/mac13_f47_rear_flash.jpg) (`92 КБ`)
+- **iOS 27 (`i27-f47`) полноцветный Home Screen (Liquid Glass):** `i27_f47_lock_woken.png` (`169 КБ`)
+- **iOS 16.5 (`i16-f47`) полноцветный Lock Screen:** `i16_f47_screen.png` (`2.0 МБ`)
+- **macOS 13.4 (`mac13-f47`) полноцветный рабочий стол Ventura (`100.0% non-black`):** `mac13_f47_195s_upright.png` (`746 КБ`)
+- **macOS 13.4 (`mac13-f47`) реальное фото IMX582 со вспышкой + EXIF 2.31 (`FF E1` `POCO / vayu HakiOS`):** `mac13_f47_rear_flash.jpg` (`92 КБ`)
 
 ---
 

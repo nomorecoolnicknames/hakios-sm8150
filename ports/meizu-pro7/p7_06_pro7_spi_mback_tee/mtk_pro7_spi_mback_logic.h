@@ -3,7 +3,7 @@
  *   SPI0 Controller (0x1100A000) + Goodix mTouch (GF5216) Probe + mBack Gesture Engine.
  *
  * Verified hardware & register citations (read-only audit of real stock DTB & kernel):
- *   - Stock DTB: /home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts
+ *   - Stock DTB: /work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts
  *       spi@1100a000 (L2786-2807), fingerprint@ (L4305-4320), pinctrl (L1372-1435),
  *       keypad@10010000 (L2128-2144), infracfg_ao@10001000 (L757-764).
  *   - Vendor kernel: /srv/forge/android/pro7s-kernel-lts44/

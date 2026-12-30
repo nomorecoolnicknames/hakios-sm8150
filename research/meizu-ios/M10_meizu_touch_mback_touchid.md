@@ -1,6 +1,6 @@
 # M10: Meizu PRO 7, MX6 & 16th — Touchscreen, Backlight, `mBack` Home/Touch ID, Buttons & Haptics
 
-> **Scope & Epistemic Note:** Read-only research combining public kernel/DTS bindings, teardown & hardware databases, and direct inspection of the local HakiOS XNU tree (`/home/vlad/brawl2/rb-k33/repo/` and `/home/vlad/brawl2/fanout15/src/vayu_biod.c`). Facts **verified** from public sources or local files are marked clearly; items that **cannot be verified** without cloning `meizuosc/m685` or dumping a stock `boot.img` DTB (notably PRO 7, for which Meizu never released kernel sources) are explicitly flagged as **UNCONFIRMED**.
+> **Scope & Epistemic Note:** Read-only research combining public kernel/DTS bindings, teardown & hardware databases, and direct inspection of the local HakiOS XNU tree (`/work/port/rb-k33/repo/` and `/work/port/fanout15/src/vayu_biod.c`). Facts **verified** from public sources or local files are marked clearly; items that **cannot be verified** without cloning `meizuosc/m685` or dumping a stock `boot.img` DTB (notably PRO 7, for which Meizu never released kernel sources) are explicitly flagged as **UNCONFIRMED**.
 
 ---
 
@@ -43,11 +43,11 @@
 
 ### 2.3 Meizu 16th (`M1882`, SDM845)
 - Uses a **Synaptics** touch IC paired with a Samsung AMOLED panel and Synaptics Clear ID optical FOD.
-- Because it runs Snapdragon 845, its serial bus is **Qualcomm QUP/GENI** — matching HakiOS's existing Snapdragon touchscreen bring-up architecture in [hakios.goodix.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.goodix.c) rather than MediaTek `i2c-mt65xx`.
+- Because it runs Snapdragon 845, its serial bus is **Qualcomm QUP/GENI** — matching HakiOS's existing Snapdragon touchscreen bring-up architecture in hakios.goodix.c rather than MediaTek `i2c-mt65xx`.
 
 ### 2.4 How Simple Is Porting `mt65xx-i2c` + Touch Protocol to XNU?
 **Much simpler than Qualcomm GENI SPI!**
-For reference, HakiOS's current Qualcomm touch driver [hakios.goodix.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.goodix.c#L1-L30) is **1,528 lines** (RPMh power vote + GCC clocks + TLMM pinctrl + GENI FIFO SPI + CRC-16 + dual Goodix/FocalTech protocols), and it **polls the IRQ GPIO in a thread (~125 Hz / 8 ms)** with no hardware IRQ handler, feeding samples into `/dev/hakios-touch` via `hakios_touch_post()` / `hakios_touch_post_at()` ([hakios.input.h](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/sys/hakios.input.h#L41-L45), [hakios.input.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.input.c#L1-L30)).
+For reference, HakiOS's current Qualcomm touch driver hakios.goodix.c is **1,528 lines** (RPMh power vote + GCC clocks + TLMM pinctrl + GENI FIFO SPI + CRC-16 + dual Goodix/FocalTech protocols), and it **polls the IRQ GPIO in a thread (~125 Hz / 8 ms)** with no hardware IRQ handler, feeding samples into `/dev/hakios-touch` via `hakios_touch_post()` / `hakios_touch_post_at()` ([hakios.input.h](../../userland/src/hakios.input.h), hakios.input.c).
 
 On MediaTek MT6797 / MT6757 / MT6799, the Linux driver `drivers/i2c/busses/i2c-mt65xx.c` binds to:
 - `compatible = "mediatek,mt6797-i2c", "mediatek,mt6577-i2c"`
@@ -93,7 +93,7 @@ Because the bootloader (LK / preloader) has usually already powered the touch ra
 | **Trustlet binary** | `gfvayu` (ELF/MDT loaded via PAS/QSEECOM) | `*.tlbin` (Trustonic) or vendor TA (Microtrust) — tied to SoC TEE version & hardware key |
 
 ### 3.3 Feasibility of Touch ID (`vayu_biod`) on MX6 & PRO 7
-Inspection of [vayu_biod.c](file:///home/vlad/brawl2/fanout15/src/vayu_biod.c#L1-L58) shows a clean separation:
+Inspection of [vayu_biod.c](../../userland/src/vayu_biod.c) shows a clean separation:
 - **Userspace (already built & 100% reusable):** `vayu_biod` claims Mach service `com.apple.biometrickitd`, serves `BiometricKitXpcProtocol` for backboardd / SpringBoard / Settings, stores finger names + AppleKeyStore-wrapped HMAC tags in `/private/var/hakios/bio_db.bin`, and delegates all actual biometric ops to `/dev/vayu-fp` using just **4 ioctls**: `VAYU_FP_IOC_BIO_IDS`, `_ENROLL`, `_AUTH`, `_REMOVE`.
 - **Kernel → TEE (the hard blocker on MediaTek):**
   - On **MX6 / PRO 7**, making real Touch ID work requires reverse-engineering and reimplementing **Trustonic Kinibi (`t-base`)** (or **Microtrust/Beanpod**) world-shared-memory + SMC ABI inside XNU, loading the vendor's Goodix trustlet (`*.tlbin`), and routing SPI clock/power/IRQ cleanly. **Feasibility: LOW-MEDIUM (multi-week effort; do NOT gate initial port on this).**
@@ -106,8 +106,8 @@ Meizu's `mBack` / `mTouch` home button flex assembly has **two distinct electric
 
 **How this maps onto HakiOS right now:**
 - **`press = Home` is ALREADY wired end-to-end in HakiOS!**
-  - [hakios.input.h](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/sys/hakios.input.h#L30): `#define HAKIOS_BUTTON_HOME 4`
-  - [inject.c](file:///home/vlad/brawl2/rb-k33/repo/userland/src/inject.c#L925): maps `HAKIOS_BUTTON_HOME` directly to `HID_PAGE_CONSUMER` / `HID_USAGE_MENU` (iOS Home button), dispatched via `IOHIDVirtualServiceClientDispatchEvent`.
+  - [hakios.input.h](../../userland/src/hakios.input.h): `#define HAKIOS_BUTTON_HOME 4`
+  - [inject.c](../../userland/src/inject.c): maps `HAKIOS_BUTTON_HOME` directly to `HID_PAGE_CONSUMER` / `HID_USAGE_MENU` (iOS Home button), dispatched via `IOHIDVirtualServiceClientDispatchEvent`.
   - Writing a polled GPIO driver for the physical `mBack` dome switch takes **~20–30 lines of C**. On iOS 16, it gives a **genuine iPhone 7/8-style Home button** immediately with zero TEE!
 - **`tap = Back` (optional UX bonus):**
   - iOS 16 has no global hardware Back button. In `inject.c`, a capacitive tap (finger-down + finger-up without dome press) can either synthesize a **left-edge swipe-right gesture** (`x: 0 → 32768`, which triggers `UINavigationController` pop-back in virtually all iOS apps!) or simply act as a soft Home tap.
@@ -120,7 +120,7 @@ Meizu's `mBack` / `mTouch` home button flex assembly has **two distinct electric
 ### 4.1 Backlight Control
 - **Meizu PRO 7 & PRO 7 Plus (AMOLED):**
   - Self-emissive AMOLED panels have **no external LED boost backlight IC**. Brightness is controlled directly via **MIPI DCS command `0x51` (`Set Display Brightness`)** over the DSI link.
-  - Compared to HakiOS's existing [vayu_wled.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/vayu_wled.c#L1-L40) (503 lines driving PM8150L WLED5 over SPMI), AMOLED DCS `0x51` is **dramatically simpler (~15–30 lines inside the display driver)**.
+  - Compared to HakiOS's existing vayu_wled.c (503 lines driving PM8150L WLED5 over SPMI), AMOLED DCS `0x51` is **dramatically simpler (~15–30 lines inside the display driver)**.
 - **Meizu MX6 (Sharp IPS LCD):**
   - Requires LED backlight control. On MT6797, the standard SoC backlight block is **`disp_pwm` (`compatible = "mediatek,mt6797-disp-pwm", "mediatek,mtk-disp-pwm"`, base `0x11006000`, size `0x1000`)**.
   - Whether MX6 drives its backlight strictly via `mtk_disp_pwm` or uses an external I2C driver/bias IC (such as `LM3697` / `LM3630` / `TPS65132`-class) is **UNCONFIRMED** from web index and should be checked in `meizuosc/m685` DTS.
@@ -138,7 +138,7 @@ Verified mainline Linux DT layout for **MT6797 (MX6)**:
 - Acts as both GPIO controller and EINT interrupt controller (`drivers/pinctrl/mediatek/pinctrl-mt6797.c`). MT6757 and MT6799 use the same MediaTek `gpio`/`iocfg`/EINT design (verify exact offsets from stock DTB).
 
 ### 4.3 Hardware Buttons (Volume / Power / Home)
-Compare with HakiOS's [hakios.buttons.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.buttons.c#L1-L45) (670 lines reading PMIC inputs over Qualcomm SPMI arbiter):
+Compare with HakiOS's hakios.buttons.c (670 lines reading PMIC inputs over Qualcomm SPMI arbiter):
 - **Volume Up / Down:** Handled by MediaTek's memory-mapped **Keypad Controller `kpd@10010000`** (`compatible = "mediatek,mt6797-keypad", "mediatek,kp"`, size `0x1000`) — direct MMIO reads, **much simpler than SPMI**.
 - **Power Key:** Wired to the companion PMIC's `PWRKEY` input (**MT6351** on MX6 MT6797 and PRO 7 Std MT6757T; **MT6335/MT6336/MT6337** family on PRO 7 Plus MT6799). Reading it from XNU requires a small MediaTek **PWRAP (PMIC Wrapper)** read helper (~50 lines).
 - **Home (`mBack` press):** Physical dome switch on a GPIO pin (`pio`), polled directly and posted as `HAKIOS_BUTTON_HOME`.
@@ -146,7 +146,7 @@ Compare with HakiOS's [hakios.buttons.c](file:///home/vlad/brawl2/rb-k33/repo/xn
 ### 4.4 Haptics / Vibration Motor
 - **Meizu MX6:** Confirmed by iFixit teardown to use a **traditional rotary ERM vibration motor** (*not* linear, *not* mEngine). On MT6797 + MT6351, ERMs are normally powered by the PMIC **`ldo_vibr` LDO regulator** (1.3–3.3 V on/off). Simple on/off buzz driver (~80–120 lines via PWRAP), no `DRV2605` I2C chip required.
 - **Meizu PRO 7 & PRO 7 Plus:** Confirmed by reviews/specs to use a **traditional rotary ERM vibration motor** (*not* linear, *not* mEngine — Meizu first introduced **mEngine** in **2018 on the Meizu 15**). No `DRV2605` or `AW8697` found in teardowns; likely PMIC vibrator LDO (MT6351 on PRO 7 Std; MT6335/6/7 PMIC on PRO 7 Plus).
-- **Meizu 16th (`M1882`):** Features **mEngine 2.0**, a true **linear resonant actuator (LRA)** driven by a high-voltage **Awinic `AW869x`-series** I2C haptic IC (commonly cited as `AW8691`). Closest hardware match to an iPhone Taptic Engine, though it requires writing an I2C AW869x driver (unlike HakiOS's existing [vayu_haptic.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/vayu_haptic.c#L1-L40), which drives Qualcomm PM8150B LRA over SPMI in 1,296 lines).
+- **Meizu 16th (`M1882`):** Features **mEngine 2.0**, a true **linear resonant actuator (LRA)** driven by a high-voltage **Awinic `AW869x`-series** I2C haptic IC (commonly cited as `AW8691`). Closest hardware match to an iPhone Taptic Engine, though it requires writing an I2C AW869x driver (unlike HakiOS's existing vayu_haptic.c, which drives Qualcomm PM8150B LRA over SPMI in 1,296 lines).
 
 ---
 
@@ -166,13 +166,13 @@ Compare with HakiOS's [hakios.buttons.c](file:///home/vlad/brawl2/rb-k33/repo/xn
 ## 6. Key References
 - Official MX6 kernel: `https://github.com/meizuosc/m685`
 - Local HakiOS XNU input & biometric code:
-  - [hakios.input.h](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/sys/hakios.input.h) (`HAKIOS_BUTTON_HOME = 4`)
-  - [hakios.input.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.input.c)
-  - [hakios.goodix.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.goodix.c)
-  - [hakios.buttons.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/hakios.buttons.c)
-  - [vayu_wled.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/vayu_wled.c)
-  - [vayu_haptic.c](file:///home/vlad/brawl2/rb-k33/repo/xnu/files/bsd/dev/vayu_haptic.c)
-  - [inject.c](file:///home/vlad/brawl2/rb-k33/repo/userland/src/inject.c#L920-L937)
-  - [vayu_biod.c](file:///home/vlad/brawl2/fanout15/src/vayu_biod.c)
+  - [hakios.input.h](../../userland/src/hakios.input.h) (`HAKIOS_BUTTON_HOME = 4`)
+  - hakios.input.c
+  - hakios.goodix.c
+  - hakios.buttons.c
+  - vayu_wled.c
+  - vayu_haptic.c
+  - [inject.c](../../userland/src/inject.c)
+  - [vayu_biod.c](../../userland/src/vayu_biod.c)
 - Linux mainline drivers referenced: `drivers/i2c/busses/i2c-mt65xx.c`, `drivers/pinctrl/mediatek/pinctrl-mt6797.c`, `mt6797.dtsi` (`pinctrl@10005000`, `i2c@11007000`, `disp_pwm@11006000`, `keypad@10010000`).
 - Hardware/teardown confirmations: iFixit (MX6 ERM vibrator), PCOnline/SMZDM/DeviceSpecifications (MX6 Sharp TDDI + Goodix `GDF5116M`; PRO 7 Plus Goodix FP; 16th Synaptics Clear ID + AW869x mEngine 2.0), EverDisplay/Panox/OLED-Info (PRO 7 1.91" `E1918AM3.A`/`ED191AM8M` 240×536 rear AMOLED).

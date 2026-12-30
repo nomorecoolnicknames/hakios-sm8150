@@ -4,11 +4,11 @@
 **Placeholder serial:** `HAKIOS0000000000` (all real serials/credentials excluded).  
 **Primary sources cross-checked:**
 - Local stock decompiled DTBs:
-  - [pro7s-stock-boot-dtb.dts](file:///home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts) (5,149 lines)
-  - [mx6-stock-boot-dtb.dts](file:///home/vlad/brawl2/meizu-ios-research/mx6-stock-boot-dtb.dts) (5,159 lines)
-  - [\_mt6797.dtsi](file:///home/vlad/brawl2/meizu-ios-research/_mt6797.dtsi) (473 lines), [pro7s-a15-mt6757.dtsi](file:///home/vlad/brawl2/meizu-ios-research/pro7s-a15-mt6757.dtsi), [pro7s-a15-board.dts](file:///home/vlad/brawl2/meizu-ios-research/pro7s-a15-board.dts)
-  - Prior header: [mtk_meizu_board_defs.h](file:///home/vlad/brawl2/meizu-ios-research/stage1_bringup/mtk_meizu_board_defs.h)
-- Read-only `n8n` archives:
+  - pro7s-stock-boot-dtb.dts (5,149 lines)
+  - mx6-stock-boot-dtb.dts (5,159 lines)
+  - [\_mt6797.dtsi](../../../research/meizu-ios/_mt6797.dtsi) (473 lines), pro7s-a15-mt6757.dtsi, pro7s-a15-board.dts
+  - Prior header: [mtk_meizu_board_defs.h](../../../research/meizu-ios/stage1_bringup/mtk_meizu_board_defs.h)
+- Read-only `lab-host` archives:
   - PRO 7: `/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img`, `/srv/forge/android/meizu-fleet/captures/pro7s-stock-20261130/{iomem.txt,interrupts.txt,gpt-table.txt,fastboot-getvar-all.txt,twrp-dmesg.txt,k2-console-ramoops.txt}`, `/srv/forge/android/meizu-fleet/captures/pro7s-k618-live-test-v2-20261221/pstore/{console-ramoops,pmsg-ramoops-0}`, `/srv/forge/android/pro7s-kernel-4.4-base/`
   - MX6: `/srv/forge/android/meizu_mx6_m95/stock/{boot.img,scatter.txt}`, `/srv/forge/android/meizu-fleet/captures/m95-boot-before-fox-20260929.img`, `/srv/forge/android/meizu_mx6_m95/captures/m95-boot-b13-20260807/dmesg-first-b13.txt`, `/srv/forge/android/meizu_mx6_m95/captures/m95-boot-20260805/m95-last_kmsg-new.txt`, `/srv/forge/android/meizu_mx6_m95/{DEVICE_FACTS.md,KAERU_MX6.md}`, `/srv/forge/android/meizu_mx6_m95/kernel-worktrees/lsm6ds3-active-irq/`
 - Upstream HakiOS reference: `wt-upstream-main` `remotes/upstream/mtk:docs/mtk-porting.md` & `mtkloader/mtkdbg.h`.
@@ -129,6 +129,6 @@
 
 ## 3. Deliverables Verification
 
-- [pro7s_verified_hw.json](file:///home/vlad/brawl2/meizu-ios-work/mz01_hw_truth/pro7s_verified_hw.json)
-- [mx6_verified_hw.json](file:///home/vlad/brawl2/meizu-ios-work/mz01_hw_truth/mx6_verified_hw.json)
-- [mtk_meizu_board_defs_v2.h](file:///home/vlad/brawl2/meizu-ios-work/mz01_hw_truth/mtk_meizu_board_defs_v2.h) (zero `UNVERIFIED` occurrences; local host has no `gcc`/`clang` installed and `/usr/local/bin/cc` is Claude Code, so verified read-only via stdin on `n8n` `/usr/bin/gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror -x c` for both `-DTARGET_MEIZU_PRO7` and `-DTARGET_MEIZU_MX6` — **PASS, exit 0**).
+- [pro7s_verified_hw.json](pro7s_verified_hw.json)
+- [mx6_verified_hw.json](mx6_verified_hw.json)
+- [mtk_meizu_board_defs_v2.h](mtk_meizu_board_defs_v2.h) (zero `UNVERIFIED` occurrences; local host has no `gcc`/`clang` installed and `/usr/local/bin/cc` is Claude Code, so verified read-only via stdin on `lab-host` `/usr/bin/gcc -std=c11 -fsyntax-only -Wall -Wextra -Werror -x c` for both `-DTARGET_MEIZU_PRO7` and `-DTARGET_MEIZU_MX6` — **PASS, exit 0**).

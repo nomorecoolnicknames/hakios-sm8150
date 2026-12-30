@@ -1,11 +1,11 @@
 # R44-06 — macOS 13.4 Audio, Battery/Power (`powerd`), Haptics & Sleep/Wake Audit
 
 **Scope:** Read-only audit of:
-- `gunwest:/home/gun/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (19,018 lines, 3.1 MB) and screenshots `mac13_f43_{90,150,210,270,330}s.png`
-- `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (kernel tree powering `mac13.f43`)
-- `build:/mnt/rb3/hakios-spill/f10-mac/ul/userland/` (`build-macos.sh`, `HakiosAudioPlugin.c`, `HakiosAudio.plist`, `macos_audio_check.c`, `audio_userclient.h`)
+- `phone-host:/work/phone/vayu-claude/part4/f43-probe/mac13-run/mac13_f43_5140.log` (19,018 lines, 3.1 MB) and screenshots `mac13_f43_{90,150,210,270,330}s.png`
+- `build:/work/spill/mac-f12/tree/` (kernel tree powering `mac13.f43`)
+- `build:/work/spill/f10-mac/ul/userland/` (`build-macos.sh`, `HakiosAudioPlugin.c`, `HakiosAudio.plist`, `macos_audio_check.c`, `audio_userclient.h`)
 
-No edits were made to `build`, `gunwest`, or the phone. No secrets are included.
+No edits were made to `build`, `phone-host`, or the phone. No secrets are included.
 
 ---
 
@@ -124,7 +124,7 @@ No edits were made to `build`, `gunwest`, or the phone. No secrets are included.
   - `powerd[35]` saw `vm.darkwake_mode: 0 -> 0` (L2126), `Sleep timer 1 display timer 10` (L2352), `rootDomain clamshell state 4 -> 0` (L3855, L6042), `Display state: On` (L6059), `Created UserIsActive ... [System: PrevIdle DeclUser kDisp]` (L6103).
   - `loginwindow[55]` checked `PMDisplaySleepIsBlocked` → `NOT blocked` (L7605, L15577).
   - WLED backlight turned on at L3654 (`0x46 0x80 -> 0x80`) and never turned off during the run.
-  - Screenshot extrema on `gunwest`: `90s/150s/210s` = `87235 B`, `(0, 152)`; `270s` = `4318 B`, `(0, 253)`; `330s` = `4517 B`, `(0, 248)` — **not** display sleep.
+  - Screenshot extrema on `phone-host`: `90s/150s/210s` = `87235 B`, `(0, 152)`; `270s` = `4318 B`, `(0, 253)`; `330s` = `4517 B`, `(0, 248)` — **not** display sleep.
   - `vayu-usbnet`: `recovery: 0 rewinds, 1 suspends; the bus is on` throughout the entire run (zero disconnects or hangs).
 
 ### 3.2 Concrete Sleep / Wake / Power / Thermal Bugs & Gaps

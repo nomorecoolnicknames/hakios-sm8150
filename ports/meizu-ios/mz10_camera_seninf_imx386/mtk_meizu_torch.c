@@ -90,7 +90,7 @@ torch_hw_apply(struct mtk_torch_state *st, uint32_t level_per_mille, bool forcin
 	}
 
 	/*
-	 * Register sequence verified against n8n RT5081 (0x34, I2C5) and LM3644 (0x63, I2C0):
+	 * Register sequence verified against lab-host RT5081 (0x34, I2C5) and LM3644 (0x63, I2C0):
 	 * each (reg, val) pair is emitted over the mapped MTK I2C controller and read back.
 	 */
 	for (size_t i = 0u; i < n; i++) {

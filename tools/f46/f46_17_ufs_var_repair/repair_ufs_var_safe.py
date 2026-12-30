@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 repair_ufs_var_safe.py -- Offline Safe Backup-First HFSX Repair Tool for POCO X3 Pro
-(`vayu`, `11cc4e72`) iOS 16.5 `/dev/ufs_var` (`Invalid record count (4, 368)`, exit 8).
+(`vayu`, `<serial>`) iOS 16.5 `/dev/ufs_var` (`Invalid record count (4, 368)`, exit 8).
 
-EXACT VERIFIED GEOMETRY (`11cc4e72` UFS LUN 0 `/dev/block/sda`, 4096 B/block):
+EXACT VERIFIED GEOMETRY (`<serial>` UFS LUN 0 `/dev/block/sda`, 4096 B/block):
   - Target partition : `/dev/block/sda33` (`darwin`, LBA 55,871,232..62,162,938, 6,291,707 blocks)
   - Target slice     : `ufs_var` @ `sda33` rel LBA `3,145,728` (`0x300000`),
                        count `3,113,209` blocks (`0x2f80f9`) = `12,751,704,064` bytes (~11.876 GiB)
@@ -21,7 +21,7 @@ SAFETY INVARIANTS:
   - DEFAULT MODE IS SAFE READ-ONLY / DRY-RUN (`--backup-and-test-copy` without `--apply`).
   - NEVER touches the phone unless the operator runs live mode; NEVER writes back to UFS
     unless BOTH `--apply` AND `--confirm-ufs-var-write` are passed AND:
-      * `11cc4e72` is in TWRP (`adb recovery`) with battery >= 3.60 V (`3600000 uV`)
+      * `<serial>` is in TWRP (`adb recovery`) with battery >= 3.60 V (`3600000 uV`)
       * Raw backup + SHA-256 verified complete on disk
       * Working copy repaired via real Apple `/sbin/fsck_hfs -f -r -y` (or Linux `fsck.hfsplus -f -r -y`)
       * Post-repair `fsck -fn` exits `0` AND HFSX VHB confirms `UNMOUNTED=1`, `INCONSISTENT=0`
@@ -29,12 +29,12 @@ SAFETY INVARIANTS:
       * 100% SHA-256 readback verification after writeback + all 5 protected sentinels identical!
 
 DISK-SPACE AWARENESS:
-  - `gunwest:/` currently has ~7.9 GiB free while raw `ufs_var` is 11.88 GiB (~79% free/zeroes).
+  - `phone-host:/` currently has ~7.9 GiB free while raw `ufs_var` is 11.88 GiB (~79% free/zeroes).
   - By default (`--compress zstd`), streams raw `ufs_var` while hashing the exact uncompressed
     12,751,704,064-byte image AND writing a zstd-compressed backup (~1.5-2.5 GiB), verified by
     decompress-hashing back to the identical raw SHA-256!
-  - Supports `--repair-host macbuild` (real Apple macOS `fsck_hfs -f -r -y` + `hdiutil` + RO mount
-    tree inspection on `macbuild` which has 34 GiB free) OR local `fsck_hfs`/`fsck.hfsplus`.
+  - Supports `--repair-host mac-host` (real Apple macOS `fsck_hfs -f -r -y` + `hdiutil` + RO mount
+    tree inspection on `mac-host` which has 34 GiB free) OR local `fsck_hfs`/`fsck.hfsplus`.
 
 MODES:
   1. Self-test (ZERO phone/ADB calls):
@@ -42,10 +42,10 @@ MODES:
   2. Offline repair of an existing raw/zst image (ZERO phone/ADB calls):
        python3 repair_ufs_var_safe.py --repair-image /path/to/ufs_var.raw[.zst] [--work-dir /tmp/work]
   3. Live TWRP backup + working-copy repair test (DEFAULT SAFE MODE, zero phone writes):
-       python3 repair_ufs_var_safe.py --device 11cc4e72 --backup-dir ~/vayu-claude/part4/backups/pre-f46-ufs-var
+       python3 repair_ufs_var_safe.py --device "$SERIAL" --backup-dir ~/vayu-claude/part4/backups/pre-f46-ufs-var
   4. Live TWRP backup + repair + verified writeback (EXPLICIT OPT-IN ONLY):
-       python3 repair_ufs_var_safe.py --device 11cc4e72 --backup-dir ~/vayu-claude/part4/backups/pre-f46-ufs-var \
-         --repair-host macbuild --apply --confirm-ufs-var-write
+       python3 repair_ufs_var_safe.py --device "$SERIAL" --backup-dir ~/vayu-claude/part4/backups/pre-f46-ufs-var \
+         --repair-host mac-host --apply --confirm-ufs-var-write
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-# ---- Verified 11cc4e72 Geometry Constants (mirror vayu_ufs_var_f46_logic.h) ----------------
+# ---- Verified <serial> Geometry Constants (mirror vayu_ufs_var_f46_logic.h) ----------------
 
 BLOCK_SIZE = 4096
 
@@ -374,7 +374,7 @@ def repair_working_copy_local(work_img: Path, require_tree_check: bool = True) -
     if not os.path.exists(fsck_bin):
         raise RuntimeError(
             "Neither Apple /sbin/fsck_hfs nor Linux fsck.hfsplus is installed locally. "
-            "Pass --repair-host macbuild (recommended) or --repair-host build."
+            "Pass --repair-host mac-host (recommended) or --repair-host build."
         )
     pre = subprocess.run([fsck_bin, "-fn", str(work_img)], text=True, capture_output=True)
     rep = subprocess.run([fsck_bin, "-f", "-r", "-y", str(work_img)], text=True, capture_output=True)
@@ -409,7 +409,7 @@ def repair_working_copy_local(work_img: Path, require_tree_check: bool = True) -
 def repair_working_copy_remote_ssh(
     ssh_host: str, backup_zst: Path, repaired_zst_out: Path, require_tree_check: bool = True
 ) -> RepairOutcome:
-    """Stream zstd backup to ssh_host (e.g. macbuild), repair a WORKING COPY there, inspect tree, pull back."""
+    """Stream zstd backup to ssh_host (e.g. mac-host), repair a WORKING COPY there, inspect tree, pull back."""
     remote_dir = f"/tmp/f46_17_work_{int(time.time())}"
     print(f"[STEP 3] Streaming backup to {ssh_host}:{remote_dir} for Apple fsck_hfs -f -r -y ...", flush=True)
     subprocess.check_call(["ssh", ssh_host, f"mkdir -p {remote_dir}"])
@@ -896,14 +896,14 @@ def main() -> int:
     ap.add_argument("--repair-image", type=Path, help="Repair an offline working copy file locally (zero ADB/phone)")
     ap.add_argument("--json-out", type=Path, help="Write JSON repair outcome to this file")
     ap.add_argument("--no-tree-check", action="store_true", help="Skip macOS mount critical-dir check")
-    ap.add_argument("--device", default="11cc4e72", help="ADB device serial in TWRP (default: 11cc4e72)")
+    ap.add_argument("--device", default=os.environ.get("SERIAL"), help="ADB device serial in TWRP (or the SERIAL environment variable; no default)")
     ap.add_argument(
         "--backup-dir",
         type=Path,
         default=Path.home() / "vayu-claude/part4/backups/pre-f46-ufs-var",
         help="Backup directory on host",
     )
-    ap.add_argument("--repair-host", help="SSH host with real Apple fsck_hfs (e.g. macbuild) or fsck.hfsplus (build)")
+    ap.add_argument("--repair-host", help="SSH host with real Apple fsck_hfs (e.g. mac-host) or fsck.hfsplus (build)")
     ap.add_argument("--backup-only", action="store_true", help="Stop after Step 1+2 (TWRP preflight + verified backup, zero repair/write)")
     ap.add_argument("--apply-image", type=Path, help="Pre-repaired verified .raw or .raw.zst image to writeback (requires --apply --confirm-ufs-var-write --expected-sha256)")
     ap.add_argument("--expected-sha256", help="Expected uncompressed raw SHA-256 of --apply-image (verified during writeback and readback)")
@@ -921,6 +921,9 @@ def main() -> int:
         if args.json_out:
             args.json_out.write_text(json.dumps(asdict(outcome), indent=2) + "\n")
         return 0
+
+    if not args.device:
+        ap.error("--device (or SERIAL) is required: name the phone to work on")
 
     if args.apply and not args.confirm_ufs_var_write:
         ap.error("--apply requires --confirm-ufs-var-write as an explicit second safety lock")

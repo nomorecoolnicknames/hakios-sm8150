@@ -1,13 +1,13 @@
 # M13 — MediaTek Connsys / WMT / MT6631 / MT6632 Wi-Fi, Bluetooth, GPS & FM Research
 
 **Scope:** Read-only research for Meizu **MX6 (`MT6797`)**, **PRO 7 Standard (`pro7s`, `M1792`, `MT6757CD`)**, and **PRO 7 Plus (`pro7p`, `M1793`, `MT6799`)**.
-**Sources:** Vlad's real stock dumps, kernel trees, and `remeizu-thorium` worktrees on `n8n` (read-only), local `brawl2` WCN3990 sources & fork survey, plus web/GitHub/postmarketOS documentation. Zero secrets included.
+**Sources:** Vlad's real stock dumps, kernel trees, and `remeizu-thorium` worktrees on `lab-host` (read-only), local `brawl2` WCN3990 sources & fork survey, plus web/GitHub/postmarketOS documentation. Zero secrets included.
 
 ---
 
 ## Executive Summary
 
-1. **The three Meizu MTK devices do NOT share the same Wi-Fi/RF combo hardware or WLAN driver generation.** Verified directly from `n8n` stock dumps & kernel trees:
+1. **The three Meizu MTK devices do NOT share the same Wi-Fi/RF combo hardware or WLAN driver generation.** Verified directly from `lab-host` stock dumps & kernel trees:
    - **MX6 (`MT6797`)**: integrated `CONSYS_6797` + external RF die **`MT6631`** + **`wlan/gen3`** (`ahb_sdioLike`).
    - **PRO 7 Standard (`pro7s`, `MT6757CD`)**: integrated `CONSYS_6757` + RF die **`MT6625L` (`MT6625_FM`)** + **`wlan/gen2`** (`hif/ahb`) + **`WIFI_RAM_CODE_6755`** (NOT `MT6631`, NOT `MT6632`, and NOT `MT6371P` which parts sites mislabel as a Wi-Fi IC).
    - **PRO 7 Plus (`pro7p`, `M1793`, `MT6799`)**: schematic reference cites discrete combo chip **`MT6632`** (NOT integrated `CONSYS`), alongside `MT6335`/`MT6337` PMICs and `MT6179` cellular RF (unverified on a live dump).
@@ -22,14 +22,14 @@
 
 | Device | SoC | Digital / MCU Block | RF / Combo IC | WLAN Driver | HIF Bus | Key Firmware Files | Verification |
 |---|---|---|---|---|---|---|---|
-| **Meizu MX6** (`m95` / `m685`) | **MT6797** (Helio X20) | Integrated `CONSYS_6797` | **`MT6631`** (A-die; `tx_support = 0` on FM) | **`wlan/gen3`** (167,448 LOC) | `ahb_sdioLike` (MMIO SDIO-like + GDMA/PDMA) | `WIFI_RAM_CODE_6797`, `ROMv2_lm_patch_*`, `WMT_SOC.cfg`, `mt6631_fm_v1_patch.bin`, `mt6631_fm_v1_coeff.bin` | **FACT** — `n8n:/srv/forge/android/meizu_mx6_m95/{COMPONENT_STATUS.md,GRAND_PLAN_2026-09-11.md,HANDOFF_NEXT_REVIEW.md}` + `pro7s` `wlan/Makefile` |
-| **Meizu PRO 7 Standard** (`pro7s` / `M1792`) | **MT6757CD** (Helio P25) | Integrated `CONSYS_6757` (`mediatek,mt6757-consys`) | **`MT6625L`** (`CONFIG_MTK_FM_CHIP="MT6625_FM"`, `aDieChipid == 0x6625`) | **`wlan/gen2`** (163,045 LOC) | `hif/ahb` | `WIFI_RAM_CODE_6755` (420 KB), `ROMv2_lm_patch_1_0_hdr.bin` (167 KB), `ROMv2_lm_patch_1_1_hdr.bin` (298 KB), `WMT_SOC.cfg` (80 B) | **FACT** — `n8n:/srv/forge/android/pro7s-stock-dump-20261130/` & `pro7s-kernel-4.4-base/` |
-| **Meizu PRO 7 Plus** (`pro7p` / `M1793`) | **MT6799** (Helio X30) | External discrete IC (not `wmt_ic_soc`) | **`MT6632`** (802.11ac Wave 2, BT, GPS, FM) | `wmt_ic_6632` + vendor WLAN (`gen3`/`gen4` class) | SDIO (Wi-Fi) + UART/BTIF (STP) | `MT6632` RAM code & ROM patch | **SCHEMATIC-CITED / UNVERIFIED ON DUMP** — `eletronicabr.com` `1793.pdf` listing; no `pro7p` dump on `n8n` |
+| **Meizu MX6** (`m95` / `m685`) | **MT6797** (Helio X20) | Integrated `CONSYS_6797` | **`MT6631`** (A-die; `tx_support = 0` on FM) | **`wlan/gen3`** (167,448 LOC) | `ahb_sdioLike` (MMIO SDIO-like + GDMA/PDMA) | `WIFI_RAM_CODE_6797`, `ROMv2_lm_patch_*`, `WMT_SOC.cfg`, `mt6631_fm_v1_patch.bin`, `mt6631_fm_v1_coeff.bin` | **FACT** — `lab-host:/srv/forge/android/meizu_mx6_m95/{COMPONENT_STATUS.md,GRAND_PLAN_2026-09-11.md,HANDOFF_NEXT_REVIEW.md}` + `pro7s` `wlan/Makefile` |
+| **Meizu PRO 7 Standard** (`pro7s` / `M1792`) | **MT6757CD** (Helio P25) | Integrated `CONSYS_6757` (`mediatek,mt6757-consys`) | **`MT6625L`** (`CONFIG_MTK_FM_CHIP="MT6625_FM"`, `aDieChipid == 0x6625`) | **`wlan/gen2`** (163,045 LOC) | `hif/ahb` | `WIFI_RAM_CODE_6755` (420 KB), `ROMv2_lm_patch_1_0_hdr.bin` (167 KB), `ROMv2_lm_patch_1_1_hdr.bin` (298 KB), `WMT_SOC.cfg` (80 B) | **FACT** — `lab-host:/srv/forge/android/pro7s-stock-dump-20261130/` & `pro7s-kernel-4.4-base/` |
+| **Meizu PRO 7 Plus** (`pro7p` / `M1793`) | **MT6799** (Helio X30) | External discrete IC (not `wmt_ic_soc`) | **`MT6632`** (802.11ac Wave 2, BT, GPS, FM) | `wmt_ic_6632` + vendor WLAN (`gen3`/`gen4` class) | SDIO (Wi-Fi) + UART/BTIF (STP) | `MT6632` RAM code & ROM patch | **SCHEMATIC-CITED / UNVERIFIED ON DUMP** — `eletronicabr.com` `1793.pdf` listing; no `pro7p` dump on `lab-host` |
 
 > **Misidentification warning:** Several repair/parts websites label `MT6371P` as the Meizu PRO 7 Wi-Fi chip. `MT6371P` is a **sub-PMIC / charger / backlight / LED driver**, not a wireless chip.
 
 ### Verified PRO 7 Standard (`pro7s`, `MT6757CD`) Hardware Map
-Extracted from `n8n:/srv/forge/android/pro7s-stock-dump-20261130/stock-boot-dtb.dts` and `system/vendor/firmware/WMT_SOC.cfg`:
+Extracted from `lab-host:/srv/forge/android/pro7s-stock-dump-20261130/stock-boot-dtb.dts` and `system/vendor/firmware/WMT_SOC.cfg`:
 
 - **`consys-reserve-memory`**: `compatible = "mediatek,consys-reserve-memory"`, `no-map`, **2 MiB (`0x200000`)**, aligned `0x200000`, `alloc-ranges = <0x40000000 .. 0xc0000000>`.
 - **`consys@18070000`**: `compatible = "mediatek,mt6757-consys"`, regions:
@@ -57,13 +57,13 @@ Extracted from `n8n:/srv/forge/android/pro7s-stock-dump-20261130/stock-boot-dtb.
 
 ---
 
-## 2. Existing Work: Vlad's `n8n` `remeizu-thorium`, Mainline Linux, postmarketOS & HakiOS Forks
+## 2. Existing Work: Vlad's `lab-host` `remeizu-thorium`, Mainline Linux, postmarketOS & HakiOS Forks
 
-### A. Vlad's `n8n` `remeizu-thorium` & MX6 Work (Android/Linux BSP Integration Only)
-- **`/home/n8n/remeizu-thorium-worktrees/u10-u20-wmt-config-native-oct09`**: commit `5be0fd1` (`"Install board WMT configuration at the kernel firmware path"`) adds `WMT_SOC.cfg` installation rule in `device/meizu/mt6755-common/connectivity/connectivity.mk`.
-- **`/home/n8n/remeizu-thorium-worktrees/u10-wmt-lifetime-oct09`**: modified `drivers/misc/mediatek/connectivity/common/common_main/core/wmt_lib.c` (56 KB; worktree `.git` points to a removed mirror, so commit history is unavailable).
+### A. Vlad's `lab-host` `remeizu-thorium` & MX6 Work (Android/Linux BSP Integration Only)
+- **`/work/lab/remeizu-thorium-worktrees/u10-u20-wmt-config-native-oct09`**: commit `5be0fd1` (`"Install board WMT configuration at the kernel firmware path"`) adds `WMT_SOC.cfg` installation rule in `device/meizu/mt6755-common/connectivity/connectivity.mk`.
+- **`/work/lab/remeizu-thorium-worktrees/u10-wmt-lifetime-oct09`**: modified `drivers/misc/mediatek/connectivity/common/common_main/core/wmt_lib.c` (56 KB; worktree `.git` points to a removed mirror, so commit history is unavailable).
 - **Other related worktrees**: `u10-u20-connectivity-oct04`, `u10-u20-connectivity-registration-oct04`, `u10-u20-bt-service-loader-oct04`, `u10-u20-bt-native-address-oct04`, `u10-u20-wifi-power-state-oct05`, `mediatek-a11-wifi-offload-oct09`.
-- **MX6 Android bring-up lessons (`n8n:/srv/forge/android/meizu_mx6_m95/`)**:
+- **MX6 Android bring-up lessons (`lab-host:/srv/forge/android/meizu_mx6_m95/`)**:
   - `wmt_loader` requires SELinux permissions to trigger enumeration and create `/dev/wmtdetect`, `/dev/stpwmt` (190,0), `/dev/stpbt` (192,0), `/dev/stpgps` (191,0).
   - `stp_chrdev_bt.c` lacks `.write_iter` (plain `.write` only).
   - Chip ID mismatch trap (`HANDOFF_NEXT_REVIEW.md:3612-3627`): if `wmt_loader` reports `0x6755`, the driver requests `WIFI_RAM_CODE_6755` instead of `WIFI_RAM_CODE_6797`.
@@ -114,7 +114,7 @@ Extracted from `n8n:/srv/forge/android/pro7s-stock-dump-20261130/stock-boot-dtb.
 ### Step 3 — Wi-Fi Host Interface (`gen2` `hif/ahb` & `gen3` `hif/ahb_sdioLike`)
 - Both integrated chips expose an **MMIO register aperture at `wifi@180f0000` (`0x5c` bytes, IRQ `0x10b` level-low, clock `"wifi-dma"`)** with **SDIO-like registers** (`MCR_WCIR`, `MCR_WHISR`, `MCR_WRDR0`/`MCR_WRDR1`) driven by **APDMA/GDMA** (`ahb.c:339-841`, 8-byte alignment required for DMA byte-mode RX).
 - After WMT powers on Wi-Fi, the host downloads **`WIFI_RAM_CODE_6797`** or **`WIFI_RAM_CODE_6755`** into the Wi-Fi MCU (`wlanImageSectionConfig` / `FW_DOWNLOAD` commands), then runs a FullMAC protocol exchanging MTK NIC CMD/EVENT messages and data packets over the TX/RX FIFOs.
-- **Linux vendor codebase size** (measured on `n8n:/srv/forge/android/pro7s-kernel-4.4-base/drivers/misc/mediatek/`):
+- **Linux vendor codebase size** (measured on `lab-host:/srv/forge/android/pro7s-kernel-4.4-base/drivers/misc/mediatek/`):
   - `connectivity/` total: **531 `.c/.h` files**
   - `wlan/gen3`: **167,448 LOC**
   - `wlan/gen2`: **163,045 LOC**
@@ -157,4 +157,4 @@ Verified directly in `pro7s-kernel-4.4-base/.../common_main/linux/stp_chrdev_bt.
 ## Key Open Questions / Next Steps (if MTK target is chosen)
 1. **Verify `PRO 7 Plus (M1793, MT6799)` live dump:** Confirm whether `MT6632` is indeed on `M1793` and inspect its exact `WMT_SOC.cfg`, SDIO host, and `WIFI_RAM_CODE_6632` / `rom_patch` files.
 2. **Staged bring-up order on MX6 or PRO 7S:** Start with **BT-only** (CONSYS power-on → BTIF/APDMA → minimal STP → `ROMv2` patch → `WMT_FUNC_ON(BT)` → HCI H4), which validates the entire WMT/STP foundation before investing in the 8–15k LOC `gen2`/`gen3` Wi-Fi port.
-3. **Avoid duplicate work across `gen2` vs `gen3`:** Choose one primary MTK target first (`MX6` `MT6797`/`gen3` already has working LOS20 + deeper bring-up notes on `n8n` than `PRO 7S`).
+3. **Avoid duplicate work across `gen2` vs `gen3`:** Choose one primary MTK target first (`MX6` `MT6797`/`gen3` already has working LOS20 + deeper bring-up notes on `lab-host` than `PRO 7S`).

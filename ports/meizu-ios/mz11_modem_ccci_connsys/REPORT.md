@@ -2,15 +2,15 @@
 
 ## 1. Deliverables Summary
 
-All deliverables live exclusively in `/home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/`:
+All deliverables live exclusively in `/work/port/meizu-ios-work/mz11_modem_ccci_connsys/`:
 
 | File | Purpose |
 | --- | --- |
-| [mtk_meizu_ccci_logic.h](file:///home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/mtk_meizu_ccci_logic.h) | Pure freestanding C11 ECCCI/CLDMA logic: PRO 7 (`MT6757`) & MX6 (`MT6797`) register maps, 16-byte `struct ccci_header`, 16-byte `cldma_tgpd`/`cldma_rgpd` with 36-bit DMA addresses & 8-bit checksum, circular GPD TX/RX rings, MD1 HS1/HS2 + `MD_EX` exception trap, `ccci_fsd` read-only NVRAM RPC jailed to `/private/var/meizu-nvram/`, AT command queue (`/dev/vayu-at`), and CCMNI1 raw IPv4/IPv6 encapsulation (`pdp_ip0`). |
-| [mtk_meizu_connsys_btif_logic.h](file:///home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/mtk_meizu_connsys_btif_logic.h) | Pure freestanding C11 CONNSYS/BTIF/STP/WMT/BT-H4 logic adapted from upstream HakiOS `redwood_connsys.c` + `redwood_mtkbt_skel.c`: BTIF (`0x1100C000`) & APDMA VFF wrap-bit (`0x10000`) ring, STP framer & streaming byte-by-byte deframer (both real MediaTek ARC-16 `0xA001` and CCITT-16 `0x1021`), WMT core FSM (`HWVER`, `PATCH_DL`, `STP_CONF`, `FUNC_CTRL` + unsolicited `0x16` skip, `THERM`), HCI-H4 stream reassembler & 6-command probe, and Wi-Fi HIF/EMI delta profiles. |
-| [mtk_meizu_ccci.c](file:///home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/mtk_meizu_ccci.c) | XNU-8796 `bsd/dev/` kernel module exposing `/dev/vayu-at` (`ctshimd`/`apphangd`), `pdp_ip0` (`IFT_CELLULAR`, `DLT_RAW`), and read-only `/private/var/meizu-nvram/` VFS helper, strictly gated by `meizu_ccci=0|1|2` (default `0`). |
-| [mtk_meizu_btif_connsys.c](file:///home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/mtk_meizu_btif_connsys.c) | XNU-8796 `bsd/dev/` kernel module exposing `com.apple.uart.sk.bluetooth` kernel control, `/dev/btwake`, `/dev/btreset`, `/dev/btpoweroff`, BTIF/STP/WMT transport, and opt-in Wi-Fi AHB HIF (`0x180F0000`) probe/driver-own, strictly gated by `meizu_connsys_bt=0|1|2` and `meizu_connsys_wifi=0|1|2` (default `0`). |
-| [test_mz11_modem_connsys.c](file:///home/vlad/brawl2/meizu-ios-work/mz11_modem_ccci_connsys/test_mz11_modem_connsys.c) | Host C11 ASan+UBSan test suite (`376` assertions) verified under GCC and Clang (`-std=c11 -Wall -Wextra -Werror -Wpedantic`). |
+| [mtk_meizu_ccci_logic.h](mtk_meizu_ccci_logic.h) | Pure freestanding C11 ECCCI/CLDMA logic: PRO 7 (`MT6757`) & MX6 (`MT6797`) register maps, 16-byte `struct ccci_header`, 16-byte `cldma_tgpd`/`cldma_rgpd` with 36-bit DMA addresses & 8-bit checksum, circular GPD TX/RX rings, MD1 HS1/HS2 + `MD_EX` exception trap, `ccci_fsd` read-only NVRAM RPC jailed to `/private/var/meizu-nvram/`, AT command queue (`/dev/vayu-at`), and CCMNI1 raw IPv4/IPv6 encapsulation (`pdp_ip0`). |
+| [mtk_meizu_connsys_btif_logic.h](mtk_meizu_connsys_btif_logic.h) | Pure freestanding C11 CONNSYS/BTIF/STP/WMT/BT-H4 logic adapted from upstream HakiOS `redwood_connsys.c` + `redwood_mtkbt_skel.c`: BTIF (`0x1100C000`) & APDMA VFF wrap-bit (`0x10000`) ring, STP framer & streaming byte-by-byte deframer (both real MediaTek ARC-16 `0xA001` and CCITT-16 `0x1021`), WMT core FSM (`HWVER`, `PATCH_DL`, `STP_CONF`, `FUNC_CTRL` + unsolicited `0x16` skip, `THERM`), HCI-H4 stream reassembler & 6-command probe, and Wi-Fi HIF/EMI delta profiles. |
+| [mtk_meizu_ccci.c](mtk_meizu_ccci.c) | XNU-8796 `bsd/dev/` kernel module exposing `/dev/vayu-at` (`ctshimd`/`apphangd`), `pdp_ip0` (`IFT_CELLULAR`, `DLT_RAW`), and read-only `/private/var/meizu-nvram/` VFS helper, strictly gated by `meizu_ccci=0|1|2` (default `0`). |
+| [mtk_meizu_btif_connsys.c](mtk_meizu_btif_connsys.c) | XNU-8796 `bsd/dev/` kernel module exposing `com.apple.uart.sk.bluetooth` kernel control, `/dev/btwake`, `/dev/btreset`, `/dev/btpoweroff`, BTIF/STP/WMT transport, and opt-in Wi-Fi AHB HIF (`0x180F0000`) probe/driver-own, strictly gated by `meizu_connsys_bt=0|1|2` and `meizu_connsys_wifi=0|1|2` (default `0`). |
+| [test_mz11_modem_connsys.c](test_mz11_modem_connsys.c) | Host C11 ASan+UBSan test suite (`376` assertions) verified under GCC and Clang (`-std=c11 -Wall -Wextra -Werror -Wpedantic`). |
 
 ---
 
@@ -27,7 +27,7 @@ Every MMIO write is strictly gated behind explicit opt-in boot-args:
 
 ---
 
-## 3. Verified Stock DTB & `n8n` Vendor Kernel Citations
+## 3. Verified Stock DTB & `lab-host` Vendor Kernel Citations
 
 ### 3.1 Modem ECCCI / CLDMA (`PRO 7 MT6757` vs `MX6 MT6797`)
 
@@ -89,7 +89,7 @@ Every MMIO write is strictly gated behind explicit opt-in boot-args:
 
 ## 5. Verification Results
 
-All builds and tests were executed cleanly with zero mutations to any live tree on `build` or `n8n`:
+All builds and tests were executed cleanly with zero mutations to any live tree on `build` or `lab-host`:
 
 | Check | Toolchain & Flags | Result |
 | --- | --- | --- |

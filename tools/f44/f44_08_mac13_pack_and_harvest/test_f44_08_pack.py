@@ -29,7 +29,7 @@ if HERE not in sys.path:
 import harvest_mac13_f44_cache as hmc
 import pack_mac13_f44 as pmf
 
-# Base mac13_f43_cmdline.txt snapshot (verified from build:/mnt/rb3/hakios-spill/f43-work/...)
+# Base mac13_f43_cmdline.txt snapshot (verified from build:/work/spill/f43-work/...)
 SAMPLE_F43_CMDLINE = (
     "bootcpu=7 cpus=8 vtimer_intid=19 fb_threads=6 gpu=1 vayu_gpu=1 vayu_cmd_db=0x85f20000 "
     "battery=1 cpufreq=1 cpufreq_vayu=1 vayu_wled=2 usb_handover=1 usbnet_static=1 "

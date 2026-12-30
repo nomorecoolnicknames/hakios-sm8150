@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f46_10_i27_miremote.sh -- Self-contained macbuild Xcode 27.2 arm64e (pac_ret=0, pac_call=0)
+# build_f46_10_i27_miremote.sh -- Self-contained mac-host Xcode 27.2 arm64e (pac_ret=0, pac_call=0)
 # builder & verifier for Round f46 (Track F46-10):
 #   1. MiRemote.f46.i27 + MiRemote.f46.i27.vmc.gz (full MiRemote.app with verified Info.plist,
 #      120x120 @2x & 180x180 @3x PNG icons, entitlements, codesign --verify --deep --strict,
@@ -11,7 +11,7 @@
 #
 # Runs completely in an isolated mktemp scratch directory (ZERO mutations to live trees!).
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f46_10_i27_miremote.sh \
 #       [--miremote-src ~/hakios-build/miremote] \
 #       [--prefs27-src ~/hakios-build/f42-work/f42_05_i27_about_bulletproof] \
@@ -48,7 +48,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "ERROR: build_f46_10_i27_miremote.sh must run on macbuild (Darwin / Xcode iPhoneOS SDK)." >&2
+    echo "ERROR: build_f46_10_i27_miremote.sh must run on mac-host (Darwin / Xcode iPhoneOS SDK)." >&2
     exit 1
 fi
 

@@ -1,18 +1,18 @@
 # Track F47-09 Report — `i27-f46` `2.0 KB` Screenshot Forensics, `f47` Cmdline Budget, and `verify_f47_artifacts.py --strict-f47`
 
-**Status:** COMPLETE (100% read-only against live `build`, `macbuild`, and `gunwest` trees; zero phone/adb/fastboot commands; zero DualSense/gamepad code; zero secrets).
+**Status:** COMPLETE (100% read-only against live `build`, `mac-host`, and `phone-host` trees; zero phone/adb/fastboot commands; zero DualSense/gamepad code; zero secrets).
 
-Deliverables in `/home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/`:
-- [F47_CMDLINE_BUDGET.md](file:///home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/F47_CMDLINE_BUDGET.md) — exact byte-by-byte before/after cmdline tables with C `file:line` citations for all 3 OSes.
-- [verify_f47_artifacts.py](file:///home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/verify_f47_artifacts.py) — upgraded validator & SHA-256 manifest gate with `--strict-f47` (`--self-test` PASS: 27/27 local, 32/32 with read-only `gunwest:/home/gun/vayu-claude/part4/f46-probe`).
-- [REPORT.md](file:///home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/REPORT.md) — this report.
+Deliverables in `/work/port/f47-work/f47_09_cmdline_verify_i27shot/`:
+- [F47_CMDLINE_BUDGET.md](F47_CMDLINE_BUDGET.md) — exact byte-by-byte before/after cmdline tables with C `file:line` citations for all 3 OSes.
+- [verify_f47_artifacts.py](verify_f47_artifacts.py) — upgraded validator & SHA-256 manifest gate with `--strict-f47` (`--self-test` PASS: 27/27 local, 32/32 with read-only `phone-host:/work/phone/vayu-claude/part4/f46-probe`).
+- [REPORT.md](REPORT.md) — this report.
 
 ---
 
 ## 1. Root Cause: Why `i27_f46_lock_upright.png` Was `1,965 B` (`2.0 KB`)
 
 ### Forensic Evidence
-1. **PNG payload inspection** (`gunwest:/home/gun/vayu-claude/part4/f46-probe/i27-f46-final-run/i27_f46_lock_upright.png` AND `i27-f46-bisect-A-run/i27_f46_lock_upright.png`):
+1. **PNG payload inspection** (`phone-host:/work/phone/vayu-claude/part4/f46-probe/i27-f46-final-run/i27_f46_lock_upright.png` AND `i27-f46-bisect-A-run/i27_f46_lock_upright.png`):
    - Size: `1,965 B`, `540x1200`, 8-bit RGB, decompressed IDAT: `1,945,200 B`.
    - **`nonzero bytes: 0`, `unique byte values: 1 ([0])`** — literally 100% solid `#000000` black.
    - By comparison, `f45`'s `i27_f45_lock_upright.png` (`70,520 B`, 18.5% nonzero) was **not** the Lock Screen either — visual inspection shows it was the **UEFI/loader boot console text** (`nvt-qup`, `vayu-bt`, `cmdline`, `jumping to XNU`) because `f45` had **`0 swaps, 0 presents`**!
@@ -25,7 +25,7 @@ Deliverables in `/home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/`:
    - `L12292`: 43 more swaps / 40 presents while fading out; `L12538-14263`: `0 swaps, 0 presents`; `L13793`: `INTF1 timing engine OFF, 0 frames in 1001081 us`.
    - Same exact pattern in `i27-f46-bisect-A-run/i27_f46_bisect_A_5140.log` (`L11845: display off`, `1,965 B` all-zero PNG).
 3. **Why the pixels became strictly `0x00` (not the last frame or boot text):**
-   - In `macbuild:vayu-shared/iokit/Kernel/arm/SweetFramebuffer.cpp:1066-1091`, when `RequestPowerChange(0)` (`display off`) fires **without** `sweet_fb_idle_dark` (`vayu_sleep_wake27=1`), `vsyncFired()` explicitly **fades the boot framebuffer `0x9c000000` to pure zeros in 7 vsync steps**:
+   - In `mac-host:vayu-shared/iokit/Kernel/arm/SweetFramebuffer.cpp:1066-1091`, when `RequestPowerChange(0)` (`display off`) fires **without** `sweet_fb_idle_dark` (`vayu_sleep_wake27=1`), `vsyncFired()` explicitly **fades the boot framebuffer `0x9c000000` to pure zeros in 7 vsync steps**:
      ```cpp
      row[x] = step < 6 ? (row[x] >> 1) & 0x7f7f7f7f : 0;
      ```
@@ -37,7 +37,7 @@ Deliverables in `/home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/`:
 Always check `display on/off` via `eyes.py look` (never guess from `lit` pixels — per `eyes.py:362`, a black wallpaper Lock Screen only lights ~0.5% of pixels, so pressing `power` blindly turns a lit display OFF!). Wait until `5140` shows `SWEET FB: swap` > 0 (or `VAYU FB120: ... presents` > 0), then:
 
 ```bash
-EYES=/home/gun/vayu-claude/eyes/eyes.py
+EYES=/work/phone/vayu-claude/eyes/eyes.py
 
 # 1. Check display power & lit pixels cheaply (1/8 RGB565 + /info "display on|off")
 python3 "$EYES" --os ios27 look
@@ -69,7 +69,7 @@ python3 "$EYES" --os ios27 shot i27_f47_settings.png --div 2
 
 ## 2. `f47` 3-OS Cmdline Budget Summary
 
-Full byte-by-byte tables with C `file:line` citations are in [F47_CMDLINE_BUDGET.md](file:///home/vlad/brawl2/f47-work/f47_09_cmdline_verify_i27shot/F47_CMDLINE_BUDGET.md).
+Full byte-by-byte tables with C `file:line` citations are in [F47_CMDLINE_BUDGET.md](F47_CMDLINE_BUDGET.md).
 
 | OS | `f46` Live Worst | Reclaimed (Verified) | `f47` Recommended Tier 1 | Worst / `4,095` | Margin to `3,950` | Tier 2 Option |
 | --- | ---: | ---: | --- | ---: | ---: | --- |

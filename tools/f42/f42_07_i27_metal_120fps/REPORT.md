@@ -6,7 +6,7 @@
 
 ---
 
-## Root-Cause Audit (Verified on Live `macbuild` F41-Patched `HakiosMetal` Tree)
+## Root-Cause Audit (Verified on Live `mac-host` F41-Patched `HakiosMetal` Tree)
 
 1. **GMEM Eviction of 36-Draw Liquid Glass Passes (`HakiosMetalCA_f40.m:6916`, `hakios_turbo_logic.hpp:362`, `render.cpp:2948-2967, 3331-3343`):**
    - `f41-06` set `GmemAutotuner::kDefaultMinDraws = 48u` and `hm_gmem_draws() = 48` when `vayu_metal_turbo=1`.
@@ -26,7 +26,7 @@
        2. 2-plane `'420f'`/`'420v'` format `500`/`540` photos/wallpapers (`1105x1160`) hit `hakiosShadowYCbCr:` (`HakiosMetalCA_f40.m:4691`) because A640 TP returns raw YCbCr without Apple's inline CSC.
      - Note for kernel follow-up: ensuring `SweetSurface.cpp` defaults single-plane `IOSurface` `bytesPerRow` to 64-byte alignment eliminates non-64B single-plane `hakiosShadow:` copies at the source.
 3. **Unwired `ShaderL1Cache(256)` Found in Live `compiler.cpp` (`compiler_f35.cpp`):**
-   - Live `macbuild` `hakios-metal/src/compiler.cpp` is based on `compiler_f35.cpp` (which has `stat()`+deserialize `gStageMemCache`/`gKernelMemCache`), so N04's `compiler.cpp` patch had never matched it — leaving `ShaderL1Cache` (256-entry zero-syscall LRU) unwired in `i27-f41`!
+   - Live `mac-host` `hakios-metal/src/compiler.cpp` is based on `compiler_f35.cpp` (which has `stat()`+deserialize `gStageMemCache`/`gKernelMemCache`), so N04's `compiler.cpp` patch had never matched it — leaving `ShaderL1Cache` (256-entry zero-syscall LRU) unwired in `i27-f41`!
    - **Fix:** `apply_f42_07_metal.py` wires `turbo::ShaderL1Cache<CompiledStage/CompiledKernel>(256)` directly ahead of `stageCacheLookup()` / `kernelCacheLookup()` when `vayu_metal_turbo=1` (zero `stat()` syscall, zero deserialization, zero `gCompilerLock` contention on hot shader hits).
 4. **Hard Safety Invariants Preserved & Asserted:**
    - **RT-UBWC strictly OFF (`vayu_metal_rt_ubwc=0`):** Verified `F41_06_UBWC_REJECT_RT`, `F41_06_TEX_NO_RT_UBWC`, `F41_06_TEX_CAND_RT`, and `F41_06_CA_NO_RT_UBWC` (read-only 4-BPP UBWC only).
@@ -36,7 +36,7 @@
 
 ---
 
-## Deliverables in `/home/vlad/brawl2/f42-work/f42_07_i27_metal_120fps/`
+## Deliverables in `/work/port/f42-work/f42_07_i27_metal_120fps/`
 
 | File | Purpose |
 |---|---|
@@ -51,7 +51,7 @@
 
 1. **Host C++17 ASan + UBSan Unit Tests** (`python-zig c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined test_f42_07_metal.cpp -o test_f42_07_metal && ./test_f42_07_metal`):
    - **`106054 PASS, 0 FAIL`**, 0 warnings, 0 ASan/UBSan findings.
-2. **2-Pass Idempotency + Brace Balance Against Live `macbuild` F41-Patched `HakiosMetal` Tree (on temp copy, read-only pull):**
+2. **2-Pass Idempotency + Brace Balance Against Live `mac-host` F41-Patched `HakiosMetal` Tree (on temp copy, read-only pull):**
    - `--check`: `12` hunks verified (header install: `1`, `hakios_turbo_logic.hpp`: `2`, `texture.cpp`: `3`, `compiler.cpp`: `4`, `HakiosMetalCA_f40.m`: `2`), all `{}`/`()` brace deltas `0`, all F41/F42 invariants verified.
    - **Pass 1 (`APPLY`):** `12` hunks changed.
    - **Pass 2 (`IDEMPOTENCY`):** **`0` hunks changed**, SHA-256 identical across all 5 files (`vayu_a640_f42_logic.hpp`, `hakios_turbo_logic.hpp`, `texture.cpp`, `compiler.cpp`, `HakiosMetalCA_f40.m`).
@@ -61,9 +61,9 @@
 
 ---
 
-## Recommended Next Step (macbuild + Single-Variable RAM Probe)
+## Recommended Next Step (mac-host + Single-Variable RAM Probe)
 
-1. On `macbuild`, apply `apply_f42_07_metal.py --hakios-metal .../hakios-metal --ca-m .../HakiosMetalCA_f40.m` and rebuild `HakiosMetal.arm64e` via `build-native-metal-arm64e-f40.sh` (verifying `pac_ret == 0`).
+1. On `mac-host`, apply `apply_f42_07_metal.py --hakios-metal .../hakios-metal --ca-m .../HakiosMetalCA_f40.m` and rebuild `HakiosMetal.arm64e` via `build-native-metal-arm64e-f40.sh` (verifying `pac_ret == 0`).
 2. Boot `i27-f42` RAM probe with **`vayu_metal_turbo=1`** (single new variable on top of `i27-f41b`'s `85.6–107.6 FPS` base) and confirm in `metal_fps` logs:
    - Init banner reports `hm_gmem_draws=24, rt_ubwc=0, LRZ gen2 0x1f, 64B linear pitchalign, L1-256+atomic shader cache`.
    - 36-draw Liquid Glass passes report `>0` GMEM passes (no longer `0.0`), 1..11-draw passes stay SYSMEM, and sustained FPS moves toward **115–120 FPS**.

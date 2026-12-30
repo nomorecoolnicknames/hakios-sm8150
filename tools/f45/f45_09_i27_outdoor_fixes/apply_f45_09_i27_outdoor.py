@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 apply_f45_09_i27_outdoor.py — Clean, brace-checked, 2-pass idempotent kernel patcher
-for HakiOS iOS 27 (XNU 12377 / macbuild:/Volumes/VladBuild/home/hakios-build/vayu-shared)
+for HakiOS iOS 27 (XNU 12377 / mac-host:/work/mac/hakios-build/vayu-shared)
 Track F45-09: Port proven f41-04 outdoor Wi-Fi link-loss, cellular failover/voice CSFB,
 and safe idle power-save fixes to iOS 27.
 
@@ -20,8 +20,8 @@ All new behavior is strictly opt-in (default OFF = 0) behind three explicit boot
                             ZERO PMIC writes)
 
 Usage:
-  python3 apply_f45_09_i27_outdoor.py --tree /Volumes/VladBuild/home/hakios-build/vayu-shared --check
-  python3 apply_f45_09_i27_outdoor.py --tree /Volumes/VladBuild/home/hakios-build/vayu-shared
+  python3 apply_f45_09_i27_outdoor.py --tree /work/mac/hakios-build/vayu-shared --check
+  python3 apply_f45_09_i27_outdoor.py --tree /work/mac/hakios-build/vayu-shared
 """
 from __future__ import annotations
 

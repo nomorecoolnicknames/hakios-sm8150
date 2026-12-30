@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rebuild_i27_pac0_all.sh -- Systemic zero-PAC (pac_ret=0, pac_call=0) arm64e rebuild
-# for ALL iOS 27 userland binaries on macbuild (Track F46-13 / R46-02 P0-2 & P1-4).
+# for ALL iOS 27 userland binaries on mac-host (Track F46-13 / R46-02 P0-2 & P1-4).
 #
 # Rebuilds EVERY target in an isolated scratch directory (ZERO mutations to live trees!)
 # with:
@@ -23,7 +23,7 @@
 #   - otool -tV pac_call == 0 (blraa|blrab|blraaz|blrabz|braa|brab|braaz|brabz|pacda|pacdb|pacdza|pacdzb|autda|autdb|autdza|autdzb|pacga|xpaci|xpacd|ldraa|ldrab|eretaa|eretab)
 #   - codesign --verify --strict PASS (+ entitlement check where required)
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash rebuild_i27_pac0_all.sh --out-dir /tmp/f46_13_out --f46-03-dir /tmp/f46_03
 #   bash rebuild_i27_pac0_all.sh --dry-run
 set -euo pipefail
@@ -72,7 +72,7 @@ if [[ "$DRY_RUN" == "1" ]]; then
 fi
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "ERROR: rebuild_i27_pac0_all.sh must run on macbuild (Darwin / Xcode iPhoneOS SDK)." >&2
+    echo "ERROR: rebuild_i27_pac0_all.sh must run on mac-host (Darwin / Xcode iPhoneOS SDK)." >&2
     exit 1
 fi
 

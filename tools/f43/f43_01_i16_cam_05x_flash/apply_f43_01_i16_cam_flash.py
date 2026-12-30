@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULT_SRC_DIR = "/mnt/rb3/hakios-spill/i16-f12/ul/userland/src"
+DEFAULT_SRC_DIR = "/work/spill/i16-f12/ul/userland/src"
 HEADER_NAME = "cam_flash_f43_logic.h"
 
 

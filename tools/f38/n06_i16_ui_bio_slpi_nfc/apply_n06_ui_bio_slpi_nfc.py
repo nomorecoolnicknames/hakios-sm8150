@@ -1652,8 +1652,8 @@ def apply_all(tree, ul, flat_k=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Apply f38 n06 UI/Bio/SLPI/NFC patches idempotently.")
-    ap.add_argument("--tree", default="/mnt/rb3/hakios-spill/i16-f12/tree", help="Kernel tree root")
-    ap.add_argument("--ul", default="/mnt/rb3/hakios-spill/i16-f12/ul/userland/src", help="Userland src dir")
+    ap.add_argument("--tree", default="/work/spill/i16-f12/tree", help="Kernel tree root")
+    ap.add_argument("--ul", default="/work/spill/i16-f12/ul/userland/src", help="Userland src dir")
     ap.add_argument("--flat-k", default=None, help="Optional flat kernel dir (e.g. copy of ctx/i16_k)")
     args = ap.parse_args()
     apply_all(args.tree, args.ul, flat_k=args.flat_k)

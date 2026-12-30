@@ -1,6 +1,6 @@
 # Task MZ06 — MediaTek `MSDC0` (`0x11230000`) eMMC 5.1 Driver Report (Meizu PRO 7 & MX6)
 
-## 1. Deliverables (`/home/vlad/brawl2/meizu-ios-work/mz06_emmc_msdc/`)
+## 1. Deliverables (`/work/port/meizu-ios-work/mz06_emmc_msdc/`)
 
 | File | Role |
 | --- | --- |
@@ -26,7 +26,7 @@
 
 ## 3. Verified Register & Behavior Audit (`MT6768` vs `MT6757CD` vs `MT6797`)
 
-Audited directly against `n8n` vendor kernels:
+Audited directly against `lab-host` vendor kernels:
 - **MT6757CD (PRO 7)**: `/srv/forge/android/pro7s-kernel-lts44/drivers/mmc/host/mediatek/mt6757/{msdc_reg.h,mtk_sd.h,sd.c}`
 - **MT6797 (MX6)**: `/srv/forge/android/meizu_mx6_m95/kernel/m685/drivers/mmc/host/mediatek/mt6797/{msdc_reg.h,mt_sd.h,sd.c}`
 - **MT6768 (Upstream HakiOS)**: `remotes/upstream/mtk:{xnu/files/bsd/dev/redwood_emmc.c,mtkloader/msdc.h}`

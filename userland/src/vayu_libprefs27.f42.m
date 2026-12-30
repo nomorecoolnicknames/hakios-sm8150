@@ -21,7 +21,7 @@
  *   6. Keeps vayu_about27_mg_patch=0 by default (unsafe without trampoline) and writes
  *      concise grep-friendly status lines to /dev/console.
  *
- * Build (macbuild, clang, iOS SDK, arm64e PAC-safe):
+ * Build (mac-host, clang, iOS SDK, arm64e PAC-safe):
  *   SDK=$(xcrun --sdk iphoneos --show-sdk-path)
  *   clang -arch arm64 -arch arm64e -fno-ptrauth-returns -dynamiclib -fobjc-arc \
  *         -O2 -Wall -Wextra -Werror \

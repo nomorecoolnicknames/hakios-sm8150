@@ -1,7 +1,7 @@
 # Track F42-05 Report — iOS 27 `Settings -> General -> About` 100% Bulletproof Push Fix
 
 **Target:** POCO X3 Pro (`vayu`, SM8150), iOS 27 (`arm64e -fno-ptrauth-returns`).  
-**Directory:** `/home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof/`  
+**Directory:** `/work/port/f42-work/f42_05_i27_about_bulletproof/`  
 **Constraints verified:** Zero phone touches, zero Codex runs, zero DualSense/gamepad code, zero secrets, `vayu_about27_mg_patch=0` by default.
 
 ---
@@ -42,10 +42,10 @@
 
 | File | Description |
 |---|---|
-| [vayu_f42_05_logic.h](file:///home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof/vayu_f42_05_logic.h) | Pure C11 zero-ObjC logic for all 6 fixes, touch tracker, row container geometry, split-view nav scoring, dual 450/900 ms recheck state machine, and real `statfs`/device formatters. |
-| [vayu_libprefs27.f42.m](file:///home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof/vayu_libprefs27.f42.m) | Clean ObjC ARC (`-fobjc-arc -Wall -Wextra -Werror`) source for `libprefs27.dylib`. |
-| [vayu_mg27_prologue.h](file:///home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof/vayu_mg27_prologue.h) | Standalone ARM64e PAC-safe prologue decoder/encoder (used only when explicit `vayu_about27_mg_patch=1`). |
-| [test_f42_05.c](file:///home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof/test_f42_05.c) | C11 ASan + UBSan unit test suite covering all 6 edge cases (`110 passed, 0 failed`). |
+| [vayu_f42_05_logic.h](vayu_f42_05_logic.h) | Pure C11 zero-ObjC logic for all 6 fixes, touch tracker, row container geometry, split-view nav scoring, dual 450/900 ms recheck state machine, and real `statfs`/device formatters. |
+| [vayu_libprefs27.f42.m](vayu_libprefs27.f42.m) | Clean ObjC ARC (`-fobjc-arc -Wall -Wextra -Werror`) source for `libprefs27.dylib`. |
+| [vayu_mg27_prologue.h](vayu_mg27_prologue.h) | Standalone ARM64e PAC-safe prologue decoder/encoder (used only when explicit `vayu_about27_mg_patch=1`). |
+| [test_f42_05.c](test_f42_05.c) | C11 ASan + UBSan unit test suite covering all 6 edge cases (`110 passed, 0 failed`). |
 
 ---
 
@@ -53,13 +53,13 @@
 
 ### Host C11 ASan + UBSan Verification (Executed)
 ```sh
-cd /home/vlad/brawl2/f42-work/f42_05_i27_about_bulletproof
+cd /work/port/f42-work/f42_05_i27_about_bulletproof
 python-zig cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I . test_f42_05.c -o test_f42_05 && ./test_f42_05
 # Output: test_f42_05: 110 passed, 0 failed
 ```
 
-### `macbuild` iOS 27 `arm64e` Build Command
+### `mac-host` iOS 27 `arm64e` Build Command
 ```sh
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 clang -arch arm64 -arch arm64e -fno-ptrauth-returns -dynamiclib -fobjc-arc \

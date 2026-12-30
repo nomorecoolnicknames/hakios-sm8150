@@ -6,7 +6,7 @@ Scope: Low-level interrupt controller, architected timer, watchdog (`TOPRGU` / `
 - **Meizu PRO 7** — `MT6757CD` (Helio P25, 8-core dual-cluster: 4×A53 + 4×A53)
 - **Meizu PRO 7 Plus** — `MT6799` (Helio X30, 10-core tri-cluster: 4×A35 + 4×A53 + 2×A73)
 
-HakiOS reference tree inspected: `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (commit `d8ec192 base`).
+HakiOS reference tree inspected: `build:/work/spill/i16-f12/tree/` (commit `d8ec192 base`).
 
 > [!IMPORTANT]
 > **Hardware safety / honesty note:** Only `MT6797` has a mainline Linux `mt6797.dtsi`. Meizu did **not** release official public kernel sources for PRO 7 (`MT6757CD`) or PRO 7 Plus (`MT6799`). Exact `GIC`/`sysirq` base addresses for `MT6757CD` and `MT6799` are marked **UNVERIFIED — extract from stock `boot.img` DTB** before writing any bootloader or XNU mapping. Do **not** guess MMIO addresses on live phones.
@@ -41,7 +41,7 @@ HakiOS reference tree inspected: `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (co
 
 ## 2. How HakiOS XNU Handles GIC, `vtimer_intid`, Timebase, SMP & Serial
 
-Inspected directly in `build:/mnt/rb3/hakios-spill/i16-f12/tree/`:
+Inspected directly in `build:/work/spill/i16-f12/tree/`:
 
 ### 2.1 GICv3 Only — No GICv2 Driver
 - There is **no GICv2 (`GICC_*` MMIO) driver** in this tree.
@@ -363,7 +363,7 @@ Verify and lock down these 7 values per phone:
 ---
 
 ## Sources
-- HakiOS XNU tree: `build:/mnt/rb3/hakios-spill/i16-f12/tree/` (`osfmk/arm64/gic_v3_irq.c`, `pexpert/arm/pe_fiq.c`, `pexpert/arm/pe_identify_machine.c`, `pexpert/arm/pe_serial.c`, `pexpert/pexpert/arm64/BCM2837.h`, `pexpert/pexpert/arm64/board_config.h`, `osfmk/arm/rtclock.c`).
+- HakiOS XNU tree: `build:/work/spill/i16-f12/tree/` (`osfmk/arm64/gic_v3_irq.c`, `pexpert/arm/pe_fiq.c`, `pexpert/arm/pe_identify_machine.c`, `pexpert/arm/pe_serial.c`, `pexpert/pexpert/arm64/BCM2837.h`, `pexpert/pexpert/arm64/board_config.h`, `osfmk/arm/rtclock.c`).
 - Mainline Linux: `arch/arm64/boot/dts/mediatek/mt6797.dtsi` (GICv3 `0x19000000`/`0x190c0000`, `sysirq` `0x10220620`/`0x10220690`, `watchdog` `0x10007000`, `uart0` `0x11002000`, `arm,armv8-timer`).
 - Mainline Linux: `drivers/irqchip/irq-mtk-sysirq.c` (`mtk_sysirq_set_type`, `INTPOL` bit polarity logic).
 - Mainline Linux: `drivers/watchdog/mtk_wdt.c` (`WDT_MODE`, `WDT_MODE_KEY = 0x22000000`, `WDT_LENGTH_KEY = 0x8`, `WDT_RST_RELOAD = 0x1971`, `WDT_SWRST_KEY = 0x1209`, 32,768 Hz / 512 ticks).

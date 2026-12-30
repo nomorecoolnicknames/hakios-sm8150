@@ -1,13 +1,13 @@
 # Track F47-04: AirDrop Part 3 — Complete `sharingd`/`rapportd` `idswake` Overlay + Native Cross-OS `vayu_airdrop_probe` CLI
 
-All deliverables live strictly in `/home/vlad/brawl2/f47-work/f47_04_airdrop_sharingd_probe/`. Live `build`, `macbuild`, and `gunwest` trees were inspected 100% read-only; all compilation, patching, and ramdisk-audit tests ran in ephemeral `/tmp` directories cleaned on exit. Zero phone/adb/fastboot commands were run; zero secrets (Apple IDs, emails, hashes, Wi-Fi passwords/PMKs, or raw MACs) appear in code, tests, or logs.
+All deliverables live strictly in `/work/port/f47-work/f47_04_airdrop_sharingd_probe/`. Live `build`, `mac-host`, and `phone-host` trees were inspected 100% read-only; all compilation, patching, and ramdisk-audit tests ran in ephemeral `/tmp` directories cleaned on exit. Zero phone/adb/fastboot commands were run; zero secrets (Apple IDs, emails, hashes, Wi-Fi passwords/PMKs, or raw MACs) appear in code, tests, or logs.
 
 ---
 
 ## 1. Root-Cause Audit: Why `sharingd` Still Got `EPERM (error=1)` on 3 `idswake` MachServices
 
 ### 1.1 Live Evidence (`i16_f46_airdrop_live2_5140.log`)
-In today's live `i16-f46` probe log (`gunwest:/home/gun/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log`), `init.c` mounted `/redwood/etc/airdrop-ld-f38` (`432 copied, 4 patched`), giving `sharingd` ownership of `com.apple.private.alloy.nearby-idswake` (which succeeded for `sharingd[99]` and expectedly returned `EPERM` for `rapportd[131]`). However, `sharingd[99]` STILL failed listener activation on **3 other `idswake` endpoints**:
+In today's live `i16-f46` probe log (`phone-host:/work/phone/vayu-claude/part4/f46-probe/i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log`), `init.c` mounted `/redwood/etc/airdrop-ld-f38` (`432 copied, 4 patched`), giving `sharingd` ownership of `com.apple.private.alloy.nearby-idswake` (which succeeded for `sharingd[99]` and expectedly returned `EPERM` for `rapportd[131]`). However, `sharingd[99]` STILL failed listener activation on **3 other `idswake` endpoints**:
 
 | Timestamp | Endpoint | Requestor | launchd Error | "already registered by owner" line? |
 |---|---|---|---|---|
@@ -18,8 +18,8 @@ In today's live `i16-f46` probe log (`gunwest:/home/gun/vayu-claude/part4/f46-pr
 
 ### 1.2 Full Plist Scan Findings (Stock iOS 16.5 + Live `triboot-f46` Ramdisk)
 We scanned every plist across:
-1. Stock iOS 16.5 `/System/Library/LaunchDaemons/*.plist`, `LaunchAgents`, `LaunchAngels`, `NanoLaunchDaemons`, and `/System/Library/xpc/launchd.plist` (`build:/mnt/forge/vlad/hakios/legacy/sysimage/rootfs/`).
-2. All 432 plists in `/redwood/LaunchDaemons/` and `/redwood/etc/airdrop-ld-f38/` inside `build:/mnt/rb3/hakios-spill/f46-probe/triboot-f46-i16-daily-flash.img`.
+1. Stock iOS 16.5 `/System/Library/LaunchDaemons/*.plist`, `LaunchAgents`, `LaunchAngels`, `NanoLaunchDaemons`, and `/System/Library/xpc/launchd.plist` (`build:/work/hakios/legacy/sysimage/rootfs/`).
+2. All 432 plists in `/redwood/LaunchDaemons/` and `/redwood/etc/airdrop-ld-f38/` inside `build:/work/spill/f46-probe/triboot-f46-i16-daily-flash.img`.
 
 **Exact findings:**
 - **NO other daemon plist claims those 3 `idswake` services** — not `com.apple.identityservicesd.plist` (which has 0 `idswake` `MachServices`), not `com.apple.rapportd.plist` (which only claims `nearby-idswake` in stock), nor any other LaunchDaemon/Agent/Angel.
@@ -55,8 +55,8 @@ We scanned every plist across:
 | 2-pass overlay patch + 432-daemon merged audit on `triboot-f46-i16-daily-flash.img` copy | `build`: `apply_f47_04_sharingd_overlay.py --overlay-dir ... --launchdaemons-dir ... --audit-dir ...` | **PASS** (`sharingd.plist` 2597 B -> 2826 B; 4/4 `idswake` owned solely by `com.apple.sharingd`, `audit_errors=0`; Pass 2: `changes=0`, `sha256sum -c` 4/4 OK) |
 | `vayu_airdrop_probe.i16` build & gate | `build`: `clang -target arm64-apple-ios16.5` + `iPhoneOS16.5.sdk` | **PASS** (69,411 B, `ARM64 ALL`, `platform ios` `sdk/minos 16.5`, `LC_CODE_SIGNATURE`, `text_pac_ret=0`, `text_pac_call=0`, full binary PAC=0) |
 | `vayu_airdrop_probe.mac13` build & gate | `build`: `clang -target arm64-apple-macos13.3` + `MacOSX13.3.sdk` | **PASS** (52,901 B, `ARM64 ALL`, `platform macos` `sdk/minos 13.3`, `LC_CODE_SIGNATURE`, `text_pac_ret=0`, `text_pac_call=0`, full binary PAC=0) |
-| `vayu_airdrop_probe.i27` build & gate | `macbuild`: `xcrun --sdk iphoneos clang -arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics -miphoneos-version-min=16.5` | **PASS** (52,624 B, `ARM64 E PAC00`, `platform ios` `minos 16.5`, `codesign --verify --strict` PASS, `llvm-objdump --macho -d --section=__TEXT,__text` & `otool -tV` `pac_ret=0 pac_call=0`; only linker-generated `__TEXT,__auth_stubs` contain `braa`, identical to all 9 F46-13 `arm64e pac0` binaries) |
-| Native Darwin live smoke run (`--timeout 2`) | `macbuild`: `vayu_airdrop_probe.mac13 --timeout 2` | **PASS** (`en0` & `awdl0` `UP,RUNNING,BROADCAST,MULTICAST` `mtu=1500` `fe80=yes`, `CFPreferencesCopyAppValue` OK, `DNSServiceBrowse` `flags=IncludeP2P(0x20000)` `START OK` + clean `SUMMARY:` exit 0) |
+| `vayu_airdrop_probe.i27` build & gate | `mac-host`: `xcrun --sdk iphoneos clang -arch arm64e -fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics -miphoneos-version-min=16.5` | **PASS** (52,624 B, `ARM64 E PAC00`, `platform ios` `minos 16.5`, `codesign --verify --strict` PASS, `llvm-objdump --macho -d --section=__TEXT,__text` & `otool -tV` `pac_ret=0 pac_call=0`; only linker-generated `__TEXT,__auth_stubs` contain `braa`, identical to all 9 F46-13 `arm64e pac0` binaries) |
+| Native Darwin live smoke run (`--timeout 2`) | `mac-host`: `vayu_airdrop_probe.mac13 --timeout 2` | **PASS** (`en0` & `awdl0` `UP,RUNNING,BROADCAST,MULTICAST` `mtu=1500` `fe80=yes`, `CFPreferencesCopyAppValue` OK, `DNSServiceBrowse` `flags=IncludeP2P(0x20000)` `START OK` + clean `SUMMARY:` exit 0) |
 
 ---
 
@@ -73,7 +73,7 @@ python3 apply_f47_04_sharingd_overlay.py \
 # 2. Build cross-OS probe binaries:
 # On build (Linux): produces vayu_airdrop_probe.i16 + vayu_airdrop_probe.mac13
 bash build_f47_04_probe.sh --target all --out-dir /path/to/out
-# On macbuild (Darwin): produces vayu_airdrop_probe.i27 (arm64e pac_ret=0 pac_call=0)
+# On mac-host (Darwin): produces vayu_airdrop_probe.i27 (arm64e pac_ret=0 pac_call=0)
 bash build_f47_04_probe.sh --target i27 --out-dir /path/to/out
 
 # 3. Run on device (read-only by default):

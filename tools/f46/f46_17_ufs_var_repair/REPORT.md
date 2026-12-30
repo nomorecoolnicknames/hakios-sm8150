@@ -1,18 +1,18 @@
 # F46-17: iOS 16.5 `/dev/ufs_var` HFSX Corruption (`Invalid record count (4, 368)`, exit 8) — Forensic Report & Safe Backup-First Repair
 
 - **Date:** 2026-12-23
-- **Target Device:** POCO X3 Pro (`vayu`, SM8150, `11cc4e72`) — Tri-Boot (iOS 16.5 + iOS 27 + macOS 13.4)
+- **Target Device:** POCO X3 Pro (`vayu`, SM8150, `<serial>`) — Tri-Boot (iOS 16.5 + iOS 27 + macOS 13.4)
 - **Constraints Honored:** 100% read-only against live trees, zero phone/ADB/fastboot actions, zero Codex/subagent calls, zero DualSense/gamepad code, zero secrets.
 
 ---
 
-## 1. Exact Verified UFS Geometry (`11cc4e72`, `/dev/block/sda`, 4096-byte LBA)
+## 1. Exact Verified UFS Geometry (`<serial>`, `/dev/block/sda`, 4096-byte LBA)
 
 Cross-verified across:
-- Live GPT dump (`gunwest:/home/gun/vayu-claude/part4/run-20261208/after-verify.log`)
-- Live kernel boot-args (`gunwest:/home/gun/vayu-claude/part4/f46-probe/i16-f45-coldboot/i16_f45_coldboot_5140.log:4118`)
-- Kernel/userland sources (`build:/mnt/rb3/hakios-spill/i16-f12/tree/bsd/dev/hakios.ufs.c`, `bsd/sys/hakios.ufs_area.h`, `ul/userland/src/var_store.c`)
-- Tri-Boot flash verifier (`gunwest:/home/gun/vayu-claude/part4/f45-probe/flash_f45_verified.py`)
+- Live GPT dump (`phone-host:/work/phone/vayu-claude/part4/run-20261208/after-verify.log`)
+- Live kernel boot-args (`phone-host:/work/phone/vayu-claude/part4/f46-probe/i16-f45-coldboot/i16_f45_coldboot_5140.log:4118`)
+- Kernel/userland sources (`build:/work/spill/i16-f12/tree/bsd/dev/hakios.ufs.c`, `bsd/sys/hakios.ufs_area.h`, `ul/userland/src/var_store.c`)
+- Tri-Boot flash verifier (`phone-host:/work/phone/vayu-claude/part4/f45-probe/flash_f45_verified.py`)
 
 ### 1.1 UFS LUN 0 (`/dev/block/sda`) Partition Map
 
@@ -40,7 +40,7 @@ Cross-verified across:
 
 ### 1.3 Zero-Overlap Proof Against Protected Tri-Boot Regions
 
-Proven formally in [`vayu_ufs_var_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/vayu_ufs_var_f46_logic.h) and verified by 87 unit assertions in [`test_f46_17.c`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/test_f46_17.c):
+Proven formally in [`vayu_ufs_var_f46_logic.h`](vayu_ufs_var_f46_logic.h) and verified by 87 unit assertions in [`test_f46_17.c`](test_f46_17.c):
 - `boot` (`/dev/block/sde49`): UFS **LUN 4** (completely separate LUN from `sda` LUN 0).
 - `ios27` boot slot (`sda34@6275072`, 16,384 blks): abs `sda` `55,854,848 .. 55,871,231` (**3,145,729-block / 12.00 GiB gap** below `ufs_var`).
 - `macos` boot slot (`sda35@3670016`, 16,383 blks): abs `sda` `44,861,184 .. 44,877,566` (**14,139,394-block gap** below `ufs_var`).
@@ -54,7 +54,7 @@ Proven formally in [`vayu_ufs_var_f46_logic.h`](file:///home/vlad/brawl2/f46-wor
 ## 2. Root Cause Analysis of `Invalid record count (4, 368)` (Exit 8)
 
 ### 2.1 Timeline from Live Logs
-- **`f36` & `f38` / `f38b`** (`gunwest:/home/gun/vayu-claude/part4/f38-probe/i16_f38*.txt`): `/dev/ufs_var` mounted successfully (`HFS Plus on /dev/ufs_var, as the last boot left it`), **HOWEVER every single one of the 6 logged boots reported:**
+- **`f36` & `f38` / `f38b`** (`phone-host:/work/phone/vayu-claude/part4/f38-probe/i16_f38*.txt`): `/dev/ufs_var` mounted successfully (`HFS Plus on /dev/ufs_var, as the last boot left it`), **HOWEVER every single one of the 6 logged boots reported:**
   ```
   vayu_hfs_clean_unmount=1: 368..1644 KB of transactions wait in the journal: HFS replays them at the mount, and nothing of the volume is touched here
   ```
@@ -71,7 +71,7 @@ Proven formally in [`vayu_ufs_var_f46_logic.h`](file:///home/vlad/brawl2/f46-wor
   fsck_hfs: it could not mend it (8)
   HFS Plus on /dev/ufs_var: Invalid argument: a memory filesystem instead, for this boot only (var_store's newest save read into it, and never saved)
   ```
-- Notably, this is the **second occurrence** of the identical failure mode on `11cc4e72` (first: `Invalid record count (4, 360)` before F11, documented in `rb-k33/notes/PHONE-RUNS.md:612`; second: `Invalid record count (4, 368)` between F38b and F43).
+- Notably, this is the **second occurrence** of the identical failure mode on `<serial>` (first: `Invalid record count (4, 360)` before F11, documented in `rb-k33/notes/PHONE-RUNS.md:612`; second: `Invalid record count (4, 368)` between F38b and F43).
 
 ### 2.2 Three Concrete Code Root Causes Found in `i16-f12`
 
@@ -87,60 +87,60 @@ Proven formally in [`vayu_ufs_var_f46_logic.h`](file:///home/vlad/brawl2/f46-wor
 
 ---
 
-## 3. Empirical Verification of Repair Tools (`macbuild` vs `build`)
+## 3. Empirical Verification of Repair Tools (`mac-host` vs `build`)
 
 Tested on synthetic 32 MiB case-sensitive Journaled HFSX volumes populated with `db/`, `mobile/Library/` (100–120 files), `containers/Data/`, `hakios/sms.db`, `.hakios-var-volume`, and injected Catalog B-tree `numRecords`/`leafRecords` corruption + `kHFSVolumeInconsistentBit=1`:
 
 | Host / Tool | Pre-Check (`-fn`) | Legacy (`-fy`) | Repair (`-f -r -y`) | Post-Verify (`-fn`) | Mount & Data Integrity |
 |---|---|---|---|---|---|
-| **`macbuild` (REAL Apple `/sbin/fsck_hfs` via `hdiutil` `/dev/rdiskN`)** | **exit 8** (`Invalid node structure (4, 1)`) | **exit 8** (could not verify) | **exit 0** (`Rebuilding catalog B-tree` -> repaired) | **exit 0** (`appears to be OK`) | **RO mount OK; 100% files + `sms.db` intact (`UNMOUNTED=1, INCONSISTENT=0`)** |
+| **`mac-host` (REAL Apple `/sbin/fsck_hfs` via `hdiutil` `/dev/rdiskN`)** | **exit 8** (`Invalid node structure (4, 1)`) | **exit 8** (could not verify) | **exit 0** (`Rebuilding catalog B-tree` -> repaired) | **exit 0** (`appears to be OK`) | **RO mount OK; 100% files + `sms.db` intact (`UNMOUNTED=1, INCONSISTENT=0`)** |
 | **`build` (Linux `/usr/sbin/fsck.hfsplus`, `hfsprogs 540.1`)** | **exit 8** (`Invalid leaf record count`) | **exit 0** (header-only) / **exit 8** (node error) | **exit 0** (`Rebuilding catalog B-tree` -> repaired) | **exit 0** (`appears to be OK`) | VHB verified (`UNMOUNTED=1, INCONSISTENT=0`); no Linux HFSX RO mount needed |
 
-**Recommendation:** Use **`macbuild` (real Apple `/sbin/fsck_hfs -f -r -y` + `hdiutil` + `mount -t hfs -o rdonly`)** as the primary offline repair host because:
+**Recommendation:** Use **`mac-host` (real Apple `/sbin/fsck_hfs -f -r -y` + `hdiutil` + `mount -t hfs -o rdonly`)** as the primary offline repair host because:
 1. It runs modern Apple `fsck_hfs` (matching iOS 16.5 HFSX semantics).
 2. It mounts the repaired working copy read-only to verify `/db`, `/mobile`, `/containers`, `/hakios`, `/jb` before any writeback.
-3. Disk space: `gunwest:/` has only **7.9 GiB** free, whereas raw `ufs_var` is `11.88 GiB` (~79% empty zeroes -> **~1.5–2.5 GiB** with `zstd -3`!). `macbuild` has **34 GiB** free and `build:/mnt/rb3` has **61 GiB** free.
+3. Disk space: `phone-host:/` has only **7.9 GiB** free, whereas raw `ufs_var` is `11.88 GiB` (~79% empty zeroes -> **~1.5–2.5 GiB** with `zstd -3`!). `mac-host` has **34 GiB** free and `build:/mnt/rb3` has **61 GiB** free.
 
 ---
 
 ## 4. Deliverables & Verification Results
 
-All deliverables are in `/home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/`:
+All deliverables are in `/work/port/f46-work/f46_17_ufs_var_repair/`:
 
-1. [`vayu_ufs_var_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/vayu_ufs_var_f46_logic.h) — Freestanding C11 UFS bounds/overlap guard proving zero overlap with `boot` (LUN 4), `sda32`, `sda34@6275072`, `sda35@3670016`, `sda35@3686399`, `sda33@2097151`, `var_store`, and `flash_stage`, plus HFSX VHB classifier, `fsck_hfs` exit-code recovery state machine (`vayu_var_fsck_r=1`), and clean-unmount handshake transitions.
-2. [`test_f46_17.c`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/test_f46_17.c) — Compiled and executed with **0 warnings, 87/87 passed, 0 failed** under BOTH:
+1. [`vayu_ufs_var_f46_logic.h`](vayu_ufs_var_f46_logic.h) — Freestanding C11 UFS bounds/overlap guard proving zero overlap with `boot` (LUN 4), `sda32`, `sda34@6275072`, `sda35@3670016`, `sda35@3686399`, `sda33@2097151`, `var_store`, and `flash_stage`, plus HFSX VHB classifier, `fsck_hfs` exit-code recovery state machine (`vayu_var_fsck_r=1`), and clean-unmount handshake transitions.
+2. [`test_f46_17.c`](test_f46_17.c) — Compiled and executed with **0 warnings, 87/87 passed, 0 failed** under BOTH:
    - `gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -fsanitize=address,undefined -O2`
    - `clang -std=c11 -Wall -Wextra -Werror -Wpedantic -fsanitize=address,undefined -O2`
-3. [`repair_ufs_var_safe.py`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/repair_ufs_var_safe.py) — Safe backup-first offline repair script (default dry-run/no-write; explicit `--apply --confirm-ufs-var-write` dual lock; battery >= 3.60 V check; 5 protected sentinel SHA-256 checks before & after; 100% `BLKFLSBUF` SHA-256 readback verification; `--backup-only`, `--repair-image`, `--apply-image` for split `gunwest` + `macbuild` workflow).
+3. [`repair_ufs_var_safe.py`](repair_ufs_var_safe.py) — Safe backup-first offline repair script (default dry-run/no-write; explicit `--apply --confirm-ufs-var-write` dual lock; battery >= 3.60 V check; 5 protected sentinel SHA-256 checks before & after; 100% `BLKFLSBUF` SHA-256 readback verification; `--backup-only`, `--repair-image`, `--apply-image` for split `phone-host` + `mac-host` workflow).
    - `--self-test` **PASS** on `build` (Linux `fsck.hfsplus`: `pre_rc=8 -> repair_rc=0 -> verify_rc=0`, 8 overlaps rejected, simulated writeback + 100% SHA-256 readback + sentinels MATCH).
-   - `--self-test` **PASS** on `macbuild` (real Apple `/sbin/fsck_hfs` + `hdiutil` + `mount -t hfs -o rdonly`: `pre_rc=8 -> repair_rc=0 -> verify_rc=0, tree_ok=True`, 100/100 files + `sms.db` intact, simulated writeback + 100% SHA-256 readback + sentinels MATCH).
-4. [`apply_f46_17_ufs_var_init.py`](file:///home/vlad/brawl2/f46-work/f46_17_ufs_var_repair/apply_f46_17_ufs_var_init.py) — Brace-checked, 2-pass idempotent opt-in patcher for `i16-f12` (`ul/userland/src/{var_hfs.h,init.c}` + optional `tree/bsd/dev/{hakios.ufs.c,vayu_usbnet_ecm.c}`).
-   - Verified `--check` (READ-ONLY) against live `build:/mnt/rb3/hakios-spill/i16-f12`: `check_ok` on all 4 files (zero mutations).
+   - `--self-test` **PASS** on `mac-host` (real Apple `/sbin/fsck_hfs` + `hdiutil` + `mount -t hfs -o rdonly`: `pre_rc=8 -> repair_rc=0 -> verify_rc=0, tree_ok=True`, 100/100 files + `sms.db` intact, simulated writeback + 100% SHA-256 readback + sentinels MATCH).
+4. [`apply_f46_17_ufs_var_init.py`](apply_f46_17_ufs_var_init.py) — Brace-checked, 2-pass idempotent opt-in patcher for `i16-f12` (`ul/userland/src/{var_hfs.h,init.c}` + optional `tree/bsd/dev/{hakios.ufs.c,vayu_usbnet_ecm.c}`).
+   - Verified `--check` (READ-ONLY) against live `build:/work/spill/i16-f12`: `check_ok` on all 4 files (zero mutations).
    - Verified 2-pass idempotency on `/tmp` copy: Pass 1 patched all 4 files cleanly, Pass 2 reported `already_patched` with byte-identical SHA-256 hashes.
 
 ---
 
 ## 5. Step-by-Step Safe Execution Instructions (For Orchestrator, Phone in TWRP)
 
-Because `gunwest` has 7.9 GiB free and connects to `11cc4e72` over USB, while `macbuild` (`192.168.5.2`) has real Apple `fsck_hfs` + 34 GiB free:
+Because `phone-host` has 7.9 GiB free and connects to `<serial>` over USB, while `mac-host` (`local address`) has real Apple `fsck_hfs` + 34 GiB free:
 
-### Step 1 & 2 — Pre-Flight + Compressed Raw Backup on `gunwest` (ZERO phone writes)
+### Step 1 & 2 — Pre-Flight + Compressed Raw Backup on `phone-host` (ZERO phone writes)
 ```bash
-# Copy script to gunwest, ensure 11cc4e72 is in TWRP recovery (battery >= 3.60 V)
+# Copy script to phone-host, ensure <serial> is in TWRP recovery (battery >= 3.60 V)
 python3 repair_ufs_var_safe.py \
-  --device 11cc4e72 \
-  --backup-dir /home/gun/vayu-claude/part4/backups/pre-f46-ufs-var \
+  --device <serial> \
+  --backup-dir /work/phone/vayu-claude/part4/backups/pre-f46-ufs-var \
   --backup-only
 ```
 This verifies:
-- `11cc4e72` in TWRP, battery >= `3.60 V`, `/dev/block/by-name/darwin -> /dev/block/sda33` (`25,770,831,872 B`)
+- `<serial>` in TWRP, battery >= `3.60 V`, `/dev/block/by-name/darwin -> /dev/block/sda33` (`25,770,831,872 B`)
 - All 5 protected sentinels (`sda34@6275072`, `sda35@3670016`, `sda35@3686399` `dc7795f38b48f1e6...`, `sda33@2097151`, `sda33@2621440`)
 - Streams `sda33@3145728` (`3,113,209` blocks = `12,751,704,064 B`) -> `ufs_var_sda33_lba3145728_pre_f46.raw.zst`, computes raw SHA-256, and verifies decompress-back matches raw SHA-256 100%.
 
-### Step 3 — Repair Working Copy on `macbuild` with Real Apple `fsck_hfs -f -r -y`
+### Step 3 — Repair Working Copy on `mac-host` with Real Apple `fsck_hfs -f -r -y`
 ```bash
-# Transfer ufs_var_sda33_lba3145728_pre_f46.raw.zst to macbuild:/tmp/f46_var_work/
-# On macbuild:
+# Transfer ufs_var_sda33_lba3145728_pre_f46.raw.zst to mac-host:/tmp/f46_var_work/
+# On mac-host:
 zstd -d ufs_var_sda33_lba3145728_pre_f46.raw.zst -o ufs_var_work.raw
 python3 repair_ufs_var_safe.py --repair-image ufs_var_work.raw --json-out repair_outcome.json
 # Verify repair_outcome.json shows:
@@ -151,15 +151,15 @@ zstd -3 -T0 ufs_var_work.raw -o ufs_var_repaired_f46.raw.zst
 ```
 **Contingency:** If real Apple `fsck_hfs -f -r -y` STILL fails (exit != 0) on node 368:
 - **DO NOT write back.** The untouched raw backup stays safe in `pre-f46-ufs-var/`, and `var_store` slot 1 (gen 68) on `sda33@2621440` is completely untouched.
-- Fallback option: create a fresh 12,751,704,064-byte HFSX volume (`newfs_hfs -s -J -b 4096 -v Data`) on `macbuild`, verify with `fsck_hfs -fn` (exit 0), write back with `--apply-image`, and boot once with `var_hfs=1 var_import=1` (matching `PHONE-RUNS.md:612`) to cleanly re-import `var_store` gen 68 + restore `/var/jb` and `/var/hakios`.
+- Fallback option: create a fresh 12,751,704,064-byte HFSX volume (`newfs_hfs -s -J -b 4096 -v Data`) on `mac-host`, verify with `fsck_hfs -fn` (exit 0), write back with `--apply-image`, and boot once with `var_hfs=1 var_import=1` (matching `PHONE-RUNS.md:612`) to cleanly re-import `var_store` gen 68 + restore `/var/jb` and `/var/hakios`.
 
-### Step 4 — Verified Writeback to `11cc4e72` (ONLY After Step 3 PASS & Vlad's OK)
+### Step 4 — Verified Writeback to `<serial>` (ONLY After Step 3 PASS & Vlad's OK)
 ```bash
-# Copy ufs_var_repaired_f46.raw.zst back to gunwest:/home/gun/vayu-claude/part4/backups/pre-f46-ufs-var/
+# Copy ufs_var_repaired_f46.raw.zst back to phone-host:/work/phone/vayu-claude/part4/backups/pre-f46-ufs-var/
 # Read REPAIRED_SHA from repair_outcome.json ("repaired_sha256")
 python3 repair_ufs_var_safe.py \
-  --device 11cc4e72 \
-  --apply-image /home/gun/vayu-claude/part4/backups/pre-f46-ufs-var/ufs_var_repaired_f46.raw.zst \
+  --device <serial> \
+  --apply-image /work/phone/vayu-claude/part4/backups/pre-f46-ufs-var/ufs_var_repaired_f46.raw.zst \
   --expected-sha256 <REPAIRED_SHA> \
   --apply --confirm-ufs-var-write
 ```

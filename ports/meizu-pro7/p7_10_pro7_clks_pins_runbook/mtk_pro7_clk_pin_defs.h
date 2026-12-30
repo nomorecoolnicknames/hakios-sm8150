@@ -5,22 +5,22 @@
  * and GPIO pinmux definitions & freestanding C11 helpers.
  *
  * Primary verified sources (read-only audit, zero guessing):
- *   [K1] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
- *   [K2] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
- *   [K3] n8n:/srv/forge/android/pro7s-kernel-lts44/include/dt-bindings/clock/mt6757-clk.h
- *   [K4] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/gpio/mt6757/mtk_gpio_base.h
- *   [K5] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/gpio/mt6757/mtk_gpio_base.c
- *   [K6] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/include/mt-plat/mt6757/include/mach/gpio_const.h
- *   [K7] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/pinctrl/mediatek/pinctrl-mtk-mt6757.h
- *   [K8] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/include/mt-plat/mt6757/include/mach/mt6355_hw.h
- *   [K9] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/pmic/mt6355/v1/regulator_codegen.c
- *  [K10] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/lcm/rm67162_hvga_vdo_m1791/rm67162_hvga_vdo_m1791.c
- *  [K11] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/lcm/d53g_fhd_dsi_cmd_sec/d53g_fhd_dsi_cmd_sec.c
- *  [K12] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/mu3d/hal/ssusb_sifslv_ippc_c_header.h
- *  [K13] n8n:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/connectivity/common/common_main/mt6757/include/mtk_wcn_consys_hw.h
- *   [D1] /home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts
- *   [D2] /home/vlad/brawl2/meizu-ios-research/pro7s-a15-mt6757.dtsi
- *   [D3] /home/vlad/brawl2/meizu-ios-research/pro7s-a15-board.dts
+ *   [K1] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757.c
+ *   [K2] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/clk/mediatek/clk-mt6757-pg.c
+ *   [K3] lab-host:/srv/forge/android/pro7s-kernel-lts44/include/dt-bindings/clock/mt6757-clk.h
+ *   [K4] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/gpio/mt6757/mtk_gpio_base.h
+ *   [K5] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/gpio/mt6757/mtk_gpio_base.c
+ *   [K6] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/include/mt-plat/mt6757/include/mach/gpio_const.h
+ *   [K7] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/pinctrl/mediatek/pinctrl-mtk-mt6757.h
+ *   [K8] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/include/mt-plat/mt6757/include/mach/mt6355_hw.h
+ *   [K9] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/pmic/mt6355/v1/regulator_codegen.c
+ *  [K10] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/lcm/rm67162_hvga_vdo_m1791/rm67162_hvga_vdo_m1791.c
+ *  [K11] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/lcm/d53g_fhd_dsi_cmd_sec/d53g_fhd_dsi_cmd_sec.c
+ *  [K12] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/mu3d/hal/ssusb_sifslv_ippc_c_header.h
+ *  [K13] lab-host:/srv/forge/android/pro7s-kernel-lts44/drivers/misc/mediatek/connectivity/common/common_main/mt6757/include/mtk_wcn_consys_hw.h
+ *   [D1] /work/port/meizu-ios-research/pro7s-stock-boot-dtb.dts
+ *   [D2] /work/port/meizu-ios-research/pro7s-a15-mt6757.dtsi
+ *   [D3] /work/port/meizu-ios-research/pro7s-a15-board.dts
  *
  * NOTE: Standard MediaTek CG polarity (unless marked INVERSE):
  *   bit = 1 -> clock GATED (OFF / power-down)

@@ -42,8 +42,8 @@ _SHA256_LINE_RE = re.compile(r"^([0-9a-fA-F]{64})\s+(\d+)\s+(.+)$")
 DEFAULT_EYES_SEARCH_PATHS = (
     os.environ.get("EYES_PY", ""),
     os.path.expanduser("~/vayu-claude/eyes/eyes.py"),
-    "/home/vlad/brawl2/rb-k33/notes/b-eyes/eyes/eyes.py",
-    "/home/vlad/brawl2/rb-k33/notes/b-i27b/eyes/eyes.py",
+    "/work/port/rb-k33/notes/b-eyes/eyes/eyes.py",
+    "/work/port/rb-k33/notes/b-i27b/eyes/eyes.py",
 )
 
 

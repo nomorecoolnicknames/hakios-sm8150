@@ -1,17 +1,17 @@
 # Task F46-07 — macOS 13.4 Black Wallpaper & Metal `VTMTSComputeFunction declares 202 > 64` Root Cause & Fix
 
-**Deliverables directory:** [`/home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/`](file:///home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/)  
+**Deliverables directory:** [`/work/port/f46-work/f46_07_mac13_wallpaper/`](.)  
 **Live evidence & trees audited (strictly read-only):**
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`43,621` lines, `6.52 MB`)
-- `gunwest:/home/gun/vayu-claude/part4/f45-probe/mac13-f45-shaders.json` (`562` cached entries: `548` `.stage`, `14` `.kernel`)
-- [`HakiosMetal-Dock-196.log`](file:///home/vlad/brawl2/reports/mfix/audio/round2/phone/macos/pull-aq60/tree/private/var/tmp/HakiosMetal-Dock-196.log) (working `aq60` Ventura wallpaper baseline)
-- `build:/mnt/rb3/hakios-spill/f45-work/f10-mac-ul-f45/` (source tree that built `mac13-f45`'s `HakiosMetal.bundle`)
-- `build:/mnt/rb3/hakios-spill/f45-work/mac13-f45-out/HakiosMetal.bundle` (`8,861,464 B`, md5 `59bc54e24970ad7d67ee8f160a58d61d`)
-- `build:/mnt/rb3/hakios-spill/f45-work/mac13_f45_cmdline.txt` (`3,417 B`), `pack_mac13_f45.py`
-- `build:/mnt/forge/vlad/hakios/w0/t1-spc-ssa/userland/src/HakiosMetalCA.m` (reference `B-SHADE` / `B-MGFX` boot-arg forwarding)
-- `macbuild:~/hakios-build/` (verified macOS 27.0.1 / `MacOSX27.2.sdk` only — `mac13-f45`'s `HakiosMetal.bundle` is cross-built on `build` against `MacOSX13.3.sdk` + Mesa 25.0.7)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-run/mac13_f45_5140.log` (`43,621` lines, `6.52 MB`)
+- `phone-host:/work/phone/vayu-claude/part4/f45-probe/mac13-f45-shaders.json` (`562` cached entries: `548` `.stage`, `14` `.kernel`)
+- `HakiosMetal-Dock-196.log` (working `aq60` Ventura wallpaper baseline)
+- `build:/work/spill/f45-work/f10-mac-ul-f45/` (source tree that built `mac13-f45`'s `HakiosMetal.bundle`)
+- `build:/work/spill/f45-work/mac13-f45-out/HakiosMetal.bundle` (`8,861,464 B`, md5 `59bc54e24970ad7d67ee8f160a58d61d`)
+- `build:/work/spill/f45-work/mac13_f45_cmdline.txt` (`3,417 B`), `pack_mac13_f45.py`
+- `build:/work/hakios/w0/t1-spc-ssa/userland/src/HakiosMetalCA.m` (reference `B-SHADE` / `B-MGFX` boot-arg forwarding)
+- `mac-host:~/hakios-build/` (verified macOS 27.0.1 / `MacOSX27.2.sdk` only — `mac13-f45`'s `HakiosMetal.bundle` is cross-built on `build` against `MacOSX13.3.sdk` + Mesa 25.0.7)
 
-**Compliance:** Zero mutations to live `build`/`macbuild` trees (all builds & tests ran in temp `/tmp/f46_07_*` scratch directories cleaned up automatically on exit); zero Codex; zero subagents; zero phone/adb/fastboot commands; zero secrets; all runtime behavior opt-in (`default 0`).
+**Compliance:** Zero mutations to live `build`/`mac-host` trees (all builds & tests ran in temp `/tmp/f46_07_*` scratch directories cleaned up automatically on exit); zero Codex; zero subagents; zero phone/adb/fastboot commands; zero secrets; all runtime behavior opt-in (`default 0`).
 
 ---
 
@@ -24,7 +24,7 @@
    - Inspecting `setenv(` across the entire `10,565`-line `f10-mac-ul-f45/userland/src/HakiosMetalCA.m` (and `strings` on `mac13-f45-out/HakiosMetal.bundle/Contents/MacOS/HakiosMetal`) confirms **zero** `setenv("HAKIOS_METAL_CC", ...)` and **zero** `setenv("HAKIOS_METAL_RT_BARRIER", ...)` calls existed in the binary!
 2. **Exact live log proof (`mac13_f45_5140.log` vs working `aq60` `HakiosMetal-Dock-196.log`):**
 
-| Observable | Working `aq60` ([`HakiosMetal-Dock-196.log`](file:///home/vlad/brawl2/reports/mfix/audio/round2/phone/macos/pull-aq60/tree/private/var/tmp/HakiosMetal-Dock-196.log)) | Broken `mac13-f45` (`mac13_f45_5140.log`) |
+| Observable | Working `aq60` (`HakiosMetal-Dock-196.log`) | Broken `mac13-f45` (`mac13_f45_5140.log`) |
 |---|---|---|
 | `metal_cc=` boot-arg line | `L1`: `metal_cc=220: the compiler's switches` | **ABSENT** (despite `metal_cc=255` in cmdline!) |
 | `metal_rt_barrier=` line | `L2`: `metal_rt_barrier=1: draws sampling their own target...` | **ABSENT** (despite `metal_rt_barrier=1` in cmdline!) |
@@ -46,7 +46,7 @@
 3. **Shader cache impact:** Because `compiler.cpp:1609` mixes `compilerSwitches()` into `stageCacheName()` / `kernelCacheName()` when `metal_cc != 0`, all 14 `.kernel` files harvested in `mac13-f45-shaders.json` were compiled with `metal_cc=0` (53 resources, broken). With `metal_cc` forwarded, new `.kernel`/`.stage` entries will automatically file under separate cache hashes and never collide with the broken `cc=0` kernels!
 4. **Boot-arg note (`metal_cc=220` vs `metal_cc=255`) & `pack_mac13_f45.py` hygiene:**
    - Both **`metal_cc=220`** (`0xDC` = `0x04|0x08|0x10|0x40|0x80`, phone-proven on `aq49a`/`aq60`) and **`metal_cc=255`** (`0xFF`, adding `0x01` null-sample folding, `0x02` dead-scratch drop, `0x20` compute wave128) cleanly compile and prune our real 205-FC AIR shader test (`4 -> 3 resources`, `pvtmem 512 -> 0`). For minimum risk on the first `mac13-f46` probe, **`metal_cc=220`** is the exact bitmask proven on `aq49a`/`aq60` (while `metal_cc=255` is also fully supported).
-   - Also ensure `pack_mac13_f46.py` passes `--metal-bundle` pointing to the newly built F46-07 `HakiosMetal.bundle` (note `pack_mac13_f45.py:80` still had `DEFAULT_METAL_BUNDLE = "/mnt/rb3/hakios-spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle"`).
+   - Also ensure `pack_mac13_f46.py` passes `--metal-bundle` pointing to the newly built F46-07 `HakiosMetal.bundle` (note `pack_mac13_f45.py:80` still had `DEFAULT_METAL_BUNDLE = "/work/spill/f10-mac/ul/userland/obj-macos/HakiosMetal.bundle"`).
 
 ---
 
@@ -54,10 +54,10 @@
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_wallpaper_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/vayu_mac13_wallpaper_f46_logic.h) | Pure freestanding C11/C++17 policy header: `metal_cc` bit definitions, whole-token last-wins `kern.bootargs` parser (`metal_cc=`, `metal_rt_barrier=`, `macos_fb_fetch_null=`), `SET`/`UNSET`/`KEEP` env reconciliation, FC capacity/truncation/sorted-uniqueness guards, `MTLDataType` byte widths, wallpaper pixel-format matrix, and bit-summary formatter. |
-| [`apply_f46_07_mac13_wallpaper.py`](file:///home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/apply_f46_07_mac13_wallpaper.py) | 2-pass idempotent, C/ObjC brace-checked, sentinel-guarded patcher (`8` hunks in `HakiosMetalCA.m` + prerequisite verifier for `F43-09`/`F44-03`/`F45-02` T5+T6 markers). |
-| [`build_f46_07_mac13_metal.sh`](file:///home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/build_f46_07_mac13_metal.sh) | Self-contained scratch build & E2E verification script on `build` (non-destructive `/tmp` scratch copy, 2-pass idempotency, macOS 13.4 `arm64` `libair.a` + `HakiosMetal.bundle` against `MacOSX13.3.sdk`, Mach-O/codesign/symbol/string checks, real 205-FC AIR compute shader compilation & resource pruning test, and 266-test `hakios-metal` suite). |
-| [`test_f46_07.c`](file:///home/vlad/brawl2/f46-work/f46_07_mac13_wallpaper/test_f46_07.c) | C11 ASan+UBSan host unit test suite (`92` assertions) + C++17 header syntax check. |
+| [`vayu_mac13_wallpaper_f46_logic.h`](vayu_mac13_wallpaper_f46_logic.h) | Pure freestanding C11/C++17 policy header: `metal_cc` bit definitions, whole-token last-wins `kern.bootargs` parser (`metal_cc=`, `metal_rt_barrier=`, `macos_fb_fetch_null=`), `SET`/`UNSET`/`KEEP` env reconciliation, FC capacity/truncation/sorted-uniqueness guards, `MTLDataType` byte widths, wallpaper pixel-format matrix, and bit-summary formatter. |
+| [`apply_f46_07_mac13_wallpaper.py`](apply_f46_07_mac13_wallpaper.py) | 2-pass idempotent, C/ObjC brace-checked, sentinel-guarded patcher (`8` hunks in `HakiosMetalCA.m` + prerequisite verifier for `F43-09`/`F44-03`/`F45-02` T5+T6 markers). |
+| [`build_f46_07_mac13_metal.sh`](build_f46_07_mac13_metal.sh) | Self-contained scratch build & E2E verification script on `build` (non-destructive `/tmp` scratch copy, 2-pass idempotency, macOS 13.4 `arm64` `libair.a` + `HakiosMetal.bundle` against `MacOSX13.3.sdk`, Mach-O/codesign/symbol/string checks, real 205-FC AIR compute shader compilation & resource pruning test, and 266-test `hakios-metal` suite). |
+| [`test_f46_07.c`](test_f46_07.c) | C11 ASan+UBSan host unit test suite (`92` assertions) + C++17 header syntax check. |
 
 ### Exact Hunks Applied to `userland/src/HakiosMetalCA.m`
 1. **`F46_07_METAL_BOOTARGS_HELPER`** (after `hm_bootargs()`, `L157`): Adds `hm_f46_parse_u32_token()`, `hm_f46_format_cc_bits()`, `hm_f46_init_metal_bootargs_once()` (`dispatch_once` whole-token last-wins parser forwarding `metal_cc=` -> `HAKIOS_METAL_CC` and `metal_rt_barrier=` -> `HAKIOS_METAL_RT_BARRIER`, supporting both decimal & `0x` hex, `/private/var/tmp/HakiosMetal.args` overrides, and explicit `=0` `unsetenv`), `hm_rt_barrier()`, and `_Atomic unsigned long long hm_render_barrier_calls`.
@@ -100,8 +100,8 @@
 
 ## 4. Integration Steps for `mac13-f46`
 
-1. On `build`, run `build_f46_07_mac13_metal.sh` with `KEEP_OUT_DIR=/mnt/rb3/hakios-spill/f46-work/mac13-f46-out` (keeping live `f10-mac-ul-f45` untouched, or applying `apply_f46_07_mac13_wallpaper.py --apply` to the new `f46` working tree).
-2. Pack `mac13-f46` explicitly passing `--metal-bundle /mnt/rb3/hakios-spill/f46-work/mac13-f46-out/HakiosMetal.bundle` (and do NOT seed the broken `cc=0` `.kernel` files from `mac13-f45-shaders`, though `stageCacheName` already separates `cc!=0` keys automatically).
+1. On `build`, run `build_f46_07_mac13_metal.sh` with `KEEP_OUT_DIR=/work/spill/f46-work/mac13-f46-out` (keeping live `f10-mac-ul-f45` untouched, or applying `apply_f46_07_mac13_wallpaper.py --apply` to the new `f46` working tree).
+2. Pack `mac13-f46` explicitly passing `--metal-bundle /work/spill/f46-work/mac13-f46-out/HakiosMetal.bundle` (and do NOT seed the broken `cc=0` `.kernel` files from `mac13-f45-shaders`, though `stageCacheName` already separates `cc!=0` keys automatically).
 3. Boot-args: keep `metal_rt_barrier=1 macos_fb_fetch_null=1` and set **`metal_cc=220`** (exact `aq49a`/`aq60` phone-proven Ventura wallpaper bitmask; optionally A/B `metal_cc=255` in a follow-up single-variable run).
 4. Expected live log confirmation on `mac13-f46` boot:
    - `HakiosMetal[Dock ...]: metal_cc=220 (0xdc): the compiler's switches [scratch_ssa,full_fc_1024,scratch_objects,resource_constants,fc_defined_cast]`

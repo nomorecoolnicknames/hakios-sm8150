@@ -1,10 +1,10 @@
 # Track F47-10: Deep Forensic Live Log Audit of All Three Fresh `f46` Boots (`i16-f46`, `i27-f46`, `mac13-f46`)
 
-**Audit mode:** 100% read-only against `gunwest:/home/gun/vayu-claude/part4/f46-probe/` and local source trees in `/home/vlad/brawl2/`. Zero phone/adb/fastboot commands, zero Codex, zero secrets.
+**Audit mode:** 100% read-only against `phone-host:/work/phone/vayu-claude/part4/f46-probe/` and local source trees in `/work/port/`. Zero phone/adb/fastboot commands, zero Codex, zero secrets.
 
 ## 1. Audited Live Logs
 
-| OS / Run | File on `gunwest` | Size | Lines | Consecutive Exact Dup Lines | Window / Notes |
+| OS / Run | File on `phone-host` | Size | Lines | Consecutive Exact Dup Lines | Window / Notes |
 | --- | --- | ---: | ---: | ---: | --- |
 | **iOS 16.5 (`i16-f46` live2)** | `i16-f46-airdrop-live2/i16_f46_airdrop_live2_5140.log` | 2,667,292 B | 27,997 | 103 (0.4%) | AirDrop/Camera live run; ends in `vayu_cam_05x` storm |
 | **iOS 16.5 (`i16-f46` coldboot)** | `i16-f46-coldboot/i16_f46_coldboot_5140.log` | 984,569 B | 10,185 | — | Coldboot verify (clean shutdown via `recovery` cmd) |
@@ -135,21 +135,21 @@
 ## 4. Ranked Actionable Fixes for `f47` (with Exact Paths & Line Numbers)
 
 1. **[P0 · macOS 13] Fix `bluetoothd` 16× `reason=718` crash-loop (`0x200c` status `0x12`):**
-   - **Root cause:** `vayu-bt` `leinit` (`0x200c(0)` → `0x2005` random addr → `0x200b`) ran on iOS `kctl` (`i16_live2` `L10421–L10491`, status `0`) but **skipped macOS `tty` `0x200b`** (`mac13` `L14472–L14480`, status `0x12`). Also `vayu_bt_vsc_dup=16` is present on iOS 16 ([test_f46_12.c:95](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/test_f46_12.c#L95)) but missing from `mac13` ([test_f46_12.c:239-260](file:///home/vlad/brawl2/f46-work/f46_12_release_integrator/test_f46_12.c#L239-L260)).
+   - **Root cause:** `vayu-bt` `leinit` (`0x200c(0)` → `0x2005` random addr → `0x200b`) ran on iOS `kctl` (`i16_live2` `L10421–L10491`, status `0`) but **skipped macOS `tty` `0x200b`** (`mac13` `L14472–L14480`, status `0x12`). Also `vayu_bt_vsc_dup=16` is present on iOS 16 ([test_f46_12.c:95](../../f46/f46_12_release_integrator/test_f46_12.c)) but missing from `mac13` ([test_f46_12.c:239-260](../../f46/f46_12_release_integrator/test_f46_12.c)).
    - **Fix:** Trigger the `leinit` sequence (`0x2005` static-random addr before `0x200b`) on the `tty` HCI path in `vayu-bt`, and add `vayu_bt_vsc_dup=16` to `mac13` boot-args. Immediately eliminates **15,170 log lines (25.3%)**, 16× restarts, and significant CPU/thermal/power load!
 2. **[P0 · iOS 16.5] Fix `libnfcrestore.dylib` `nfcd` parking failure (15× `exit(1)` crash-loop):**
    - **Evidence:** `MiniAppleStockholm` fired `quiescing refusal logs` (`L259`), yet `libnfcrestore` never printed `parking nfcd`.
-   - **Exact code:** [apply_f46_15_i16_fixes.py:865-912](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/apply_f46_15_i16_fixes.py#L865-L912) & [vayu_i16_f46_15_logic.h:582-615](file:///home/vlad/brawl2/f46-work/f46_15_i16_fp_nfcd_power/vayu_i16_f46_15_logic.h#L582-L615). Only `IOConnectCallScalarMethod` (selector `1u`) and `exit()` are interposed.
+   - **Exact code:** [apply_f46_15_i16_fixes.py:865-912](../../f46/f46_15_i16_fp_nfcd_power/apply_f46_15_i16_fixes.py) & [vayu_i16_f46_15_logic.h:582-615](../../f46/f46_15_i16_fp_nfcd_power/vayu_i16_f46_15_logic.h). Only `IOConnectCallScalarMethod` (selector `1u`) and `exit()` are interposed.
    - **Fix:** Verify `kStockholmSetDownloadRequest` selector value in `MiniAppleStockholm.cpp` (`apply_f46_15_i16_fixes.py:598-619`), add interposers for `IOConnectCallMethod` and `_exit()` (plus log when `exit(status)` is called with `dl_refusals_total == 0` so we see why it bypassed the gate).
 3. **[P0 · macOS 13] Root-cause & stop `ControlCenter` 17-PID crash-loop (every 5.65 s):**
    - **Evidence:** Every instance fails with `-[MPDisplay bucketizeDisplayModes] -- Failed to find enough (0 of 4) valid modes.`, `[display] [1] get brightness failed`, `[display] [1] get preset brightness lock failed`, and `NSCocoaErrorDomain Code=4099` (also check `WindowServer` `ColorSyncUtilsUpdateDisplayProfiles NULL` and `CGLayerKit called back with no connection`).
    - **Fix:** Publish ≥4 valid display modes / brightness service response in `MiniIOMobileFramebuffer` / `DisplayServices` shim for macOS 13 so `ControlCenter` stops respawning every 5.65 s and burning CPU/battery (major contributor to the **1.31 A** drain!).
 4. **[P0 · iOS 16.5] Stop `vayu_cam_05x` tight `RequestStreams` retry storm (`1,194×` + `1,195×` lines):**
-   - **Exact code:** [camera_device.c:1715](file:///home/vlad/brawl2/hackios-xnu-userland-vayu/userland/src/camera_device.c#L1715) (and `MultipleOutputSupportEnabled` at [camera_device.c:295](file:///home/vlad/brawl2/hackios-xnu-userland-vayu/userland/src/camera_device.c#L295)); patched by [apply_f46_09_i16_camera_05x.py](file:///home/vlad/brawl2/f46-work/f46_09_i16_camera_05x_pill/apply_f46_09_i16_camera_05x.py).
+   - **Exact code:** [camera_device.c:1715](../../../userland/src/camera_device.c) (and `MultipleOutputSupportEnabled` at [camera_device.c:295](../../../userland/src/camera_device.c)); patched by [apply_f46_09_i16_camera_05x.py](../../f46/f46_09_i16_camera_05x_pill/apply_f46_09_i16_camera_05x.py).
    - **Fix:** Deduplicate/guard `RequestStreams` when the requested sensor (`1`, IMX582) is already active/bringing up, and rate-limit the `vayu_cam_05x: RequestStreams single Wide` and `MultipleOutputSupportEnabled` logs. Investigate which client call triggers the 2-line loop during IMX582 bring-up (`L27000–L27012`).
 5. **[P0 · iOS 27] Cut `i27` log storm (67.8% noise) & fix 1-byte `CommandLine` ceiling:**
    - **Exact code:**
-     - `TRAP host_self_trap(-29)` (**2,989 lines**, 20.9%) and `SYS launchd[1] sendto(133) = 55 (ENOBUFS)` (**1,139 lines**) and `SYS launchd[1] __mac_syscall(381) = 103` (**766 lines**) — see [hakios.patch:265-293](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/xnu/hakios.patch#L265-L293) and [kern_minimac.c:5](file:///home/vlad/brawl2/hackios-xnu-kernel-vayu/xnu/files/bsd/kern/kern_minimac.c#L5).
+     - `TRAP host_self_trap(-29)` (**2,989 lines**, 20.9%) and `SYS launchd[1] sendto(133) = 55 (ENOBUFS)` (**1,139 lines**) and `SYS launchd[1] __mac_syscall(381) = 103` (**766 lines**) — see hakios.patch:265-293 and kern_minimac.c:5.
      - Double-printing (**4,806 exact consecutive duplicates = 33.6%**!) — fix dual console/msgbuf emit path.
      - `CommandLine 1023 of 1024 bytes` — consolidate flags behind umbrella boot-arg (coordinate with Track F47-09).
 6. **[P1 · iOS 16.5] Disable/throttle `oslogfwd` waste (`59.3%` CPU + `41.8%` `diagnosticd` CPU):**

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f47_07_i27_cam05x.sh: Ephemeral /tmp macbuild arm64e (pac_ret=0, pac_call=0) builder
+# build_f47_07_i27_cam05x.sh: Ephemeral /tmp mac-host arm64e (pac_ret=0, pac_call=0) builder
 # & verifier for Track F47-07 (iOS 27 Camera.app [0.5x | 1x] DualWide Zoom Pill + vayu-preboot).
 #
 # HARD SAFETY:
@@ -9,8 +9,8 @@
 #     16K pages) on EVERY produced Mach-O binary!
 #
 # Usage:
-#   - On macbuild (Darwin): bash build_f47_07_i27_cam05x.sh [--keep-out /tmp/dir]
-#   - On Linux (vlad-work): auto-streams bundle to macbuild:/tmp scratch via SSH and cleans up!
+#   - On mac-host (Darwin): bash build_f47_07_i27_cam05x.sh [--keep-out /tmp/dir]
+#   - On Linux (dev-host): auto-streams bundle to mac-host:/tmp scratch via SSH and cleans up!
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,14 +27,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-	echo "[f47-07] Non-Darwin host detected; streaming bundle to macbuild ephemeral /tmp scratch..."
+	echo "[f47-07] Non-Darwin host detected; streaming bundle to mac-host ephemeral /tmp scratch..."
 	tar -czf - -C "$SCRIPT_DIR" \
 	    vayu_cam27_05x_f47_logic.h \
 	    vayu_libcam05x_i27_f47.m \
 	    apply_f47_07_i27_cam05x.py \
 	    build_f47_07_i27_cam05x.sh \
 	    test_f47_07.c | \
-	ssh -o BatchMode=yes macbuild \
+	ssh -o BatchMode=yes "${MAC_HOST:?set MAC_HOST to the ssh name of a Mac with Xcode}" \
 	    'set -euo pipefail; RDIR="$(mktemp -d /tmp/f47_07_mac_XXXXXX)"; trap "rm -rf \"$RDIR\"" EXIT; tar -xzf - -C "$RDIR"; bash "$RDIR/build_f47_07_i27_cam05x.sh"'
 	exit 0
 fi
@@ -211,4 +211,4 @@ printf '#include "vayu_cam27_05x_f47_logic.h"\nint vayu_c27_fs_probe(void) { ret
 echo "  [PASS] Freestanding C11 (Xcode arm64e clang): PASS"
 
 echo ""
-echo "=== F47-07 MACBUILD VERIFICATION COMPLETE (ephemeral /tmp will be cleaned on exit) ==="
+echo "=== F47-07 MAC HOST VERIFICATION COMPLETE (ephemeral /tmp will be cleaned on exit) ==="

@@ -6,7 +6,7 @@
  * (-50 / -25291 / -34018, or -25300 if fallback item exists), persists
  * root-only 0600 /var/db/bluetooth_kc.plist (fallback /tmp/bluetooth_kc.plist).
  *
- * Build (on macbuild):
+ * Build (on mac-host):
  *   clang -arch arm64 -mmacosx-version-min=13.0 -O2 -dynamiclib -fno-common -fno-objc-arc \
  *     -framework Security -framework CoreFoundation \
  *     -Wl,-install_name,/redwood/lib/libbt_mac_kc.dylib \

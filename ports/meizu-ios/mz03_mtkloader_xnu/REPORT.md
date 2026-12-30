@@ -1,7 +1,7 @@
 # Task MZ03 Report — Milestone 1–2 Bare-Metal `mtkloader` Upgrade & Real Stock `boot.img` Packing Verification
 
 **Date:** 2026-12-21  
-**Workspace:** `/home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/`  
+**Workspace:** `/work/port/meizu-ios-work/mz03_mtkloader_xnu/`  
 **Targets:**
 - **Meizu PRO 7 Standard (`pro7s` / `M1792L`, `MT6757CD`)** — `-DTARGET_MEIZU_PRO7` (`32 MiB` `boot` partition)
 - **Meizu MX6 (`mx6` / `m95` / `M685`, `MT6797`)** — `-DTARGET_MEIZU_MX6` (`16 MiB` `boot` partition)
@@ -12,21 +12,21 @@
 
 | File | Description |
 |---|---|
-| [meizu_mtkloader.h](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_mtkloader.h) | Verified stock-DTB board maps for PRO 7 & MX6, compile-time switches (`XNU_SERIAL` placeholder `"HAKIOS0000000000"`, `MEIZU_FORCE_XNU_RAMBOOT`, `MSDC_TEST`, `XNU_CORES`, `XNU_WDT_SECONDS`), `mz_boot_args` rev 2 / ver 2 (`_Static_assert`-checked), Mach-O64 / `XNUP` / `ramoops` / state-machine API |
-| [meizu_mtkloader_start.S](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_mtkloader_start.S) | Freestanding AArch64 entry with 64-byte ARM64 Linux `Image` header (`ARM\x64` at `+0x38`, `res2`/`res3` packer slots), `meizu_jump_to_xnu` (zeroes `CNTVOFF_EL2` on EL2→EL1h drop), `meizu_xnu_return_stub` (set/way PoC D-cache clean + MMU/cache off + `x29/x30/TCR/TTBR1` capture → `meizu_xnu_returned`), PIC `meizu_chain_stub`, `meizu_psci_system_reset`, dual SMC64→SMC32 `meizu_psci_cpu_on`, exception vector table |
-| [meizu_mtkloader.ld](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_mtkloader.ld) | Linker script rooted at `0x40080000` with link-time `ASSERT((__loader_end - _start) <= 0x40000)` |
-| [meizu_adt_builder.h](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_adt_builder.h) | Bounds-checked little-endian Apple DeviceTree (ADT) binary serializer emitting `/`, `/chosen` (+ Adler-32 CHRP NVRAM bank), `/chosen/memory-map` (`RAMDisk`/`RAMDisk1`), `/defaults`, `/product`, `/options`, `/pram`, `/cpus/cpu0..N` (exact MPIDRs, `timebase-frequency = 13000000`, **strictly excluding watcher core**), `/arm-io`, `/arm-io/gic`, `/arm-io/uart0`, `/arm-io/mtk-fb`, `/arm-io/mtk-msdc`, `/arm-io/mtk-usb` |
-| [meizu_ovl_dsi.h](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_ovl_dsi.h) | `DISP_OVL0` alpha (`OVL_CON_AEN`) & layer-3 Orange State clearing + `DISP_MUTEX` commit + **live-readback-gated `DSI0_START` Command-Mode trigger** (`DSI_CON_EN == 1 && (DSI_MODE_CTRL & 3) == 0` for PRO 7 Samsung AMOLED, leaving MX6 Video-Mode Sharp LCD undisturbed) |
-| [meizu_msdc_pio.h](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_msdc_pio.h) | Optional (`-DMSDC_TEST=1`) read-only `MSDC0` (`0x11230000`) PIO eMMC GPT reader adapted from upstream `mtkloader/msdc.h` |
-| [meizu_mtkloader.c](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/meizu_mtkloader.c) | Full freestanding v2 loader: `TOPRGU` WDT disarm, bounds-checked FDT parser, default-Android safe one-shot `pmsg` (`"DARWIN-REDWOOD:BOOT-XNU"`) + 3-copy majority-voted `MARKER_PA` (`NXRN` hung-XNU log rescue / `NXDN` clean-return Android handoff), largest 32 MiB-aligned DRAM hole carver, Mach-O64 `LC_SEGMENT_64` / `LC_UNIXTHREAD` / `LC_SYMTAB` relocator + `XNULDRST` stub + `EOImode` + `vc_colors` + `vmapple_uart` patcher, warm-return handler |
-| [chainboot_meizu_v2.py](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/chainboot_meizu_v2.py) | Upgraded AOSP `boot.img` v0 packer supporting `--target pro7|mx6` (`32 MiB` / `16 MiB` partition guards), exact `zlib` `Image.gz-dtb` split + verbatim trailing DTB preservation, `XNUP` container builder, ARM64 header patching, AOSP v0 SHA-1 recomputation, and round-trip self-verification |
-| [test_mz03_loader.c](file:///home/vlad/brawl2/meizu-ios-work/mz03_mtkloader_xnu/test_mz03_loader.c) | Host C unit test suite (GCC & Clang `-fsanitize=address,undefined`) covering ADT binary parsing, watcher-core exclusion, Mach-O64 relocation & patching, `pmsg`/`NXRN`/`NXDN`/`RAMBOOT` state machine, real PRO 7 & MX6 `reserved-memory` DRAM carving, `boot_args`, CMD vs VDO display gating, FDT parser, and GPT parser |
+| [meizu_mtkloader.h](meizu_mtkloader.h) | Verified stock-DTB board maps for PRO 7 & MX6, compile-time switches (`XNU_SERIAL` placeholder `"HAKIOS0000000000"`, `MEIZU_FORCE_XNU_RAMBOOT`, `MSDC_TEST`, `XNU_CORES`, `XNU_WDT_SECONDS`), `mz_boot_args` rev 2 / ver 2 (`_Static_assert`-checked), Mach-O64 / `XNUP` / `ramoops` / state-machine API |
+| [meizu_mtkloader_start.S](meizu_mtkloader_start.S) | Freestanding AArch64 entry with 64-byte ARM64 Linux `Image` header (`ARM\x64` at `+0x38`, `res2`/`res3` packer slots), `meizu_jump_to_xnu` (zeroes `CNTVOFF_EL2` on EL2→EL1h drop), `meizu_xnu_return_stub` (set/way PoC D-cache clean + MMU/cache off + `x29/x30/TCR/TTBR1` capture → `meizu_xnu_returned`), PIC `meizu_chain_stub`, `meizu_psci_system_reset`, dual SMC64→SMC32 `meizu_psci_cpu_on`, exception vector table |
+| [meizu_mtkloader.ld](meizu_mtkloader.ld) | Linker script rooted at `0x40080000` with link-time `ASSERT((__loader_end - _start) <= 0x40000)` |
+| [meizu_adt_builder.h](meizu_adt_builder.h) | Bounds-checked little-endian Apple DeviceTree (ADT) binary serializer emitting `/`, `/chosen` (+ Adler-32 CHRP NVRAM bank), `/chosen/memory-map` (`RAMDisk`/`RAMDisk1`), `/defaults`, `/product`, `/options`, `/pram`, `/cpus/cpu0..N` (exact MPIDRs, `timebase-frequency = 13000000`, **strictly excluding watcher core**), `/arm-io`, `/arm-io/gic`, `/arm-io/uart0`, `/arm-io/mtk-fb`, `/arm-io/mtk-msdc`, `/arm-io/mtk-usb` |
+| [meizu_ovl_dsi.h](meizu_ovl_dsi.h) | `DISP_OVL0` alpha (`OVL_CON_AEN`) & layer-3 Orange State clearing + `DISP_MUTEX` commit + **live-readback-gated `DSI0_START` Command-Mode trigger** (`DSI_CON_EN == 1 && (DSI_MODE_CTRL & 3) == 0` for PRO 7 Samsung AMOLED, leaving MX6 Video-Mode Sharp LCD undisturbed) |
+| [meizu_msdc_pio.h](meizu_msdc_pio.h) | Optional (`-DMSDC_TEST=1`) read-only `MSDC0` (`0x11230000`) PIO eMMC GPT reader adapted from upstream `mtkloader/msdc.h` |
+| [meizu_mtkloader.c](meizu_mtkloader.c) | Full freestanding v2 loader: `TOPRGU` WDT disarm, bounds-checked FDT parser, default-Android safe one-shot `pmsg` (`"DARWIN-REDWOOD:BOOT-XNU"`) + 3-copy majority-voted `MARKER_PA` (`NXRN` hung-XNU log rescue / `NXDN` clean-return Android handoff), largest 32 MiB-aligned DRAM hole carver, Mach-O64 `LC_SEGMENT_64` / `LC_UNIXTHREAD` / `LC_SYMTAB` relocator + `XNULDRST` stub + `EOImode` + `vc_colors` + `vmapple_uart` patcher, warm-return handler |
+| [chainboot_meizu_v2.py](chainboot_meizu_v2.py) | Upgraded AOSP `boot.img` v0 packer supporting `--target pro7|mx6` (`32 MiB` / `16 MiB` partition guards), exact `zlib` `Image.gz-dtb` split + verbatim trailing DTB preservation, `XNUP` container builder, ARM64 header patching, AOSP v0 SHA-1 recomputation, and round-trip self-verification |
+| [test_mz03_loader.c](test_mz03_loader.c) | Host C unit test suite (GCC & Clang `-fsanitize=address,undefined`) covering ADT binary parsing, watcher-core exclusion, Mach-O64 relocation & patching, `pmsg`/`NXRN`/`NXDN`/`RAMBOOT` state machine, real PRO 7 & MX6 `reserved-memory` DRAM carving, `boot_args`, CMD vs VDO display gating, FDT parser, and GPT parser |
 
 ---
 
 ## 2. Verified Hardware Truth Table (Extracted from Real Stock DTBs & Partitions)
 
-All register bases below were verified directly against `pro7s-stock-boot-dtb.dts`, `mx6-stock-boot-dtb.dts`, and the real stock `boot.img` dumps on `n8n`:
+All register bases below were verified directly against `pro7s-stock-boot-dtb.dts`, `mx6-stock-boot-dtb.dts`, and the real stock `boot.img` dumps on `lab-host`:
 
 | Subsystem | Meizu PRO 7 (`pro7s`, `MT6757CD`) | Meizu MX6 (`m95`, `MT6797`) | Notes |
 |---|---|---|---|
@@ -71,9 +71,9 @@ Compiler flags: `-std=c11 -ffreestanding -nostdlib -fno-builtin -mgeneral-regs-o
 
 ---
 
-## 4. Real Stock `boot.img` End-to-End Packing & Round-Trip Verification (on `n8n`)
+## 4. Real Stock `boot.img` End-to-End Packing & Round-Trip Verification (on `lab-host`)
 
-Tested read-only against the actual stock device dumps on `n8n` inside an ephemeral `/tmp/mz03_pack.*` directory (`trap "rm -rf $TD" EXIT`, zero files left behind, zero phones touched):
+Tested read-only against the actual stock device dumps on `lab-host` inside an ephemeral `/tmp/mz03_pack.*` directory (`trap "rm -rf $TD" EXIT`, zero files left behind, zero phones touched):
 
 ### 4.1 Real Stock PRO 7 `boot.img` (`/srv/forge/android/pro7s-stock-dump-20261130/partitions/boot.img`)
 - **Stock:** `33,554,432 B` (`32.00 MiB`), AOSP v0, `page_size=2048`, `uncomp Image=19,540,640 B`, `DTB=114,094 B` (`sha256=024c5768e3d07305d6adbd4a19c5dfb14fbbca71634c6e4913824acb99061c38`), `ramdisk=2,318,546 B`, `cmdline="bootopt=64S3,32N2,64N2"`.

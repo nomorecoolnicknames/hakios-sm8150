@@ -34,16 +34,16 @@ In `vayu_venus.c` (`vt_session_open_locked()`), **only** receiving `HFI_MSG_EVEN
 
 ## 2. Deliverables
 
-All deliverables live exclusively in `/home/vlad/brawl2/f46-work/f46_08_venus_hw_encode/`:
+All deliverables live exclusively in `/work/port/f46-work/f46_08_venus_hw_encode/`:
 
-1. [`vayu_venus_m2_f46_logic.h`](file:///home/vlad/brawl2/f46-work/f46_08_venus_hw_encode/vayu_venus_m2_f46_logic.h) — Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only; zero libc, zero float) containing exact SM8150 VPU5 HFI constants, error/message/event/stage decoders, unsupported-property/command guards, SM8150 NV12 128x32 geometry + freestanding repacker & gradient generator, all VPU5 packet builders (`SESSION_INIT`, `WORK_ROUTE`, `WORK_MODE`, `TARGET_BITRATE(0xFF)`, `PROFILE_LEVEL`, `IDR`/`INTRA_PERIOD`, `BUFFER_COUNT_ACTUAL`, `BUFFER_SIZE_MINIMUM`, internal-only `SET_BUFFERS`, 64B uncompressed ETB, 60B compressed ETB, 44B FTB, optional 44B `SYS_UBWC_CONFIG`), 8-word `BUFFER_REQUIREMENTS` parser + count planner, `SYS` vs `SESSION` fault classifier, and full M2/M3 session FSM.
-2. [`apply_f46_08_venus_m2.py`](file:///home/vlad/brawl2/f46-work/f46_08_venus_hw_encode/apply_f46_08_venus_m2.py) — 2-pass idempotent, lexer-aware C delimiter-checked patcher supporting:
+1. [`vayu_venus_m2_f46_logic.h`](vayu_venus_m2_f46_logic.h) — Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only; zero libc, zero float) containing exact SM8150 VPU5 HFI constants, error/message/event/stage decoders, unsupported-property/command guards, SM8150 NV12 128x32 geometry + freestanding repacker & gradient generator, all VPU5 packet builders (`SESSION_INIT`, `WORK_ROUTE`, `WORK_MODE`, `TARGET_BITRATE(0xFF)`, `PROFILE_LEVEL`, `IDR`/`INTRA_PERIOD`, `BUFFER_COUNT_ACTUAL`, `BUFFER_SIZE_MINIMUM`, internal-only `SET_BUFFERS`, 64B uncompressed ETB, 60B compressed ETB, 44B FTB, optional 44B `SYS_UBWC_CONFIG`), 8-word `BUFFER_REQUIREMENTS` parser + count planner, `SYS` vs `SESSION` fault classifier, and full M2/M3 session FSM.
+2. [`apply_f46_08_venus_m2.py`](apply_f46_08_venus_m2.py) — 2-pass idempotent, lexer-aware C delimiter-checked patcher supporting:
    - `--vayu-shared <dir>` (XNU-12377 iOS 27: installs `bsd/sys/vayu_venus_m2_f46_logic.h`, patches `bsd/sys/vayu_venus_hfi_ext.h` [1 hunk] & `bsd/dev/vayu_venus.c` [12 hunks])
    - `--xnu8796 <dir>` (XNU-8796 iOS 16.5 & macOS 13.4: installs `bsd/sys/vayu_venus_m2_f46_logic.h`, patches `bsd/dev/vayu_venus.c` [9 hunks])
    - `--userland <venus_vt_ctl.c>` (enhances `SESSION_OPEN` error print with post-failure `GET_CAPS` `state` & `smmu_faults`; compatible with both stock `f40` and post-`F45-07` `venus_vt_ctl.c`)
    - Opt-in / single-variable A/B control: Venus itself remains default OFF (`vayu_venus=0`/`vayu_venus_vt=0`), and `vayu_venus_vpu5_m2=1` (default when Venus M2/VT is enabled; `=0` reverts to legacy M2 path for A/B bisection).
-3. [`test_f46_08.c`](file:///home/vlad/brawl2/f46-work/f46_08_venus_hw_encode/test_f46_08.c) — Comprehensive host C11 ASan+UBSan test suite (`222` checks, 0 failures) verifying every packet byte layout, banned-property/command guards, dynamic `SET_BUFFERS` guard, `BUFFER_REQUIREMENTS` parser, NV12 128x32 geometry & repacking (`1280x720`, `540x1200`, `1920x1080`, `1080x2400`), multi-frame FSM round-trip, and `SESSION_ERROR` vs `SYS_ERROR` fault isolation & rollback.
-4. [`REPORT.md`](file:///home/vlad/brawl2/f46-work/f46_08_venus_hw_encode/REPORT.md) — This report.
+3. [`test_f46_08.c`](test_f46_08.c) — Comprehensive host C11 ASan+UBSan test suite (`222` checks, 0 failures) verifying every packet byte layout, banned-property/command guards, dynamic `SET_BUFFERS` guard, `BUFFER_REQUIREMENTS` parser, NV12 128x32 geometry & repacking (`1280x720`, `540x1200`, `1920x1080`, `1080x2400`), multi-frame FSM round-trip, and `SESSION_ERROR` vs `SYS_ERROR` fault isolation & rollback.
+4. [`REPORT.md`](REPORT.md) — This report.
 
 ---
 
@@ -57,22 +57,22 @@ All deliverables live exclusively in `/home/vlad/brawl2/f46-work/f46_08_venus_hw
 | **Host ASan+UBSan Suite** | `gcc 11.4.0 -std=c11 -O2 -g -Wall -Wextra -Werror -Wpedantic -Wshadow -fsanitize=address,undefined` | **PASS (`PASS=222 FAIL=0`)** |
 | **Host ASan+UBSan Suite** | `clang 14.0.0` (`setarch $(uname -m) -R`, ASan+UBSan) | **PASS (`PASS=222 FAIL=0`)** |
 | **2-Pass Local Self-Test** | `apply_f46_08_venus_m2.py --self-test` (`vayu-shared` + `xnu8796` + `venus_vt_ctl.c`) | **PASS (all hunks, pass 2 byte-identical, balanced delimiters)** |
-| **Live Read-Only `--check` (`macbuild`)** | `macbuild:~/hakios-build/vayu-shared` (`vayu_venus.c` 12 hunks + `vayu_venus_hfi_ext.h` 1 hunk) | **PASS (`CHECK_OK`, SHA-256 unchanged: `3b4a4521...`, `997410af...`)** |
-| **Live Read-Only `--check` (`build`)** | `build:/mnt/rb3/hakios-spill/i16-f12/tree` & `mac-f12/tree` (`vayu_venus.c` 9 hunks) | **PASS (`CHECK_OK`, SHA-256 unchanged: `cc5d6205...`)** |
+| **Live Read-Only `--check` (`mac-host`)** | `mac-host:~/hakios-build/vayu-shared` (`vayu_venus.c` 12 hunks + `vayu_venus_hfi_ext.h` 1 hunk) | **PASS (`CHECK_OK`, SHA-256 unchanged: `3b4a4521...`, `997410af...`)** |
+| **Live Read-Only `--check` (`build`)** | `build:/work/spill/i16-f12/tree` & `mac-f12/tree` (`vayu_venus.c` 9 hunks) | **PASS (`CHECK_OK`, SHA-256 unchanged: `cc5d6205...`)** |
 
 ---
 
 ## 4. Integration Instructions (When Ready to Build & RAM-Probe)
 
 ```bash
-# 1. XNU-12377 (iOS 27 on macbuild):
+# 1. XNU-12377 (iOS 27 on mac-host):
 python3 apply_f46_08_venus_m2.py --vayu-shared ~/hakios-build/vayu-shared --check
 python3 apply_f46_08_venus_m2.py --vayu-shared ~/hakios-build/vayu-shared --apply
 
 # 2. XNU-8796 (iOS 16.5 i16-f12 & macOS 13.4 mac-f12 on build):
-python3 apply_f46_08_venus_m2.py --xnu8796 /mnt/rb3/hakios-spill/i16-f12/tree --check
-python3 apply_f46_08_venus_m2.py --xnu8796 /mnt/rb3/hakios-spill/i16-f12/tree --apply
-python3 apply_f46_08_venus_m2.py --xnu8796 /mnt/rb3/hakios-spill/mac-f12/tree --apply
+python3 apply_f46_08_venus_m2.py --xnu8796 /work/spill/i16-f12/tree --check
+python3 apply_f46_08_venus_m2.py --xnu8796 /work/spill/i16-f12/tree --apply
+python3 apply_f46_08_venus_m2.py --xnu8796 /work/spill/mac-f12/tree --apply
 
 # 3. Optional userland diagnostic upgrade (zero ABI change; existing venus_vt_ctl works as-is):
 python3 apply_f46_08_venus_m2.py --userland /path/to/venus_vt_ctl.c --apply

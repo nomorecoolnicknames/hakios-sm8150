@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""run_f43_bench.py -- Unified 3-OS Live Flash-Photo & Health Bench Script for gunwest (Round f43).
+"""run_f43_bench.py -- Unified 3-OS Live Flash-Photo & Health Bench Script for phone-host (Round f43).
 
-Supports `--os ios16|ios27|macos` on POCO X3 Pro (vayu, SM8150, serial 11cc4e72):
-  1. Always enforces `-s 11cc4e72` if `adb` or `fastboot` is ever invoked (never touches other phones).
+Supports `--os ios16|ios27|macos` on POCO X3 Pro (vayu, SM8150, serial from --serial or SERIAL):
+  1. Always enforces `-s <serial>` if `adb` or `fastboot` is ever invoked (never touches other phones).
   2. Live Flash-Photo Bench:
        - PM8150L flash/torch ON -> rear 1x (IMX582, sensor 1) + rear 0.5x (OV8856, sensor 3) capture
        - UNCONDITIONAL torch OFF inside `try/finally` (even on errors or KeyboardInterrupt!)
@@ -38,7 +38,7 @@ try:
 except ImportError:
     PILImage = None
 
-TARGET_SERIAL = "11cc4e72"
+TARGET_SERIAL = os.environ.get("SERIAL", "")  # no default: name the phone yourself
 DEFAULT_HOST = "10.11.0.2"
 DEFAULT_PORT_5140 = 5140
 DEFAULT_PORT_5141 = 5141
@@ -790,10 +790,11 @@ def run_full_bench(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Unified 3-OS Live Flash-Photo & Health Bench (vayu 11cc4e72)")
+    ap = argparse.ArgumentParser(description="Unified 3-OS Live Flash-Photo & Health Bench (vayu)")
     ap.add_argument("--os", dest="target_os", required=True, choices=["ios16", "ios27", "macos"],
                     help="Target OS under test")
-    ap.add_argument("--serial", default=TARGET_SERIAL, help=f"ADB/Fastboot serial (default: {TARGET_SERIAL})")
+    ap.add_argument("--serial", default=TARGET_SERIAL, required=not TARGET_SERIAL,
+                    help="ADB/Fastboot serial (or the SERIAL environment variable; no default)")
     ap.add_argument("--host", default=DEFAULT_HOST, help=f"USB ECM device IP (default: {DEFAULT_HOST})")
     ap.add_argument("--out-dir", default=None, help="Output directory for JSON, PPM/JPG photos, and screenshot")
     ap.add_argument("--cam-bin", default="/redwood/bin/mac13_cam_photo", help="On-device camera photo CLI path")

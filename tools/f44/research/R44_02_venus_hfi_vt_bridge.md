@@ -1,15 +1,15 @@
 # R44-02: SM8150 Venus HFI Coherency, M2/M3 HW Encode/Decode & iOS 27 `VideoToolbox` Bridge
 
-**Role:** R44-02 (read-only research; zero edits to `macbuild`, `build`, or phone)  
+**Role:** R44-02 (read-only research; zero edits to `mac-host`, `build`, or phone)  
 **Target:** POCO X3 Pro (`vayu`, SM8150-AC), iOS 27 (`XNU-12377`, `arm64e -fno-ptrauth-returns`), plus parity check for iOS 16.5 & macOS 13.4 (`XNU-8796`)  
 **Primary Sources Inspected:**
-- `macbuild:~/hakios-build/vayu-shared/bsd/sys/vayu_dma_compat.h`
-- `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (4,432 lines; post-F42/F43/N03)
-- `macbuild:~/hakios-build/vayu-shared/bsd/sys/vayu_venus.h`, `vayu_venus_hfi.h`, `vayu_venus_hfi_ext.h`, `vayu_venus_ioctl.h`
-- `macbuild:~/hakios-build/vayu-shared/osfmk/arm64/vayu_mem.c`, `arm_vm_init.c`, `caches_asm.s`, `machine_routines.c`
-- `macbuild:~/hakios-build/vayu-shared/osfmk/arm/vayu_mem_rules.h`, `io_map.c`, `pmap/pmap.c`
-- `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_adreno.c`, `vayu_usbnet.c`, `vayu_camera.c`, `vayu_pas.c`
-- Local: [W02_venus_hw_videotoolbox.md](file:///home/vlad/brawl2/f39-work/web_research/W02_venus_hw_videotoolbox.md), [n03_venus_hw_vt/REPORT.md](file:///home/vlad/brawl2/f40-work/n03_venus_hw_vt/REPORT.md), [libhakios_venus_vt.m](file:///home/vlad/brawl2/f40-work/n03_venus_hw_vt/libhakios_venus_vt.m), [venus_vt_ctl.c](file:///home/vlad/brawl2/f40-work/n03_venus_hw_vt/venus_vt_ctl.c), [f41_07_i27_replay_venus_parity/REPORT.md](file:///home/vlad/brawl2/f41-work/f41_07_i27_replay_venus_parity/REPORT.md), [f42_06_i27_venus_hw/REPORT.md](file:///home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/REPORT.md), [f43_02_i27_venus_smmu/REPORT.md](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/REPORT.md), [f38-work/ctx/i16_k/vayu_venus.c](file:///home/vlad/brawl2/f38-work/ctx/i16_k/vayu_venus.c), [f38-work/ctx/mac13_k/vayu_venus.c](file:///home/vlad/brawl2/f38-work/ctx/mac13_k/vayu_venus.c), [f38-work/ctx/i16_k/vayu_venus_pwr.h](file:///home/vlad/brawl2/f38-work/ctx/i16_k/vayu_venus_pwr.h)
+- `mac-host:~/hakios-build/vayu-shared/bsd/sys/vayu_dma_compat.h`
+- `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (4,432 lines; post-F42/F43/N03)
+- `mac-host:~/hakios-build/vayu-shared/bsd/sys/vayu_venus.h`, `vayu_venus_hfi.h`, `vayu_venus_hfi_ext.h`, `vayu_venus_ioctl.h`
+- `mac-host:~/hakios-build/vayu-shared/osfmk/arm64/vayu_mem.c`, `arm_vm_init.c`, `caches_asm.s`, `machine_routines.c`
+- `mac-host:~/hakios-build/vayu-shared/osfmk/arm/vayu_mem_rules.h`, `io_map.c`, `pmap/pmap.c`
+- `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_adreno.c`, `vayu_usbnet.c`, `vayu_camera.c`, `vayu_pas.c`
+- Local: W02_venus_hw_videotoolbox.md, n03_venus_hw_vt/REPORT.md, libhakios_venus_vt.m, venus_vt_ctl.c, f41_07_i27_replay_venus_parity/REPORT.md, [f42_06_i27_venus_hw/REPORT.md](../../f42/f42_06_i27_venus_hw/REPORT.md), [f43_02_i27_venus_smmu/REPORT.md](../../f43/f43_02_i27_venus_smmu/REPORT.md), [f38-work/ctx/i16_k/vayu_venus.c](../../f46/r46_04_venus_m2_audit/ref/vayu_venus.c), [f38-work/ctx/mac13_k/vayu_venus.c](../../f46/r46_04_venus_m2_audit/ref/vayu_venus.c), [f38-work/ctx/i16_k/vayu_venus_pwr.h](../../f46/r46_04_venus_m2_audit/ref/vayu_venus_pwr.h)
 
 ---
 
@@ -23,8 +23,8 @@
 4. **The 100% XNU-12377-legal fix (zero WB alias, matching cacheability on CPU & SMMU):**
    - **Recommended Option A (zero pmap change):** Carve out **4 MiB** (covers SFR `0x1000` + table `0xc0` + 3 rings `0x258000` = `0x2590c0` ≈ 2.35 MiB; **or** just the 16 KiB–64 KiB page containing SFR+table if keeping rings WB!) **outside** `gDramBase..gDramBase+gDramSize` via a loader DT record (e.g. `/chosen/hakios-dma-pool`), add it to `vayu_wcomb_handoff[]` (`pmap.c:1952-2015` — **1 of 4 slots is currently free!**), map it on the CPU **exclusively** via `ml_io_map_wcomb()` (Normal NC, Outer Shareable), and map those physical pages in `smmu_up()` with `VENUS_PTE` (Normal NC, Outer Shareable). Wait: keep the **buffer pool** (`VENUS_POOL_IOVA = 0x27e00000`) and trailing unused `UC_REGION` slack as ordinary WB `vayu_dma_alloc()` RAM (single-writer per phase, fast cached `copyin`/`copyout`!).
    - **Alternative Option B2 (no loader change, zero runtime BBM):** Carve out the HFI queue pages inside `arm_vm_physmap_init()` / `arm_vm_prot_finalize()` **before** `ml_static_mfree()` and **before** SMP starts, excluding them from the WB physmap and `vm_pages`, and registering them via `vayu_wcomb_handoff_add()`.
-5. **`/dev/vayu-venus` & `libhakios-venus-vt.dylib` bridge audit:** The kernel cdev/ioctl ABI (`vayu_venus_ioctl.h` v1) and Annex-B↔AVCC/HVCC converter (`venus_vt_conv.c`) are solid, and `libhakios-venus-vt.f41.dylib` is already compiled on `macbuild`. However, **7 concrete gaps** still block real end-to-end `VideoToolbox` HW encode/decode (most critically: `venus_hevc_encoder_create_instance()` and `venus_h264_encoder_create_instance()` in `libhakios_venus_vt.m` are still stubs with **no bound `CMBaseObject` vtable**, decoder vtable is gated off, `vt_process_frame_locked()` is strictly synchronous 1-ETB/1-FTB with no B-frame/DPB pipelining, and XPC daemon placement in `mediaserverd`/`VTDecoderXPCService`/`VTEncoderXPCService` is not wired yet).
-6. **iOS 16.5 & macOS 13.4 parity:** `build` VM (`136.119.156.208:22`) refused connection (offline/stopped; not started). Comparing the local byte-identical `f38-work/ctx/{i16_k,mac13_k}/vayu_venus.c` (3,178 lines, XNU-8796) shows they **do NOT have** the R43-06 uninitialized-`g_smmu_sid` bug, **DO have** the `SCM_FOUR_VALUES` (`0x11114ull`) bug, and **lack** Mode 4 power plan, `g_voted` handling, `show_sfr()` cache order, bidirectional SMR overlap/CB-skip, and `/dev/vayu-venus` entirely. The exact same HFI NC carveout + Mode 4 + `vayu_venus_vt` fixes port cleanly to all three OSes.
+5. **`/dev/vayu-venus` & `libhakios-venus-vt.dylib` bridge audit:** The kernel cdev/ioctl ABI (`vayu_venus_ioctl.h` v1) and Annex-B↔AVCC/HVCC converter (`venus_vt_conv.c`) are solid, and `libhakios-venus-vt.f41.dylib` is already compiled on `mac-host`. However, **7 concrete gaps** still block real end-to-end `VideoToolbox` HW encode/decode (most critically: `venus_hevc_encoder_create_instance()` and `venus_h264_encoder_create_instance()` in `libhakios_venus_vt.m` are still stubs with **no bound `CMBaseObject` vtable**, decoder vtable is gated off, `vt_process_frame_locked()` is strictly synchronous 1-ETB/1-FTB with no B-frame/DPB pipelining, and XPC daemon placement in `mediaserverd`/`VTDecoderXPCService`/`VTEncoderXPCService` is not wired yet).
+6. **iOS 16.5 & macOS 13.4 parity:** `build` VM (`build host`) refused connection (offline/stopped; not started). Comparing the local byte-identical `f38-work/ctx/{i16_k,mac13_k}/vayu_venus.c` (3,178 lines, XNU-8796) shows they **do NOT have** the R43-06 uninitialized-`g_smmu_sid` bug, **DO have** the `SCM_FOUR_VALUES` (`0x11114ull`) bug, and **lack** Mode 4 power plan, `g_voted` handling, `show_sfr()` cache order, bidirectional SMR overlap/CB-skip, and `/dev/vayu-venus` entirely. The exact same HFI NC carveout + Mode 4 + `vayu_venus_vt` fixes port cleanly to all three OSes.
 
 ---
 
@@ -127,13 +127,13 @@ Converting the entire 6 GiB WB L2-block aperture to 16 KiB L3 PTEs (noted as "no
 
 ## 4. Audit of `/dev/vayu-venus` Ioctl ABI & iOS 27 `VideoToolbox` Bridge
 
-### 4.1 What Already Exists (Verified on `macbuild` & Locally)
+### 4.1 What Already Exists (Verified on `mac-host` & Locally)
 
 - **Kernel cdev (`vayu_venus.c:3555-4053`):**
   - Opt-in behind `vayu_venus_vt=1` (or `vayu_i27_f43=1`), creating `/dev/vayu-venus` (`0666`), poll-only (`WRAPPER_INTR_MASK=0`), mutex-serialized (`g_vt_lock`), lockless quiesce fencing (`g_vt_state`), orphan session cleanup in `d_close`.
   - ABI v1 (`vayu_venus_ioctl.h`, `VAYU_VENUS_MAGIC = 0x564E5553`): `GET_CAPS` (128B), `SESSION_OPEN` (64B), `SESSION_CLOSE` (16B), `PROCESS_FRAME` (80B), `FLUSH` (16B), `RESET`.
-  - F41 `out_capacity` fix **is live** in `macbuild` `vayu_venus.c:3712` (`VAYU_VENUS_MAX_FRAME_BYTES`), F42 Mode 4 power plan **is live** (`g_pwr=4`, `g_voted=1`), F43-02 SMMU fixes **are live** (`sees` after `smmu_find()`, bidirectional SMR overlap, active-CB skip, `SCM_FOUR_VALUES = 4ull`, `show_sfr()` cache order, 500 ms `VIDC_CTRL_INIT` poll).
-- **Userspace (`f41-work/out/` on `macbuild`):**
+  - F41 `out_capacity` fix **is live** in `mac-host` `vayu_venus.c:3712` (`VAYU_VENUS_MAX_FRAME_BYTES`), F42 Mode 4 power plan **is live** (`g_pwr=4`, `g_voted=1`), F43-02 SMMU fixes **are live** (`sees` after `smmu_find()`, bidirectional SMR overlap, active-CB skip, `SCM_FOUR_VALUES = 4ull`, `show_sfr()` cache order, 500 ms `VIDC_CTRL_INIT` poll).
+- **Userspace (`f41-work/out/` on `mac-host`):**
   - `venus_vt_ctl.f41` (standalone probe + 30-frame encode selftest + Annex-B↔AVCC round-trip).
   - `libhakios-venus-vt.f41.dylib` (compiled from `libhakios_venus_vt.m` + `venus_vt_conv.c`, with `-fno-ptrauth-returns` enforced).
   - `venus_vt_conv.c`: bounds-checked Annex-B ↔ AVCC/HVCC converter + SPS/PPS/VPS extractors + RBSP emulation prevention stripper (26,110 host checks + 10k fuzz iters clean per `n03_venus_hw_vt/REPORT.md`).
@@ -175,8 +175,8 @@ Step 6 (Zero-Copy): Map linear NV12 IOSurfaceRef pages directly into Venus SMMU 
 
 ## 5. iOS 16.5 & macOS 13.4 Compatibility (`i16-f12` / `mac-f12`)
 
-- **VM availability:** `ssh build` (`136.119.156.208:22`) closed the connection immediately (VM appears stopped; left off per read-only rule).
-- **Local reference inspected:** `/home/vlad/brawl2/f38-work/ctx/i16_k/vayu_venus.c` and `/home/vlad/brawl2/f38-work/ctx/mac13_k/vayu_venus.c` (XNU-8796 line) are **byte-for-byte identical** (`3,178` lines; `vayu_venus_hfi.h`, `vayu_venus_pwr.h`, `vayu_venus.h` also identical).
+- **VM availability:** `ssh build` (`build host`) closed the connection immediately (VM appears stopped; left off per read-only rule).
+- **Local reference inspected:** `/work/port/f38-work/ctx/i16_k/vayu_venus.c` and `/work/port/f38-work/ctx/mac13_k/vayu_venus.c` (XNU-8796 line) are **byte-for-byte identical** (`3,178` lines; `vayu_venus_hfi.h`, `vayu_venus_pwr.h`, `vayu_venus.h` also identical).
 
 | Item | iOS 27 (`vayu-shared`, XNU-12377) | iOS 16.5 & macOS 13.4 (`f38-work/ctx`, XNU-8796) | Same Fix Reusable? |
 | --- | --- | --- | --- |

@@ -7,7 +7,7 @@
 # STRICT GUARANTEES:
 # - NEVER mutates live Mesa trees, i16-f12, or any repo on `build` or locally.
 # - Runs ALL extraction, patching, compilation, and auditing inside an ephemeral
-#   `mktemp -d /mnt/rb3/hakios-spill/p7_07.XXXXXX` cleaned up by `trap EXIT`.
+#   `mktemp -d /work/spill/p7_07.XXXXXX` cleaned up by `trap EXIT`.
 # - Fails immediately if ANY compiled Midgard/Panfrost/AIR object or final
 #   binary contains ANY trapping ARMv8.1+ (LSE/PAN/PAC/DotProd/FP16/RCPC/SB)
 #   instruction for Cortex-A53 (ARMv8.0-A).
@@ -18,11 +18,11 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-HK="${HK:-$HOME/.claude/skills/hakios/hk}"
-UPSTREAM_REPO="${UPSTREAM_REPO:-/home/vlad/brawl2/wt-upstream-main}"
+HK="${HK:-hk}"
+UPSTREAM_REPO="${UPSTREAM_REPO:-/work/port/wt-upstream-main}"
 UPSTREAM_REF="${UPSTREAM_REF:-remotes/upstream/mtk}"
-MZ09_PATCHER="${MZ09_PATCHER:-/home/vlad/brawl2/meizu-ios-work/mz09_mali_t880_panfrost/apply_mz09_panfrost_midgard.py}"
-ARMV80_AUDITOR="${ARMV80_AUDITOR:-/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py}"
+MZ09_PATCHER="${MZ09_PATCHER:-/work/port/meizu-ios-work/mz09_mali_t880_panfrost/apply_mz09_panfrost_midgard.py}"
+ARMV80_AUDITOR="${ARMV80_AUDITOR:-/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py}"
 PRO7_PATCH="$SCRIPT_DIR/pro7_panfrost_midgard_v5.patch"
 
 PANFROST_ARCHES="5"
@@ -63,12 +63,12 @@ set -euo pipefail
 TD=$1
 PANFROST_ARCHES=$2
 
-MESA_TAR=/mnt/rb3/hakios-spill/f11-xnudeps/build/mesa/mesa-25.0.7.tar.xz
+MESA_TAR=/work/spill/f11-xnudeps/build/mesa/mesa-25.0.7.tar.xz
 MESA_SHA256=592272df3cf01e85e7db300c449df5061092574d099da275d19e97ef0510f8a6
-SDK=/mnt/forge/vlad/hakios/theos/sdks/iPhoneOS16.5.sdk
-CC=/mnt/rb3/hakios-spill/f11-xnudeps/host/bin/xnu-clang
-CXX=/mnt/rb3/hakios-spill/f11-xnudeps/host/bin/xnu-clang++
-export PATH="/mnt/rb3/hakios-spill/f11-xnudeps/build/mesa/venv/bin:/mnt/rb3/hakios-spill/f11-xnudeps/host/bin:/mnt/forge/vlad/hakios/env/llvm18:/mnt/forge/vlad/hakios/env/bin:$PATH"
+SDK=/work/hakios/theos/sdks/iPhoneOS16.5.sdk
+CC=/work/spill/f11-xnudeps/host/bin/xnu-clang
+CXX=/work/spill/f11-xnudeps/host/bin/xnu-clang++
+export PATH="/work/spill/f11-xnudeps/build/mesa/venv/bin:/work/spill/f11-xnudeps/host/bin:/work/hakios/env/llvm18:/work/hakios/env/bin:$PATH"
 
 echo "=== [1/7] Ephemeral build dir: $TD (PANFROST_ARCHES=$PANFROST_ARCHES) ==="
 printf '%s  %s\n' "$MESA_SHA256" "$MESA_TAR" | sha256sum -c --quiet
@@ -202,4 +202,4 @@ echo "=== SUCCESS: Midgard v5 Darwin ARMv8.0-A build & 0-trap audit verified ===
 REMOTE_EOF
   chmod +x "$STG/run_remote.sh"
   tar -czf - -C "$STG" .
-) | "$HK" sh "set -euo pipefail; TD=\$(mktemp -d /mnt/rb3/hakios-spill/p7_07.XXXXXX); trap 'rm -rf \"\$TD\"' EXIT; tar -xzf - -C \"\$TD\" && bash \"\$TD/run_remote.sh\" \"\$TD\" $(printf %q "$PANFROST_ARCHES")"
+) | "$HK" sh "set -euo pipefail; TD=\$(mktemp -d /work/spill/p7_07.XXXXXX); trap 'rm -rf \"\$TD\"' EXIT; tar -xzf - -C \"\$TD\" && bash \"\$TD/run_remote.sh\" \"\$TD\" $(printf %q "$PANFROST_ARCHES")"

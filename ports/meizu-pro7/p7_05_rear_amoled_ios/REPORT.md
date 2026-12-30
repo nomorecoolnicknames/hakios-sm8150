@@ -38,7 +38,7 @@ Task P7-05 delivers the complete native iOS 16.5 userland stack driving the Meiz
 
 ---
 
-## 2. Deliverables (`/home/vlad/brawl2/meizu-pro7-work/p7_05_rear_amoled_ios/`)
+## 2. Deliverables (`/work/port/meizu-pro7-work/p7_05_rear_amoled_ios/`)
 
 1. **`meizu_rear_ui_logic.h`** — Pure freestanding C11 header (zero libc / zero libm / zero heap allocation) implementing:
    - Anti-aliased RGB565 SDF primitives (`meizu_ui_draw_aa_rounded_rect`, `meizu_ui_draw_aa_circle`, `meizu_ui_draw_aa_ring`, integer `isqrt` & clockwise `atan2` approximation, alpha blending `meizu_ui_blend565`).
@@ -53,14 +53,14 @@ Task P7-05 delivers the complete native iOS 16.5 userland stack driving the Meiz
 2. **`meizu_rear_iosd.c`** — Native iOS 16.5 LaunchDaemon (`poll()` loop across IPC socket, rear touch, sensors; static 4 KiB-aligned ping-pong `2×240×536` RGB565 buffers; `mmap` selfie frame ring `/var/run/meizu-rear-selfie.shm`; HakiOS sysctl fallback; Darwin `notify_post` + action socket bridge; host `--dry-run --frames N --mode M --dump-ppm` smoke mode).
 3. **`libmeizu_rear_inject.m`** — Lean iOS 16.5 Objective-C ARC dylib (`/redwood/lib/libmeizu_rear_inject.dylib`) for `SpringBoard` (`SBLockScreenManager`, `BBServer`, `NCNotificationDispatcher`, `MediaRemote` via `dlopen`, `TUCallCenter`) and `Camera.app` (`CAMViewfinderViewController`), dispatching all IPC over non-blocking `SOCK_DGRAM` (`O_NONBLOCK` + `SO_NOSIGPIPE`) on a `QOS_CLASS_UTILITY` serial queue.
 4. **`com.meizu.reard.plist`** — Validated iOS 16.5 LaunchDaemon XML plist (`Label=com.meizu.reard`, `/redwood/bin/meizu_rear_iosd`, `RunAtLoad=true`, `KeepAlive.SuccessfulExit=false`, zero `DYLD_INSERT_LIBRARIES`).
-5. **`build_p7_05_ios.sh`** — Self-contained build, ARMv8.0-A Mach-O instruction audit, plist validation, and host GCC/Clang ASan+UBSan verification script executing cleanly inside `mktemp -d /mnt/rb3/hakios-spill/p7_05.XXXXXX` (`trap 'rm -rf "$TD"' EXIT`).
+5. **`build_p7_05_ios.sh`** — Self-contained build, ARMv8.0-A Mach-O instruction audit, plist validation, and host GCC/Clang ASan+UBSan verification script executing cleanly inside `mktemp -d /work/spill/p7_05.XXXXXX` (`trap 'rm -rf "$TD"' EXIT`).
 6. **`test_p7_05_rear_ui.c`** — Comprehensive host C11 ASan+UBSan test suite (`133` assertions).
 
 ---
 
 ## 3. Real iOS 16.5 `arm64` Mach-O Build & ARMv8.0-A Instruction Audit
 
-Executed on `remeizu-build-base` inside an ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7_05.XXXXXX` sandbox (zero live tree mutations) using `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wl,-adhoc_codesign` and audited with `/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
+Executed on `build-host` inside an ephemeral `mktemp -d /work/spill/p7_05.XXXXXX` sandbox (zero live tree mutations) using `xnu-clang -arch arm64 -isysroot iPhoneOS16.5.sdk -mcpu=apple-a7 -mno-outline-atomics -O2 -Wl,-adhoc_codesign` and audited with `/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py --target pro7s --strict-hints --objdump`:
 
 | Artifact | Mach-O Type & Flags | File Size | Exec Size | Linked Libraries | ARMv8.0-A Traps (LSE/PAN/PAC/FP16/DotProd/RCPC) | HINT NOPs (`--strict-hints`) | Status |
 |---|---|---:|---:|---|---:|---:|---|

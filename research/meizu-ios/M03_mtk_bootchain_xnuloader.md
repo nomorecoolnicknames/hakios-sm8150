@@ -27,7 +27,7 @@
 
 ### 1.1 `vayu` (SM8150) — UEFI / `xnuloader` Path (**FACT**)
 
-Sources: [mkxnuimg.py](file:///home/vlad/brawl2/wt-vayu-dev/mkxnuimg.py), [loader.c](file:///home/vlad/brawl2/wt-vayu-dev/xnuloader/loader.c), [uefi-boot.md](file:///home/vlad/brawl2/wt-vayu-dev/docs/uefi-boot.md), [f12-08-xnuloader29.patch](file:///home/vlad/brawl2/fanout12/patches/f12-08-xnuloader29.patch).
+Sources: mkxnuimg.py, loader.c, uefi-boot.md, f12-08-xnuloader29.patch.
 
 ```
 ABL (Android Bootloader, SM8150)
@@ -47,7 +47,7 @@ ABL (Android Bootloader, SM8150)
                                 daifset #0xf -> clean stack -> clear SCTLR_EL1.{M,C,I} -> ic iallu -> dsb sy -> isb -> mov x0, ba_pa -> br entry
 ```
 
-> **Note:** The remote VM path `build:/mnt/rb3/hakios-spill/f12-xnuloader29/` was not fetched (read-only local inspection only); the loader 2.9 menu/bounds-check changes were inspected via [f12-08-xnuloader29.patch](file:///home/vlad/brawl2/fanout12/patches/f12-08-xnuloader29.patch) (`hkcheck.h` validates `"XNUP"` and Mach-O bounds before jumping; `hkcmd.h` handles safe-mode boot-arg filtering).
+> **Note:** The remote VM path `build:/work/spill/f12-xnuloader29/` was not fetched (read-only local inspection only); the loader 2.9 menu/bounds-check changes were inspected via f12-08-xnuloader29.patch (`hkcheck.h` validates `"XNUP"` and Mach-O bounds before jumping; `hkcmd.h` handles safe-mode boot-arg filtering).
 
 ### 1.2 Upstream MediaTek (`MT6768` / `X6826B`) — Bare-Metal `mtkloader` Path (**FACT**)
 
@@ -55,7 +55,7 @@ Sources: `wt-upstream-main` branch `remotes/upstream/mtk`:
 - `docs/mtk-porting.md`
 - `mtkloader/start.S`, `mtkloader/link.ld`, `mtkloader/build.sh`, `mtkloader/mtkloader.c`, `mtkloader/mtkdbg.h`, `mtkloader/mtkconnsys.h`
 - `tools/chainboot.py`
-- Earlier local summary: [M2-boot-platform.md](file:///home/vlad/brawl2/reports/mt6755/M2-boot-platform.md)
+- Earlier local summary: M2-boot-platform.md
 
 ```
 BROM -> Preloader -> LK (stock, untouched)
@@ -153,7 +153,7 @@ BROM -> Preloader -> LK (stock, untouched)
   - **`MT6797` (Helio X20, 10 cores):**
     - Cluster 0 (`0x000..0x003`): 4× Cortex-A53 (little)
     - Cluster 1 (`0x100..0x103`): 4× Cortex-A53 (mid)
-    - Cluster 2 (`0x200..0x201`): **2× Cortex-A72 (big)** — confirmed in MX6 flat DTS (`cpu@200`, `cpu@201`, [M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md))
+    - Cluster 2 (`0x200..0x201`): **2× Cortex-A72 (big)** — confirmed in MX6 flat DTS (`cpu@200`, `cpu@201`, M5-mx6-mt6797.md)
   - **`MT6799` (Helio X30, 10 cores):**
     - Tri-cluster: 4× Cortex-A35 + 4× Cortex-A53 + **2× Cortex-A73 (big)** (`cpu@0..`, `cpu@100..`, `cpu@200..`; verify cluster↔core-type assignment in live `mt6799` FDT — *do not guess which cluster ID is A73!*)
   - **`MT6757CD` (Helio P25, 8 cores):**
@@ -175,7 +175,7 @@ BROM -> Preloader -> LK (stock, untouched)
     - **Red State (2/3):** Signature mismatch on locked device → boot halt / reboot loop.
 - **FACT (Meizu-specific unlock & bypass status):**
   - Stock Meizu bootloaders reject `fastboot oem unlock` (historically locked / required proprietary token files).
-  - **Lab MX6 (`MT6797`)** ([M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md)): Runs a **`Kaeru`-patched LK** that forces unlocked state and bypasses signature/flash checks — already accepts unsigned `boot` (`p26`) and `recovery` (`p1`). Do *not* overwrite it with Flyme 8 LK/preloader.
+  - **Lab MX6 (`MT6797`)** (M5-mx6-mt6797.md): Runs a **`Kaeru`-patched LK** that forces unlocked state and bypasses signature/flash checks — already accepts unsigned `boot` (`p26`) and `recovery` (`p1`). Do *not* overwrite it with Flyme 8 LK/preloader.
   - **`mtkclient` (BROM mode):** Supports all three chips (`MT6797` `0x6797`, `MT6757` `0x6757`, `MT6799` `0x6799`) in `brom_config.py` with `XFLASH` DA mode and per-chip payload bins (`mt6797_payload.bin`, `mt6757_payload.bin`, `mt6799_payload.bin`). Provides:
     1. Full partition backup (mandatory before any flash!).
     2. `seccfg` unlock attempt (`python mtk da seccfg unlock`) — note older Meizu custom preloaders/LK may require either a matching DA or a version-specific `LK` patch (`Kaeru`-style) if `seccfg` alone isn't accepted.
@@ -401,9 +401,9 @@ Do **not** skip steps or flash an unverified image:
 
 ## 6. Key References
 
-- Local HakiOS `vayu` loader: [loader.c](file:///home/vlad/brawl2/wt-vayu-dev/xnuloader/loader.c), [mkxnuimg.py](file:///home/vlad/brawl2/wt-vayu-dev/mkxnuimg.py), [uefi-boot.md](file:///home/vlad/brawl2/wt-vayu-dev/docs/uefi-boot.md), [f12-08-xnuloader29.patch](file:///home/vlad/brawl2/fanout12/patches/f12-08-xnuloader29.patch)
+- Local HakiOS `vayu` loader: loader.c, mkxnuimg.py, uefi-boot.md, f12-08-xnuloader29.patch
 - Local upstream MediaTek port (`wt-upstream-main` ref `remotes/upstream/mtk`): `docs/mtk-porting.md`, `mtkloader/start.S`, `mtkloader/link.ld`, `mtkloader/build.sh`, `mtkloader/mtkloader.c`, `mtkloader/mtkdbg.h`, `mtkloader/mtkconnsys.h`, `mtkloader/fbdiag_start.S`, `tools/chainboot.py`
-- Prior local Meizu / MTK reports: [M2-boot-platform.md](file:///home/vlad/brawl2/reports/mt6755/M2-boot-platform.md), [M5-mx6-mt6797.md](file:///home/vlad/brawl2/reports/mt6755/M5-mx6-mt6797.md)
+- Prior local Meizu / MTK reports: M2-boot-platform.md, M5-mx6-mt6797.md
 - Public references (via web search):
   - `bkerler/mtkclient` `mtkclient/config/brom_config.py` (MT6797/MT6757/MT6799 watchdog/UART/DA/payload mappings)
   - `mt6797.dtsi` (`arm,gic-v3` at `0x19000000`/`0x19200000`, `psci` `0x84000003`) & `mt6799` DTS (`arm,gic-v3` at `0x0c000000`/`0x0c040000`) & `mt6755`/`mt6757` DTS (`arm,gic-400` at `0x10231000`, `sysirq` `0x10200620`)

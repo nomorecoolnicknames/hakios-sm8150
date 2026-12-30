@@ -52,10 +52,10 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_MZ_ROOT = Path("/home/vlad/brawl2/meizu-ios-work")
+DEFAULT_MZ_ROOT = Path("/work/port/meizu-ios-work")
 DEFAULT_P7_ROOT = SCRIPT_DIR.parent
-DEFAULT_P7W3_ROOT = Path("/home/vlad/brawl2/meizu-pro7-wave3")
-DEFAULT_P7W4_ROOT = Path("/home/vlad/brawl2/meizu-pro7-wave4")
+DEFAULT_P7W3_ROOT = Path("/work/port/meizu-pro7-wave3")
+DEFAULT_P7W4_ROOT = Path("/work/port/meizu-pro7-wave4")
 
 
 def sha256_bytes(data: bytes) -> str:

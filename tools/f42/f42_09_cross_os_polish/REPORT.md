@@ -1,14 +1,14 @@
 # Track F42-09 Report — Cross-OS Polish (`iOS 27` AirDrop + Strict Russian-Only RUCA v2 + `MiRemote.f41` + `vayu_cam27`/`vayu_bio27` Safe Audit & `iOS 16.5` Touch ID / SLPI / NFC / GNSS Verification)
 
 - **Target:** POCO X3 Pro (`vayu`, Qualcomm SM8150 / Snapdragon 860) — `i16-f42` (iOS 16.5 `20F66`) and `i27-f42` (iOS 27 `24A446`, XNU-12377)
-- **Deliverables directory:** `/home/vlad/brawl2/f42-work/f42_09_cross_os_polish/`
-- **Constraints honored:** Zero physical phone touches (`gunwest`/fastboot/adb), zero Codex calls, zero DualSense/gamepad code, zero secrets, strictly Russian-only MinCifry RUCA (`vayu_ruca_scoped=2`).
+- **Deliverables directory:** `/work/port/f42-work/f42_09_cross_os_polish/`
+- **Constraints honored:** Zero physical phone touches (`phone-host`/fastboot/adb), zero Codex calls, zero DualSense/gamepad code, zero secrets, strictly Russian-only MinCifry RUCA (`vayu_ruca_scoped=2`).
 
 ---
 
 ## Executive Summary of Concrete Bugs Found & Closed
 
-Line-by-line audit of `i27` (`vayu-shared`, `vayu_launchd_merge`, `vayu_preboot`, `apply_f41_09_i27.py`) and `i16` (`apply_f41_03_touchid.py`, `apply_f41_09_i16.py`, `vayu_fastrpc.c`, `vayu_nfc.c`, `vayu_gnss.c`) uncovered **7 real bugs/gaps** across both OSes, all closed in [`apply_f42_09_polish.py`](file:///home/vlad/brawl2/f42-work/f42_09_cross_os_polish/apply_f42_09_polish.py) and verified with [`test_f42_09.c`](file:///home/vlad/brawl2/f42-work/f42_09_cross_os_polish/test_f42_09.c):
+Line-by-line audit of `i27` (`vayu-shared`, `vayu_launchd_merge`, `vayu_preboot`, `apply_f41_09_i27.py`) and `i16` (`apply_f41_03_touchid.py`, `apply_f41_09_i16.py`, `vayu_fastrpc.c`, `vayu_nfc.c`, `vayu_gnss.c`) uncovered **7 real bugs/gaps** across both OSes, all closed in [`apply_f42_09_polish.py`](apply_f42_09_polish.py) and verified with [`test_f42_09.c`](test_f42_09.c):
 
 | # | Severity | OS | Component (`file:line`) | Exact Root Cause | F42-09 Fix |
 |---|---|---|---|---|---|

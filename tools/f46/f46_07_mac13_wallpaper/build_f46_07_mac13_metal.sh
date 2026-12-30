@@ -3,13 +3,13 @@
 # for Task F46-07 (macOS 13.4 Black Wallpaper & Metal VTMTSComputeFunction 202 > 64 Fix).
 #
 # Runs on `build` (the exact cross-compilation host with MacOSX13.3.sdk + xnu-clang + Mesa 25.0.7
-# that built mac13-f45's HakiosMetal.bundle; note `macbuild` only has MacOSX27.2.sdk and no Mesa).
+# that built mac13-f45's HakiosMetal.bundle; note `mac-host` only has MacOSX27.2.sdk and no Mesa).
 # NEVER mutates any live tree: copies sources into a temp scratch directory and cleans up on exit
 # unless KEEP_OUT_DIR=/abs/out is set to copy the built HakiosMetal.bundle + libair.a out.
 #
 # What it verifies:
 #   1. 2-pass idempotency & brace balance of apply_f46_07_mac13_wallpaper.py on scratch copy of
-#      /mnt/rb3/hakios-spill/f45-work/f10-mac-ul-f45
+#      /work/spill/f45-work/f10-mac-ul-f45
 #   2. Real macOS 13.4 arm64 cross-compilation of T5+T6 libair.a, libhakios-metal.a (-Wall -Wextra -Werror),
 #      and HakiosMetal.bundle against MacOSX13.3.sdk with ad-hoc codesign
 #   3. Mach-O arch (arm64 bundle), LC_CODE_SIGNATURE, symbols, and required runtime strings
@@ -24,18 +24,18 @@
 set -euo pipefail
 
 F46_DIR="${F46_DIR:-$(cd "$(dirname "$0")" && pwd)}"
-SRC_UL_ROOT="${SRC_UL_ROOT:-/mnt/rb3/hakios-spill/f45-work/f10-mac-ul-f45}"
-MACOS_SDK="${MACOS_SDK:-/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
-MESA_MACOS_BUILD="${MESA_MACOS_BUILD:-/mnt/forge/vlad/hakios/w0/b-mgfx/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno}"
-MESA_HOST_ROOT="${MESA_HOST_ROOT:-/mnt/forge/vlad/hakios/w0/b-m/repo/build/mesa-host}"
+SRC_UL_ROOT="${SRC_UL_ROOT:-/work/spill/f45-work/f10-mac-ul-f45}"
+MACOS_SDK="${MACOS_SDK:-/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
+MESA_MACOS_BUILD="${MESA_MACOS_BUILD:-/work/hakios/w0/b-mgfx/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno}"
+MESA_HOST_ROOT="${MESA_HOST_ROOT:-/work/hakios/w0/b-m/repo/build/mesa-host}"
 MESA_HOST_SRC="${MESA_HOST_SRC:-$MESA_HOST_ROOT/mesa-25.0.7}"
 MESA_HOST_BUILD="${MESA_HOST_BUILD:-$MESA_HOST_ROOT/build}"
 
 if [ ! -d "$MESA_MACOS_BUILD" ]; then
-	MESA_MACOS_BUILD="/mnt/forge/vlad/hakios/w0/b-m/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno"
+	MESA_MACOS_BUILD="/work/hakios/w0/b-m/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno"
 fi
 
-export PATH="/mnt/forge/vlad/hakios/env/bin:/mnt/forge/vlad/hakios/env/llvm18:$PATH"
+export PATH="/work/hakios/env/bin:/work/hakios/env/llvm18:$PATH"
 if [ -f "$SRC_UL_ROOT/xnu-env.sh" ]; then
 	# shellcheck disable=SC1090
 	source "$SRC_UL_ROOT/xnu-env.sh"

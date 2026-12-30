@@ -36,11 +36,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_MZ12_PATH = Path("/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py")
+DEFAULT_MZ12_PATH = Path("/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py")
 DEFAULT_MKAPFS_CANDIDATES = (
-    Path("/home/vlad/brawl2/wt-upstream-main/tools/apfs/mkapfs.py"),
-    Path("/mnt/forge/vlad/hakios/vayu-dev/tools/apfs/mkapfs.py"),
-    Path("/mnt/forge/vlad/hakios/legacy/tools/apfs/mkapfs.py"),
+    Path("/work/port/wt-upstream-main/tools/apfs/mkapfs.py"),
+    Path("/work/hakios/vayu-dev/tools/apfs/mkapfs.py"),
+    Path("/work/hakios/legacy/tools/apfs/mkapfs.py"),
 )
 DEFAULT_CALM_JSON = SCRIPT_DIR / "pro7_launchd_calm.json"
 DEFAULT_PROFILE_JSON = SCRIPT_DIR / "pro7_profile.json"
@@ -676,7 +676,7 @@ def pack_pro7_bundle(
     if hello_path is not None and hello_path.is_file():
         hello_gz9 = gzip9_len(hello_path.read_bytes())
     else:
-        hello_gz9 = 678  # measured gzip -9 of build:/mnt/rb3/hakios-spill/meizu-artifacts/hello (16,480 B)
+        hello_gz9 = 678  # measured gzip -9 of build:/work/spill/meizu-artifacts/hello (16,480 B)
 
     for st_key in ("stage1_hello", "stage2_usb_emmc", "stage3_osmesa_sb", "stage4_mali_panfrost", "stage5_full_daily"):
         st = profile["boot_presets"][st_key]

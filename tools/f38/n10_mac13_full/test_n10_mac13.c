@@ -3,7 +3,7 @@
  *
  * Build & run:
  *   gcc -std=c11 -Wall -Wextra -Werror -O2 \
- *       -I/home/vlad/brawl2/f38-work/ctx/i16_f31_f37 \
+ *       -I/work/port/f38-work/ctx/i16_f31_f37 \
  *       -o test_n10_mac13 test_n10_mac13.c
  *   ./test_n10_mac13
  */

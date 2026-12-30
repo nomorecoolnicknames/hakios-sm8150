@@ -46,23 +46,23 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 
 DEFAULT_MZ12_CANDIDATES: Tuple[Path, ...] = (
     SCRIPT_DIR / "build_meizu_ios16_rootfs.py",
-    Path("/home/vlad/brawl2/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py"),
+    Path("/work/port/meizu-ios-work/mz12_armv80_rootfs_and_16th/build_meizu_ios16_rootfs.py"),
 )
 DEFAULT_CALM_CANDIDATES: Tuple[Path, ...] = (
     SCRIPT_DIR / "pro7_launchd_calm.json",
-    Path("/home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_launchd_calm.json"),
-    Path("/mnt/rb3/hakios-spill/meizu-pro7-v4-artifacts/pro7_bundle_v4/stage/etc/pro7_launchd_calm.json"),
+    Path("/work/port/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_launchd_calm.json"),
+    Path("/work/spill/meizu-pro7-v4-artifacts/pro7_bundle_v4/stage/etc/pro7_launchd_calm.json"),
 )
 DEFAULT_PROFILE_CANDIDATES: Tuple[Path, ...] = (
     SCRIPT_DIR / "pro7_profile.json",
-    Path("/home/vlad/brawl2/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_profile.json"),
-    Path("/mnt/rb3/hakios-spill/meizu-pro7-v4-artifacts/pro7_bundle_v4/stage/etc/pro7_profile.json"),
+    Path("/work/port/meizu-pro7-work/p7_08_pro7_ios16_bundle/pro7_profile.json"),
+    Path("/work/spill/meizu-pro7-v4-artifacts/pro7_bundle_v4/stage/etc/pro7_profile.json"),
 )
 DEFAULT_MKAPFS_CANDIDATES: Tuple[Path, ...] = (
-    Path("/home/vlad/brawl2/wt-upstream-main/tools/apfs/mkapfs.py"),
-    Path("/mnt/forge/vlad/hakios/vayu-dev/tools/apfs/mkapfs.py"),
-    Path("/mnt/forge/vlad/hakios/legacy/tools/apfs/mkapfs.py"),
-    Path("/home/vlad/brawl2/wt-vayu-dev/tools/apfs/mkapfs.py"),
+    Path("/work/port/wt-upstream-main/tools/apfs/mkapfs.py"),
+    Path("/work/hakios/vayu-dev/tools/apfs/mkapfs.py"),
+    Path("/work/hakios/legacy/tools/apfs/mkapfs.py"),
+    Path("/work/port/wt-vayu-dev/tools/apfs/mkapfs.py"),
 )
 
 NX_MAGIC = b"NXSB"

@@ -423,12 +423,12 @@ def apply_all(xnu: pathlib.Path, header: pathlib.Path, dry_run: bool) -> int:
 
 def run_self_test() -> int:
     """
-    Build a realistic post-F42-04/F42-09 mock vayu-shared XNU tree matching live macbuild,
+    Build a realistic post-F42-04/F42-09 mock vayu-shared XNU tree matching live mac-host,
     run Pass 1 (apply) + Pass 2 (idempotency check) + brace verification + py_compile.
     """
     print("=== apply_f43_04_i27_kernel.py --self-test ===")
     here = pathlib.Path(__file__).resolve().parent
-    repo = pathlib.Path("/home/vlad/brawl2")
+    repo = pathlib.Path("/work/port")
     f43_header = here / "vayu_i27_perf_sleep_logic.h"
     f42_header = repo / "f42-work" / "f42_04_i27_launchd_cpu" / "vayu_i27_perf_sleep_logic.h"
     f42_patcher = repo / "f42-work" / "f42_04_i27_launchd_cpu" / "apply_f42_04_i27_kernel.py"
@@ -460,7 +460,7 @@ def run_self_test() -> int:
         assert apply_f41_06_kernel.patch_vayu_proclog(proclog_dst, False) == 4
         assert apply_f42_04_i27_kernel.patch_vayu_proclog(proclog_dst, False) == 1
 
-        # 3. Fixture for bsd/sys/vayu_gnss_qmi.h matching macbuild
+        # 3. Fixture for bsd/sys/vayu_gnss_qmi.h matching mac-host
         (xnu / "bsd" / "sys" / "vayu_gnss_qmi.h").write_text(
             "struct vayu_gnss_xtra_part_req {\n"
             "\tuint32_t total;\n"

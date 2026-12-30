@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f46_16_ruca_all.sh -- Self-contained macbuild builder for Track F46-16
+# build_f46_16_ruca_all.sh -- Self-contained mac-host builder for Track F46-16
 # (Hardened RUCA v3 for BOTH iOS 27 arm64e pac=0 AND iOS 16.5 arm64 16K CS_ADHOC).
 #
 # Builds & verifies fresh artifacts in an isolated mktemp scratch directory WITHOUT
@@ -17,7 +17,7 @@
 #   - Smoke 3: Live Revoked (-67820), TrustSettingDeny (-67654), kSecTrustResultDeny (3),
 #              and OCSPBadResponse (-67630) rejection tests for BOTH Pass-1 and Layer-1 -> ALL PASS!
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f46_16_ruca_all.sh \
 #       [--ruca-src ~/hakios-build/f43-work/ruca-src] \
 #       [--out ~/hakios-build/f46-work/f46_16_out] \
@@ -49,7 +49,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "ERROR: build_f46_16_ruca_all.sh must be run on macbuild (Darwin / Xcode iPhoneOS SDK)." >&2
+    echo "ERROR: build_f46_16_ruca_all.sh must be run on mac-host (Darwin / Xcode iPhoneOS SDK)." >&2
     exit 1
 fi
 

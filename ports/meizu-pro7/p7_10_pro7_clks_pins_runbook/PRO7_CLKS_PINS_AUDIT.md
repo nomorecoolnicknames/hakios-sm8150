@@ -1,9 +1,9 @@
 # Meizu PRO 7 (`MT6757CD`) Complete Clocks, Regulators, Bus Protections & GPIO Pinmux Audit
 
 **Scope:** Read-only silicon audit of every Wave-1 XNU driver (`MZ02..MZ11`) against real Meizu PRO 7 Standard (`pro7s` / `M1792L`) hardware sources:
-- Stock DTB: [pro7s-stock-boot-dtb.dts](file:///home/vlad/brawl2/meizu-ios-research/pro7s-stock-boot-dtb.dts), [pro7s-a15-mt6757.dtsi](file:///home/vlad/brawl2/meizu-ios-research/pro7s-a15-mt6757.dtsi), [pro7s-a15-board.dts](file:///home/vlad/brawl2/meizu-ios-research/pro7s-a15-board.dts), [pro7s_verified_hw.json](file:///home/vlad/brawl2/meizu-ios-work/mz01_hw_truth/pro7s_verified_hw.json)
-- `n8n` vendor LTS-4.4 kernel: `/srv/forge/android/pro7s-kernel-lts44/` (`clk-mt6757.c`, `clk-mt6757-pg.c`, `mt6757-clk.h`, `pinctrl-mtk-mt6757.h`, `mtk_gpio_base.{h,c}`, `gpio_const.h`, `mt6355_hw.h`, `regulator_codegen.c`, `d53g_fhd_dsi_cmd_sec.c`, `rm67162_hvga_vdo_m1791.c`, `ddp_clkmgr.c`, `ssusb_sifslv_ippc_c_header.h`, `mtk_wcn_consys_hw.h`)
-- Companion C11 header: [mtk_pro7_clk_pin_defs.h](file:///home/vlad/brawl2/meizu-pro7-work/p7_10_pro7_clks_pins_runbook/mtk_pro7_clk_pin_defs.h)
+- Stock DTB: pro7s-stock-boot-dtb.dts, pro7s-a15-mt6757.dtsi, pro7s-a15-board.dts, [pro7s_verified_hw.json](../../meizu-ios/mz01_hw_truth/pro7s_verified_hw.json)
+- `lab-host` vendor LTS-4.4 kernel: `/srv/forge/android/pro7s-kernel-lts44/` (`clk-mt6757.c`, `clk-mt6757-pg.c`, `mt6757-clk.h`, `pinctrl-mtk-mt6757.h`, `mtk_gpio_base.{h,c}`, `gpio_const.h`, `mt6355_hw.h`, `regulator_codegen.c`, `d53g_fhd_dsi_cmd_sec.c`, `rm67162_hvga_vdo_m1791.c`, `ddp_clkmgr.c`, `ssusb_sifslv_ippc_c_header.h`, `mtk_wcn_consys_hw.h`)
+- Companion C11 header: [mtk_pro7_clk_pin_defs.h](mtk_pro7_clk_pin_defs.h)
 
 > **Polarity reminder (`clk-mt6757.c`):** Standard MediaTek CG registers are **active-LOW clock enable** (`1` = gated/OFF, `0` = running/ON). Write `BIT(n)` to `*_CLR` to ungate. The **ONLY** inverted exceptions audited here are `MMSYS_DUMMY_CG0/1` (`0x140008A8`/`0x8AC`), where `1` = ON, `0` = OFF (no SET/CLR pair).
 
@@ -58,4 +58,4 @@ When stock Linux initializes clocks, it writes these exact masks to `*_SET` (so 
 3. **Rear AMOLED (`rm67162_hvga_vdo_m1791`) MT6355 LDO decoded:** `0x1A5C` (`SLDO20_ANA_CON8[11:8]=0x0C` -> `vmipi_idx[1]=12` = **1.8 V**), `0x1732` (`LDO_VMIPI_OP_EN[0]=1`), `0x1730` (`LDO_VMIPI_CON0[0]=1`). Leave untouched in Day-1 because LK already lights it up.
 4. **Main AMOLED (`d53g_fhd_dsi_cmd_sec`) MT6355 LDO decoded:** `0x1A40` (`DLDO_ANA_CON12[11:8]=0x0D`), `0x1814` (`LDO_VMCH_CON0[0]=1`). On `M1792L` (`hw > 6`), `VCAMD2` (`0x1708`) is replaced by `ENP` bias.
 5. **Bus-Hang Order Guarantee:** NEVER touch `0x11220000` (`AFE`), `0x13040000` (`Mali`), `0x1A040000`/`0x1A050000` (`CAM`), `0x11270000` (`SSUSB`), `0x1100C000` (`BTIF`), or `0x18070000` (`CONSYS`) until **1) `SCPSYS` MTCMOS domain ON, 2) `TOPAXI` bus-protect cleared, AND 3) `INFRA`/`SUBSYS` CG cleared!**
-6. **Hardware Verification Passed:** [mtk_pro7_clk_pin_defs.h](file:///home/vlad/brawl2/meizu-pro7-work/p7_10_pro7_clks_pins_runbook/mtk_pro7_clk_pin_defs.h) passes `gcc` & `clang` `-std=c11 -fsyntax-only -Wall -Wextra -Werror -Wpedantic`.
+6. **Hardware Verification Passed:** [mtk_pro7_clk_pin_defs.h](mtk_pro7_clk_pin_defs.h) passes `gcc` & `clang` `-std=c11 -fsyntax-only -Wall -Wextra -Werror -Wpedantic`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 apply_f43_06_i27_cell_umbrella.py — Brace-checked, 2-pass idempotent patcher for
-HakiOS iOS 27 (XNU 12377 / macbuild:~/hakios-build/vayu-shared/) — Track F43-06.
+HakiOS iOS 27 (XNU 12377 / mac-host:~/hakios-build/vayu-shared/) — Track F43-06.
 
 Applies:
   1. Cmdline Umbrella (`bsd/sys/vayu_i27_f43_umbrella.h`, `bsd/sys/vayu_12377_abi.h`,

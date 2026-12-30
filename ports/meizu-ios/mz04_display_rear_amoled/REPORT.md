@@ -2,7 +2,7 @@
 
 ## 1. Verified Hardware Truth (Stock DTBs & Vendor Kernels)
 
-Every physical address, IRQ, register offset, bitfield, and MIPI DCS sequence in `mtk_meizu_display_logic.h` was extracted directly from the real stock DTBs and vendor kernels on `n8n` (read-only inspection).
+Every physical address, IRQ, register offset, bitfield, and MIPI DCS sequence in `mtk_meizu_display_logic.h` was extracted directly from the real stock DTBs and vendor kernels on `lab-host` (read-only inspection).
 
 ### 1.1 SoC & Display Register Map Comparison (`MT6757CD` PRO 7 vs `MT6797` MX6)
 
@@ -77,7 +77,7 @@ Source: `pro7s-kernel-lts44/drivers/misc/mediatek/lcm/rm67162_hvga_vdo_m1791/rm6
 
 ## 3. Deliverables & Architecture
 
-All files reside strictly under `/home/vlad/brawl2/meizu-ios-work/mz04_display_rear_amoled/`:
+All files reside strictly under `/work/port/meizu-ios-work/mz04_display_rear_amoled/`:
 
 1. **`mtk_meizu_display_logic.h`** — Pure freestanding C11 header (`-DKERNEL -ffreestanding` + host `-Wpedantic -Werror`):
    - Verified `MT6757` (PRO 7) & `MT6797` (MX6) register maps, bitfields, SoC profiles, and MMIO ops abstraction.
@@ -90,7 +90,7 @@ All files reside strictly under `/home/vlad/brawl2/meizu-ios-work/mz04_display_r
 
 ---
 
-## 4. Build & Test Verification Results (on `remeizu-build-base`)
+## 4. Build & Test Verification Results (on `build-host`)
 
 - **GCC C11 ASan+UBSan** (`-std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -fsanitize=address,undefined`): **149 passed, 0 failed**.
 - **Clang C11 ASan+UBSan** (`-std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -fsanitize=address,undefined`): **149 passed, 0 failed**.

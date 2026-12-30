@@ -1,14 +1,14 @@
 # R44-01 — SM8150 Venus `VIDC_CTRL_INIT` (`arg0=0x4` vs `arg0=0`) Root-Cause Analysis & Fix Spec
 
 - **Date:** 2026-12-21
-- **Target:** POCO X3 Pro (`vayu`, SM8150-AC, `11cc4e72`), Venus / Iris 1 (`hw=0x5010002f`, `pas_id=9`)
-- **Primary source inspected (read-only):** `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (4432 lines), `bsd/sys/vayu_venus_hfi.h`, `bsd/sys/vayu_venus.h`, `bsd/sys/vayu_venus_pwr.h`, `osfmk/arm64/vayu_mem.c`, `bsd/dev/vayu_camera.c`
-- **Local context inspected:** [`f43-results.md`](file:///home/vlad/brawl2/reports/f43-results.md), [`f43_02_i27_venus_smmu/REPORT.md`](file:///home/vlad/brawl2/f43-work/f43_02_i27_venus_smmu/REPORT.md), [`f42_06_i27_venus_hw/REPORT.md`](file:///home/vlad/brawl2/f42-work/f42_06_i27_venus_hw/REPORT.md), [`W02_venus_hw_videotoolbox.md`](file:///home/vlad/brawl2/f39-work/web_research/W02_venus_hw_videotoolbox.md)
+- **Target:** POCO X3 Pro (`vayu`, SM8150-AC, `<serial>`), Venus / Iris 1 (`hw=0x5010002f`, `pas_id=9`)
+- **Primary source inspected (read-only):** `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (4432 lines), `bsd/sys/vayu_venus_hfi.h`, `bsd/sys/vayu_venus.h`, `bsd/sys/vayu_venus_pwr.h`, `osfmk/arm64/vayu_mem.c`, `bsd/dev/vayu_camera.c`
+- **Local context inspected:** [`f43-results.md`](../../../docs/f43-results.md), [`f43_02_i27_venus_smmu/REPORT.md`](../../f43/f43_02_i27_venus_smmu/REPORT.md), [`f42_06_i27_venus_hw/REPORT.md`](../../f42/f42_06_i27_venus_hw/REPORT.md), `W02_venus_hw_videotoolbox.md`
 - **External references:** Linux mainline `drivers/media/platform/qcom/venus/{hfi_venus.c,hfi_venus_io.h,firmware.c}`, Qualcomm CAF `msm-4.14` `drivers/media/platform/msm/vidc/venus_hfi.c`, upstream Linux `media: qcom: iris` VPU 1.0 (`SM8150`/`SC8180X`) patch series.
 
 > **Access / Evidence Note (honest gap):**
-> `build` VM (`136.119.156.208`, ProxyJump to `gunwest`) is currently stopped (`Connection closed by 136.119.156.208 port 22`), and neither `i27_f43b_5140.log` nor `venus.b02` exists locally or on `macbuild`. Therefore:
-> - **NOT read in this session:** exact `venus_regs_dump("VIDC_CTRL_INIT")` output from `gunwest:/home/gun/vayu-claude/part4/f43-probe/i27b-run/i27_f43b_5140.log`, and ARM9 disassembly/strings of `build:/mnt/forge/vlad/hakios/fw/fw-poco-x3-pro/venus.b02`.
+> `build` VM (`build host`, ProxyJump to `phone-host`) is currently stopped (`Connection closed by build host port 22`), and neither `i27_f43b_5140.log` nor `venus.b02` exists locally or on `mac-host`. Therefore:
+> - **NOT read in this session:** exact `venus_regs_dump("VIDC_CTRL_INIT")` output from `phone-host:/work/phone/vayu-claude/part4/f43-probe/i27b-run/i27_f43b_5140.log`, and ARM9 disassembly/strings of `build:/work/hakios/fw/fw-poco-x3-pro/venus.b02`.
 > - Every finding below is strictly labeled **VERIFIED** (proven from source/live A/B/Linux) or **HYPOTHESIS** (requires `i27_f43b_5140.log` / `venus.b02` / next live boot to confirm).
 
 ---
@@ -112,7 +112,7 @@ venus_writel(hdev, WRAPPER_INTR_MASK,  WRAPPER_INTR_MASK_A2HVCODEC_MASK); /* 0x8
 
 ### Fix 1 (PRIMARY — MANDATORY): Match Linux `hfi_venus.c` shared memory layout (`table` at offset `0`, `SFR` after queues)
 
-**File:** `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c`
+**File:** `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c`
 
 1. **Lines `1805-1824`** — move `VENUS_TABLE_OFF` to `0`, `VENUS_QUEUES_OFF` to `0xc0`, and `VENUS_SFR_OFF` to `0x259000` (4 KiB-aligned immediately after `0xc0 + 3 * 0xc8000 = 0x2580c0`):
 ```c
@@ -199,11 +199,11 @@ In `venus_run()` right before line `3181`:
 
 1. Read the exact `i27-f43b` register dump we couldn't access while `build` was stopped:
    ```bash
-   ssh gunwest 'grep -n -C 5 "vayu-venus" /home/gun/vayu-claude/part4/f43-probe/i27b-run/i27_f43b_5140.log'
+   ssh phone-host 'grep -n -C 5 "vayu-venus" /work/phone/vayu-claude/part4/f43-probe/i27b-run/i27_f43b_5140.log'
    ```
    Look specifically at the `VIDC_CTRL_INIT` `venus_regs_dump` line: `cpu status` (`WFI`?), `intr status`, `intr mask`, `cgc_dis`, `power`, `vcodec0`.
 2. Inspect `venus.b02` on `build` for `UC_REGION` validation and `SFR` / `SCIACMDARG*` checks:
    ```bash
-   ssh build 'strings -t x /mnt/forge/vlad/hakios/fw/fw-poco-x3-pro/venus.b02 | grep -iE "uc_region|sfr|qtbl|sciacmd|ctrl_init|memprot|err_fatal|version" | head -n 60'
+   ssh build 'strings -t x /work/hakios/fw/fw-poco-x3-pro/venus.b02 | grep -iE "uc_region|sfr|qtbl|sciacmd|ctrl_init|memprot|err_fatal|version" | head -n 60'
    ```
    And disassemble references to `0x0aa00000 + 0xd2048..0xd2068` (`VIDC_CTRL_INIT` / `SCIACMDARG0..2` / `SFR_ADDR` / `UC_REGION_ADDR` / `UC_REGION_SIZE`) in `venus.b02` (ARM32/Thumb ELF, load offset `0x0f500000`) to confirm the **exact** validation condition that produced `arg0 = 0x4` vs `arg0 = 0`!

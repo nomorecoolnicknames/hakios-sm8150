@@ -61,7 +61,7 @@
  * is what ReplayKit and the media daemons expect. --root keeps it as it is, which is useful for
  * `list` on a device where the bootstrap has no mobile user yet.
  *
- * Build (macbuild, clang, iOS SDK):
+ * Build (mac-host, clang, iOS SDK):
  *   clang -arch arm64 -arch arm64e -fobjc-arc -fmodules -miphoneos-version-min=16.0 \
  *         -isysroot <iPhoneOS.sdk> -framework Foundation -framework AVFoundation \
  *         -framework CoreMedia -framework CoreVideo -framework VideoToolbox \

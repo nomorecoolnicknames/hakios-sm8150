@@ -1,13 +1,13 @@
-# R46-02 Forensic Audit Report — HakiOS iOS 27 (`i27-f45`) on POCO X3 Pro (`vayu`, SM8150, `11cc4e72`)
+# R46-02 Forensic Audit Report — HakiOS iOS 27 (`i27-f45`) on POCO X3 Pro (`vayu`, SM8150, `<serial>`)
 
 - **Auditor:** R46-02 (Deep Forensic Bug Hunter, strictly READ-ONLY)
 - **Date:** 2026-12-23
 - **Primary Evidence Inspected:**
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`1,138,167 B`, `15,707` lines)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27_f44c_m1/i27_f44c_m1_5140.log` (`856 KB`) & `i27_f44c_m2/i27_f44c_m2_5140.log` (`900 KB`)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/probe_i27_f45.py`, `probe_i27_f45_hw_encode.py`, `flash_f45_verified.log`
-  - Visual screenshot: [`f45-work/shots/i27_f45_lock_upright.png`](file:///home/vlad/brawl2/f45-work/shots/i27_f45_lock_upright.png) (exact live cmdline transcribed from console)
-  - `macbuild`: `~/hakios-build/vayu-shared/`, `~/hakios-build/f43-work/`, `~/hakios-build/f44-work/`, `~/hakios-build/f45-work/`, `~/hakios-build/lsreg27/`, `~/hakios-build/miremote/`
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`1,138,167 B`, `15,707` lines)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27_f44c_m1/i27_f44c_m1_5140.log` (`856 KB`) & `i27_f44c_m2/i27_f44c_m2_5140.log` (`900 KB`)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/probe_i27_f45.py`, `probe_i27_f45_hw_encode.py`, `flash_f45_verified.log`
+  - Visual screenshot: `f45-work/shots/i27_f45_lock_upright.png` (exact live cmdline transcribed from console)
+  - `mac-host`: `~/hakios-build/vayu-shared/`, `~/hakios-build/f43-work/`, `~/hakios-build/f44-work/`, `~/hakios-build/f45-work/`, `~/hakios-build/lsreg27/`, `~/hakios-build/miremote/`
   - Local reports/packages: `f44_09`, `f45_05`, `f45_07`, `f45_09`, `f46_01`, `f46_02`, `f46_03`, `reports/f45-results.md`, `reports/HARDWARE-OS-MATRIX.md`
 - **Safety / Hygiene:** Zero mutations to live trees, zero phone/adb/fastboot calls, zero Codex/subagent calls, zero DualSense/gamepad ideas, zero secrets.
 
@@ -15,7 +15,7 @@
 
 ## Executive Summary
 
-Cross-checking the live `i27_f45_5140.log`, `i27_f44c_m1/m2` logs, the **actual `i27_f45_lock_upright.png` screenshot**, and `macbuild` Mach-O disassemblies uncovered **10 P0 blockers**, **7 P1 issues**, and **5 P2 items**.
+Cross-checking the live `i27_f45_5140.log`, `i27_f44c_m1/m2` logs, the **actual `i27_f45_lock_upright.png` screenshot**, and `mac-host` Mach-O disassemblies uncovered **10 P0 blockers**, **7 P1 issues**, and **5 P2 items**.
 
 The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen** — it is the raw boot console (`log: handed to the kernel (usb_handover=1)`), because **`backboardd[62]` suffered a `58.48 s` cold shader compile stall on `VfxXgh+A3Xghfc` (`0 hits, 2 misses`)** and recorded **`0 vsync notifications, 0 swaps, 0 presents`** across the entire 155 s capture — even though `i27_f44c_m1/m2` hit `198 cache hits / 1 miss` (`0.16–1.07 ms`) with the exact same `HakiosMetal` binary size (`8,873,408 B`) and `917`-stage cache!
 
@@ -30,7 +30,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
   - `i27_f45_5140.log:9621,9705,9720`: `cameracaptured[60]` also missed (`1786.77 ms`, `4461.74 ms`, `1839.84 ms`; ending at `36 hits, 48 misses`).
   - Contrast with `i27_f44c_m1_5140.log`: `backboardd[62]` `VfxXgh+A3Xghfc` in **`2.91 ms` (`2 hits, 0 misses`)**; `i27_f44c_m2_5140.log`: **`0.91 ms` (`198 hits, 1 miss`)** and `99 swaps / 85 presents` (`m1`), `69 swaps / 55 presents` (`m2`).
   - `i27_f45_5140.log:14339,14707,15095,15465`: **`0 vsync notifications, 0 swaps, 0 presents`** throughout the entire `i27-f45` run.
-  - Visual proof: [`i27_f45_lock_upright.png`](file:///home/vlad/brawl2/f45-work/shots/i27_f45_lock_upright.png) literally shows the raw boot console text log instead of iOS UI.
+  - Visual proof: `i27_f45_lock_upright.png` literally shows the raw boot console text log instead of iOS UI.
   - Also note: **`vayu_metal_turbo=1`, `metal_spec_halve=1`, `vayu_metal_fg_prio=1` are ALL missing (0 log hits)** from the `i27-f45` cmdline (only `vayu_metal_wb_fast=1` is active via `vayu_i27_f43=1`).
 - **Root Cause:** Either a `CACHE_BUILD` mismatch / staging race against `metal-cache.vmc.gz`, or CPU contention (`xpcproxy` storm + thermal throttling `80.3–82.2 °C`) combined with missing `vayu_metal_fg_prio=1` (`CompilerGateF45`) / `vayu_metal_turbo=1` (`ShaderL1Cache(256)`).
 - **Fix Plan:**
@@ -40,7 +40,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
   4. Never mark a RAM-probe shot as `lock_upright.png` without asserting `presents > 0` in `VAYU FB120`!
 
 ### P0-2: Systemic `pac_ret` / `pac_call` Left Inside Shipped `arm64e` Userland Binaries (74.8M+ EL1 PAC Traps + `82.2 °C` Throttling)
-- **Evidence (`otool -tV` on `macbuild`):**
+- **Evidence (`otool -tV` on `mac-host`):**
   | Binary | `pac_ret` | `pac_call` | Notes |
   |---|---:|---:|---|
   | `f43-work/out/MiRemote.f43.i27` | **42** | **61** | `15 blraa, 4 braa, 42 pacda, 42 pacia` |
@@ -84,7 +84,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
     vayu-preboot: SB MiRemote: +18s applicationIsInstalled(com.hakios.miremote)=0
     vayu-preboot: SB MiRemote: fallback regApp=0 rebuildSys=0 -> installed=0
     ```
-  - Code inspection ([`vayu_preboot.f43.c:855-863`](file:///Volumes/VladBuild/home/hakios-build/f43-work/f43_05_i27_ruca_miremote/vayu_preboot.f43.c)): `SpringBoard` runs as uid `501` (`mobile`) **without** `com.apple.lsapplicationworkspace.rebuildappdatabases` or `com.apple.private.mobileinstall.allowedSPI`, so `registerApplication:` and `_LSPrivateRebuildApplicationDatabasesForSystemApps:internal:user:` both silently return `0`!
+  - Code inspection ([`vayu_preboot.f43.c:855-863`](../../f43/f43_05_i27_ruca_miremote/vayu_preboot.f43.c)): `SpringBoard` runs as uid `501` (`mobile`) **without** `com.apple.lsapplicationworkspace.rebuildappdatabases` or `com.apple.private.mobileinstall.allowedSPI`, so `registerApplication:` and `_LSPrivateRebuildApplicationDatabasesForSystemApps:internal:user:` both silently return `0`!
   - Furthermore, `MiRemote.f43.i27` still has **`pac_ret=42 pac_call=61`** (and `miremote/out/MiRemote.i27.app/MiRemote` has `pac_ret=238 pac_call=92`; `vayu_irsend.i27` has `39/6`; `vayu_lsreg.i27` has `3/2`), AND `Info.plist` omits `CFBundleExecutable`/`LS` metadata compatibility check (`DTSDKName=iphoneos16.5`, `_CodeSignature` rebuilt from flat `_CodeResources`).
 - **Fix Plan:**
   1. Rebuild `MiRemote.app`, `vayu_irsend.i27`, and `vayu_lsreg.i27` with `-fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics` (`pac_ret=0, pac_call=0`).
@@ -152,7 +152,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
   - `vayu-replay-f41[299]: armed: vayu_screenrec ... localMux=2 ... threads=2 maxInflight=2 maxFps=24 fallback=1`
   - `session: req='hvc1' step=0('hvc1' id=-) 540x1200 -> 0 (sw=1)`
   - `vayu_replay_hw_prefer` has **0 hits** in `i27_f45_5140.log` and `vayu-shared/bsd/` (only defined in header `vayu_i27_fluency_f45_logic.h`).
-  - Meanwhile, `venus_vt_ctl[296,297,298]` ran at `L14300-14315` with **zero** `vayu-venus:` kernel log lines recorded (and `i27-f45-hwenc/` on `gunwest` is empty — `0` MP4s saved!).
+  - Meanwhile, `venus_vt_ctl[296,297,298]` ran at `L14300-14315` with **zero** `vayu-venus:` kernel log lines recorded (and `i27-f45-hwenc/` on `phone-host` is empty — `0` MP4s saved!).
 - **Fix Plan:** Stage `libhakios-replay.f45.i27.dylib` (`pac_ret=0, pac_call=0`), add `vayu_replay_hw_prefer=1`, and fix `SESSION_OPEN EIO` in `vayu_venus.c` so `venus_vt_ctl` / `vayu_screenrec vthw` actually encode via SM8150 VPU5 (`14:VIDEO.IR.1.2-00065-PROD-4`).
 
 ### P1-2: `F45-05` Fluency Features Partially Unwired (`vayu_fluency27=1` Only Hit `cpufreq` + `vsync_lead=800`)
@@ -210,7 +210,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
 - **Evidence:** `i27_f45_5140.log:15541` (`boot hold over` fires at ~150 s), `L13778/14568/15335` (`1785/1804/2131 MHz` at `100%` CPU0, `69.9–76.1 °C`), 3 thermal throttle excursions `> 80 °C` in 155 s. Fixing P0-1 (`58.5 s` compile) + P0-2 (`74.8M` PAC traps) + P0-3 (`250x xpcproxy`) will slash both CPU load and thermals.
 
 ### P2-5: Cmdline Budget (`3636 / 4095` Bytes — Only `459 Bytes` Left!)
-- **Evidence:** [`reports/f45-results.md:27`](file:///home/vlad/brawl2/reports/f45-results.md#L27) and full cmdline in [`i27_f45_lock_upright.png`](file:///home/vlad/brawl2/f45-work/shots/i27_f45_lock_upright.png).
+- **Evidence:** [`reports/f45-results.md:27`](../../../docs/f45-results.md) and full cmdline in `i27_f45_lock_upright.png`.
 - **Exact Byte Cost of Proposed `f46` / Fluency Flags:**
   | Flag(s) | Bytes (incl. space) |
   |---|---:|

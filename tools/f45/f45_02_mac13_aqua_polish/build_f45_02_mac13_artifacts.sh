@@ -20,14 +20,14 @@ set -euo pipefail
 UL_ROOT="${UL_ROOT:?set UL_ROOT to patched f10-mac-ul directory}"
 F45_DIR="${F45_DIR:?set F45_DIR to f45_02_mac13_aqua_polish directory}"
 OUT_DIR="${OUT_DIR:?set OUT_DIR to output directory}"
-MACOS_SDK="${MACOS_SDK:-/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
+MACOS_SDK="${MACOS_SDK:-/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk}"
 MESA_MACOS_BUILD="${MESA_MACOS_BUILD:-$UL_ROOT/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno}"
 
 if [ ! -d "$MESA_MACOS_BUILD" ]; then
-	MESA_MACOS_BUILD="/mnt/forge/vlad/hakios/w0/b-m/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno"
+	MESA_MACOS_BUILD="/work/hakios/w0/b-m/repo/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno"
 fi
 
-export PATH="/mnt/forge/vlad/hakios/env/bin:/mnt/forge/vlad/hakios/env/llvm18:$PATH"
+export PATH="/work/hakios/env/bin:/work/hakios/env/llvm18:$PATH"
 if [ -f "$UL_ROOT/xnu-env.sh" ]; then
 	# shellcheck disable=SC1090
 	source "$UL_ROOT/xnu-env.sh"

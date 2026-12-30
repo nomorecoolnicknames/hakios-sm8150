@@ -13,7 +13,7 @@
  *
  * Build & run:
  *   cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
- *      -I. -I/home/vlad/brawl2/f41-work/f41_09_airdrop_hotspot_nfc_ir \
+ *      -I. -I/work/port/f41-work/f41_09_airdrop_hotspot_nfc_ir \
  *      test_f43_05.c -o test_f43_05 && ./test_f43_05
  */
 #include <errno.h>

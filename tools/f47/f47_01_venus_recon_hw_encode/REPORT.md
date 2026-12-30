@@ -4,7 +4,7 @@
 - **Hardware / Firmware:** POCO X3 Pro (`vayu`, SM8150-AC), `WRAPPER_HW_VERSION = 0x5010002f` (`5.16.47`), firmware `"14:VIDEO.IR.1.2-00065-PROD-4"`
 - **Targets:** XNU-12377 (`iOS 27` `vayu-shared`) + XNU-8796 (`iOS 16.5` `i16-f12` & `macOS 13.4` `mac-f12`) — full parity
 - **Live Trees Modified:** **NONE** (100% read-only; live SHA-256 verified unchanged)
-- **Live Evidence:** `gunwest:/home/gun/vayu-claude/part4/f46-probe/i27-f46-final-run/i27_f46_final_5140.log`
+- **Live Evidence:** `phone-host:/work/phone/vayu-claude/part4/f46-probe/i27-f46-final-run/i27_f46_final_5140.log`
 - **Ground Truth Reference:** Official Xiaomi `MiCode/Xiaomi_Kernel_OpenSource@vayu-r-oss` (`drivers/media/platform/msm/vidc/{vidc_hfi_helper.h,vidc_hfi.h,vidc_hfi_io.h,hfi_packetization.c,hfi_response_handler.c,venus_hfi.c,msm_vidc.c,msm_vidc_common.c,msm_vidc_clocks.c,msm_venc.c,msm_vidc_platform.c}`, `arch/arm64/boot/dts/qcom/{sm8150-vidc.dtsi,sm8150.dtsi}`) + mainline `drivers/media/platform/qcom/venus/{helpers.c,pm_helpers.c}`.
 
 ---
@@ -86,12 +86,12 @@ In `i27-f46`, F46-08 cleanly passed M1 boot, `SESSION_INIT`, 12 encoder `SET_PRO
 
 ## 4. Deliverables & Verification Results
 
-All files reside strictly in `/home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_encode/`:
+All files reside strictly in `/work/port/f47-work/f47_01_venus_recon_hw_encode/`:
 
-1. [`vayu_venus_f47_recon_logic.h`](file:///home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_encode/vayu_venus_f47_recon_logic.h) — Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only).
-2. [`apply_f47_01_venus_recon.py`](file:///home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_encode/apply_f47_01_venus_recon.py) — 2-pass idempotent, lexer-aware C delimiter-checked patcher supporting `--vayu-shared` (17 hunks), `--xnu8796` (10 hunks), `--check`, and `--apply`.
-3. [`test_f47_01.c`](file:///home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_encode/test_f47_01.c) — Host ASan+UBSan test suite (`108` checks, `0` failures on both GCC & Clang).
-4. [`REPORT.md`](file:///home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_encode/REPORT.md) — This report.
+1. [`vayu_venus_f47_recon_logic.h`](vayu_venus_f47_recon_logic.h) — Pure freestanding C11 header (`<stdbool.h>`, `<stddef.h>`, `<stdint.h>` only).
+2. [`apply_f47_01_venus_recon.py`](apply_f47_01_venus_recon.py) — 2-pass idempotent, lexer-aware C delimiter-checked patcher supporting `--vayu-shared` (17 hunks), `--xnu8796` (10 hunks), `--check`, and `--apply`.
+3. [`test_f47_01.c`](test_f47_01.c) — Host ASan+UBSan test suite (`108` checks, `0` failures on both GCC & Clang).
+4. [`REPORT.md`](REPORT.md) — This report.
 
 | Check | Toolchain / Target | Result |
 |---|---|---|
@@ -101,21 +101,21 @@ All files reside strictly in `/home/vlad/brawl2/f47-work/f47_01_venus_recon_hw_e
 | **Host ASan+UBSan Suite** | `gcc 11.4.0` (`-fsanitize=address,undefined`) | **PASS (`PASS=108 FAIL=0`)** |
 | **Host ASan+UBSan Suite** | `clang 14.0.0` (`setarch -R`, `-fsanitize=address,undefined`) | **PASS (`PASS=108 FAIL=0`)** |
 | **Ephemeral `/tmp` 2-Pass Test** | `vayu-shared` (17 hunks) + `i16-f12` (10 hunks) + `mac-f12` (10 hunks) | **PASS (pass 2 = 0 hunks, byte-identical, balanced braces, i16==mac parity)** |
-| **Live Read-Only `--check`** | `macbuild:~/hakios-build/vayu-shared` | **PASS (`CHECK_OK`, live SHA-256 unchanged: `4c5273ab...`)** |
-| **Live Read-Only `--check`** | `build:/mnt/rb3/hakios-spill/{i16-f12,mac-f12}/tree` | **PASS (`CHECK_OK`, live SHA-256 unchanged: `96f86578...`)** |
+| **Live Read-Only `--check`** | `mac-host:~/hakios-build/vayu-shared` | **PASS (`CHECK_OK`, live SHA-256 unchanged: `4c5273ab...`)** |
+| **Live Read-Only `--check`** | `build:/work/spill/{i16-f12,mac-f12}/tree` | **PASS (`CHECK_OK`, live SHA-256 unchanged: `96f86578...`)** |
 
 ---
 
 ## 5. Integration & Boot-Arg Plan (Opt-In Single-Variable A/B)
 
 ```bash
-# Check & apply to XNU-12377 (iOS 27 on macbuild):
+# Check & apply to XNU-12377 (iOS 27 on mac-host):
 python3 apply_f47_01_venus_recon.py --vayu-shared ~/hakios-build/vayu-shared --check
 python3 apply_f47_01_venus_recon.py --vayu-shared ~/hakios-build/vayu-shared --apply
 
 # Check & apply to XNU-8796 (iOS 16.5 i16-f12 & macOS 13.4 mac-f12 on build):
-python3 apply_f47_01_venus_recon.py --xnu8796 /mnt/rb3/hakios-spill/i16-f12/tree --xnu8796 /mnt/rb3/hakios-spill/mac-f12/tree --check
-python3 apply_f47_01_venus_recon.py --xnu8796 /mnt/rb3/hakios-spill/i16-f12/tree --xnu8796 /mnt/rb3/hakios-spill/mac-f12/tree --apply
+python3 apply_f47_01_venus_recon.py --xnu8796 /work/spill/i16-f12/tree --xnu8796 /work/spill/mac-f12/tree --check
+python3 apply_f47_01_venus_recon.py --xnu8796 /work/spill/i16-f12/tree --xnu8796 /work/spill/mac-f12/tree --apply
 ```
 
 **Recommended RAM-probe boot-args:**

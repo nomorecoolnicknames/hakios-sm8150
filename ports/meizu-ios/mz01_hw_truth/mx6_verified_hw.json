@@ -11,7 +11,7 @@
     "size_mib": 3072,
     "ranks": 2,
     "type": "LPDDR3",
-    "source": "n8n:meizu_mx6_m95/captures/m95-boot-b13-20260807/dmesg-first-b13.txt:191,242-247"
+    "source": "lab-host:meizu_mx6_m95/captures/m95-boot-b13-20260807/dmesg-first-b13.txt:191,242-247"
   },
   "cpus": {
     "count": 10,
@@ -259,6 +259,6 @@
     "m95_before_fox_second_addr": "0x00000000",
     "m95_before_fox_cmdline": "bootopt=64S3,32N2,64N2 androidboot.hardware=mt6797 androidboot.selinux=permissive slub_debug=- lockdep.prove_locking=0 dma_debug=off trace_buf_size=1M buildvariant=userdebug",
     "format": "ANDROID! v0, Image.gz-dtb (no 512B MTK wrapper)",
-    "source": "n8n:/srv/forge/android/meizu_mx6_m95/stock/boot.img; m95-boot-before-fox-20260929.img; stock/scatter.txt"
+    "source": "lab-host:/srv/forge/android/meizu_mx6_m95/stock/boot.img; m95-boot-before-fox-20260929.img; stock/scatter.txt"
   }
 }

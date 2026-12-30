@@ -20,8 +20,8 @@ import shutil
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_AWDL_SRC = "/home/vlad/brawl2/f38-work/ctx/i16_k"
-DEFAULT_GPU_FAIR_SRC = "/home/vlad/brawl2/f38-work/ctx/i16_f31_f37/vayu_gpu_fair.h"
+DEFAULT_AWDL_SRC = "/work/port/f38-work/ctx/i16_k"
+DEFAULT_GPU_FAIR_SRC = "/work/port/f38-work/ctx/i16_f31_f37/vayu_gpu_fair.h"
 
 
 def resolve_kpath(kdir, subdir, filename):

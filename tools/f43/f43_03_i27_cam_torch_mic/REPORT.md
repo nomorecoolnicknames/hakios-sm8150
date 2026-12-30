@@ -1,8 +1,8 @@
 # Round f43-03 — iOS 27 Camera (IMX582 + OV8856 + S5K3T2) + PM8150L Flash/Torch + Audio `call_mic_share` Parity
 
 **Coder:** F43-03 (`Gemini Neon (High)`)  
-**Target:** POCO X3 Pro (`vayu`, SM8150) — XNU 12377 (`macbuild:~/hakios-build/vayu-shared/`) + iOS 27 userland (`cameracaptured` / `libhakios.media.dylib` / `cam27_photo`)  
-**Deliverable Directory:** `/home/vlad/brawl2/f43-work/f43_03_i27_cam_torch_mic/`
+**Target:** POCO X3 Pro (`vayu`, SM8150) — XNU 12377 (`mac-host:~/hakios-build/vayu-shared/`) + iOS 27 userland (`cameracaptured` / `libhakios.media.dylib` / `cam27_photo`)  
+**Deliverable Directory:** `/work/port/f43-work/f43_03_i27_cam_torch_mic/`
 
 ---
 
@@ -15,7 +15,7 @@
    - `struct vayu_call_mic_share_state`: full `vayu_call_mic_share=1` state machine (pause `/dev/hakios-mic` cleanly during `q6voice` calls, keep paused across VoLTE↔CS handover, never count pause as mic failure, unpause on hangup or setup failure, one-shot `CONVERSATION` `START VOICE` re-arm).
    - Torch safety clamps (`vayu_torch_clamp_level`, `vayu_torch_from_float` with NaN/±Inf protection) and exact MIPI RAW10 unpack/stride helpers (`vayu_raw10_stride`, `vayu_raw10_unpack_row`).
 
-2. **`apply_f43_03_i27_kernel.py`** — Idempotent XNU 12377 kernel patcher for `macbuild:~/hakios-build/vayu-shared/`:
+2. **`apply_f43_03_i27_kernel.py`** — Idempotent XNU 12377 kernel patcher for `mac-host:~/hakios-build/vayu-shared/`:
    - Installs `bsd/sys/vayu_cam27_f43_logic.h`.
    - Patches `bsd/dev/vayu_camera.c`:
      - Includes `<sys/vayu_cpufreq.h>`, `<sys/vayu_i27_cam_bio_f39.h>`, and `<sys/vayu_cam27_f43_logic.h>` (reusing existing `g_imx582_ghold` at `:602` without redeclaration).
@@ -27,7 +27,7 @@
      - Ports `vayu_call_mic_share=1` (default `0`) from iOS 16 `f37/f39` `vayu_audio.c`: pauses `/dev/hakios-mic` cleanly (`mic_paused_for_call`, up to 600 ms poll for `!mic_active`) inside `voice_begin()` (`:6130`), exits `mic_feed()` cleanly without incrementing `mic_failures`, re-arms `START VOICE` on `CONVERSATION` after ring timeout, and resumes `/dev/hakios-mic` on call end / `step_voice()` exit / voice setup failure.
 
 3. **`cam27_photo.c`** — Standalone C11 `arm64e` iOS 27 Flash-Photo & Torch CLI tool:
-   - Compiles cleanly with `xcrun --sdk iphoneos clang -arch arm64e -fno-ptrauth-returns -O2 -std=c11 -Wall -Wextra -Werror -lm` on `macbuild` AND with GCC/Clang `-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined` on Linux host.
+   - Compiles cleanly with `xcrun --sdk iphoneos clang -arch arm64e -fno-ptrauth-returns -O2 -std=c11 -Wall -Wextra -Werror -lm` on `mac-host` AND with GCC/Clang `-std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined` on Linux host.
    - Exact `bsd/sys/hakios.camera.h` ABI (`_Static_assert` verified 120-byte `hakios_camera_frame`, 24-byte `hakios_camera_command`, single-`read()` header+RAW10 capture per frame).
    - Torch safety: clamps levels to `0..1000`, registers `atexit()` and async-signal-safe `SIGINT`/`SIGTERM`/`SIGHUP` handlers that unconditionally write `0` to `/dev/hakios-torch`.
    - CLI modes:
@@ -38,7 +38,7 @@
 4. **`apply_f43_03_i27_media_bridge.py` + `build_i27_media_bridge.sh`** — iOS 27 `cameracaptured` Media Bridge Patch & arm64e Build Script:
    - Patches `inject_media.c` so under `vayu_cam27=1` it hooks **`cameracaptured`** (iOS 27's camera daemon, skipping dead `mediaserverd`), auto-relaxes 20F66 hardcoded method addresses to class+selector matching, switches `shared_vendor()` `FigFlashlight` detection from 20F66 PC ranges to `dladdr()` symbol/image matching, and bridges `AVFlashlight` in **`Camera`** and **`backboardd`** directly to `/dev/hakios-torch` (`0..1000`).
    - Preserves 100% iOS 16.5 `mediaserverd` behavior when `vayu_cam27=0`.
-   - Updates `build.sh` `INJECT` list (`mediaserverd cameracaptured Camera backboardd`) and provides `build_i27_media_bridge.sh` for `-arch arm64e -fno-ptrauth-returns` builds on `macbuild`.
+   - Updates `build.sh` `INJECT` list (`mediaserverd cameracaptured Camera backboardd`) and provides `build_i27_media_bridge.sh` for `-arch arm64e -fno-ptrauth-returns` builds on `mac-host`.
 
 5. **`test_f43_03.c`** — C11 ASan+UBSan+LSan unit & fuzz test suite (2,000 deterministic fuzz rounds).
 
@@ -52,14 +52,14 @@
    - Dual-header compilation (`vayu_i27_cam_bio_f39.h` + `vayu_cam27_f43_logic.h`): `DUAL_HEADER_OK` (0 collisions, 0 warnings).
 
 2. **Patcher Live-Snapshot & Idempotency Verification (scratch copies in `/tmp`, live trees untouched):**
-   - `apply_f43_03_i27_kernel.py` against live `macbuild:~/hakios-build/vayu-shared/bsd/dev/{vayu_camera.c,vayu_audio.c}`:
+   - `apply_f43_03_i27_kernel.py` against live `mac-host:~/hakios-build/vayu-shared/bsd/dev/{vayu_camera.c,vayu_audio.c}`:
      - Pass 1: `INSTALLED` header + `PATCHED` `vayu_camera.c` + `PATCHED` `vayu_audio.c`.
      - Pass 2: `ALREADY_UP_TO_DATE` + `ALREADY_APPLIED` × 2 (100% idempotent).
-   - `apply_f43_03_i27_media_bridge.py` against live `inject_media.c` + `build:/mnt/rb3/hakios-spill/i27-f12/ul/userland/build.sh`:
+   - `apply_f43_03_i27_media_bridge.py` against live `inject_media.c` + `build:/work/spill/i27-f12/ul/userland/build.sh`:
      - Pass 1: `PATCHED` `inject_media.c` + `PATCHED` `build.sh`.
      - Pass 2: `ALREADY_APPLIED` × 2 (100% idempotent).
 
-3. **`macbuild` `arm64e` iOS 27.2 SDK Cross-Compilation Verification (`/tmp` scratch, live trees untouched):**
+3. **`mac-host` `arm64e` iOS 27.2 SDK Cross-Compilation Verification (`/tmp` scratch, live trees untouched):**
    - `cam27_photo`: `Mach-O 64-bit executable arm64e` (67 KB, `-arch arm64e -fno-ptrauth-returns -O2 -std=c11 -Wall -Wextra -Werror`, **0 warnings**).
    - Patched `libhakios.media.dylib`: `Mach-O 64-bit dynamically linked shared library arm64e` (161 KB, `-arch arm64e -fno-ptrauth-returns -O2`, **0 warnings** in patched `inject_media.c`).
 

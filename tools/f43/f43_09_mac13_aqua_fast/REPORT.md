@@ -1,8 +1,8 @@
 # F43-09 — macOS 13.4 (`mac13-f43`) Fast Boot to Live Aqua Desktop (`< 60–90 s`)
 
-**Deliverables directory:** [`/home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/)  
-**Target kernel tree (read-only audit):** `build:/mnt/rb3/hakios-spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`  
-**Target Metal tree (read-only audit):** `build:/mnt/rb3/hakios-spill/f10-mac/ul/hakios-metal/src/compiler.cpp`  
+**Deliverables directory:** [`/work/port/f43-work/f43_09_mac13_aqua_fast/`](.)  
+**Target kernel tree (read-only audit):** `build:/work/spill/mac-f12/tree/bsd/dev/vayu_cpufreq.c`  
+**Target Metal tree (read-only audit):** `build:/work/spill/f10-mac/ul/hakios-metal/src/compiler.cpp`  
 **Strict compliance:** Zero Codex invocations, zero DualSense/gamepad code, zero secrets, zero edits to live trees, all kernel changes strictly opt-in (`default 0`).
 
 ---
@@ -28,12 +28,12 @@ With `F42-10` fixing `getattrlistbulk()` `MNT_UNION` traversal so `WindowServer`
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_f43_cpufreq_logic.h`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/vayu_mac13_f43_cpufreq_logic.h) | Pure C11/C++17 host-testable SM8150 OSM ladder, `cpufreq_busy_floor` clamp, thermal/SDP safety cap, `cpufreq_touch_boost_fix=1` tick math, and cmdline validator |
-| [`apply_f43_09_mac13_cpufreq.py`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/apply_f43_09_mac13_cpufreq.py) | Brace-checked, 2-pass idempotent patcher for `mac-f12/tree/bsd/dev/vayu_cpufreq.c` |
-| [`apply_f43_09_mac13_metal_cache.py`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/apply_f43_09_mac13_metal_cache.py) | Brace-checked, 2-pass idempotent backport of `ShaderL1Cache(256)` + `stat()`-validated L2 cache + unique-tmp atomic `rename()` onto `f10-mac/ul/hakios-metal/src/compiler.cpp` |
-| [`mac13_f43_cmdline.txt`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/mac13_f43_cmdline.txt) | Clean `mac13-f43` boot cmdline (`3243 B`, `+355 = 3598 / 4095 B`, `177` tokens, `0` duplicates) |
-| [`harvest_mac13_shaders.py`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/harvest_mac13_shaders.py) | Live USB/SSH shader harvester, strict byte-exact `HMCS`/`HMCK` validator, `kCacheBuild`+`metal_cc=220` compatibility auditor, and `/redwood/share/hakios-metal-cache` stager |
-| [`test_f43_09.cpp`](file:///home/vlad/brawl2/f43-work/f43_09_mac13_aqua_fast/test_f43_09.cpp) | C++17 ASan+UBSan unit + concurrency test suite (`419 checks, 0 FAIL`) |
+| [`vayu_mac13_f43_cpufreq_logic.h`](vayu_mac13_f43_cpufreq_logic.h) | Pure C11/C++17 host-testable SM8150 OSM ladder, `cpufreq_busy_floor` clamp, thermal/SDP safety cap, `cpufreq_touch_boost_fix=1` tick math, and cmdline validator |
+| [`apply_f43_09_mac13_cpufreq.py`](apply_f43_09_mac13_cpufreq.py) | Brace-checked, 2-pass idempotent patcher for `mac-f12/tree/bsd/dev/vayu_cpufreq.c` |
+| [`apply_f43_09_mac13_metal_cache.py`](apply_f43_09_mac13_metal_cache.py) | Brace-checked, 2-pass idempotent backport of `ShaderL1Cache(256)` + `stat()`-validated L2 cache + unique-tmp atomic `rename()` onto `f10-mac/ul/hakios-metal/src/compiler.cpp` |
+| [`mac13_f43_cmdline.txt`](mac13_f43_cmdline.txt) | Clean `mac13-f43` boot cmdline (`3243 B`, `+355 = 3598 / 4095 B`, `177` tokens, `0` duplicates) |
+| [`harvest_mac13_shaders.py`](harvest_mac13_shaders.py) | Live USB/SSH shader harvester, strict byte-exact `HMCS`/`HMCK` validator, `kCacheBuild`+`metal_cc=220` compatibility auditor, and `/redwood/share/hakios-metal-cache` stager |
+| [`test_f43_09.cpp`](test_f43_09.cpp) | C++17 ASan+UBSan unit + concurrency test suite (`419 checks, 0 FAIL`) |
 
 ### 2.1 Kernel `vayu_cpufreq.c` — Verified SM8150 OSM Ladder Direction & `cpufreq_busy_floor`
 
@@ -65,7 +65,7 @@ With `F42-10` fixing `getattrlistbulk()` `MNT_UNION` traversal so `WindowServer`
 
 #### Exact Plain `arm64` Build Command for `HakiosMetal.bundle` (on `build`)
 
-`f10-mac` cross-compiles natively on `build` for plain `arm64-apple-macos13.4` using `/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk` and the prebuilt Mesa 25.0.7 macOS archives in `/mnt/forge/vlad/hakios/w0/t1-spc-ssa/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno`:
+`f10-mac` cross-compiles natively on `build` for plain `arm64-apple-macos13.4` using `/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk` and the prebuilt Mesa 25.0.7 macOS archives in `/work/hakios/w0/t1-spc-ssa/xnu-deps/build/mesa-metal-macos/build-softpipe-freedreno`:
 
 ```bash
 # 1. Patch a working copy of f10-mac/ul/hakios-metal (do NOT mutate the archive symlink directly):
@@ -75,7 +75,7 @@ python3 apply_f43_09_mac13_metal_cache.py --hakios-metal /path/to/work/hakios-me
 #    so existing e3c879ece65d8b89f3a3623e + metal_cc=220 UFS shader cache files stay 100% valid!):
 cd /path/to/work/userland
 source ../xnu-env.sh
-export MACOS_SDK=/mnt/forge/vlad/hakios/w0/b-m/sdk/MacOSX13.3.sdk
+export MACOS_SDK=/work/hakios/w0/b-m/sdk/MacOSX13.3.sdk
 make -C ../hakios-metal -j8 MESA=1 MACOS_SDK="$MACOS_SDK" \
      MACOS_CACHE_BUILD=e3c879ece65d8b89f3a3623e \
      out/macos/libhakios-metal.a out/macos/hakios-metal-probe
@@ -100,9 +100,9 @@ Derived from `mac13_f42_cmdline.txt`:
 # Audit legacy b-aqua/hmcache (confirms 179 stages + 2 kernels valid HMCS/HMCK, but incompatible pre-metal_cc=220 keys):
 python3 harvest_mac13_shaders.py inspect --ssh-host build --remote-dir /mnt/ios27/b-aqua/hmcache
 
-# Pull live shaders from booted macOS 13.4 over USB-ECM (10.11.0.2 via gunwest) and stage into /redwood/share/hakios-metal-cache:
+# Pull live shaders from booted macOS 13.4 over USB-ECM (10.11.0.2 via phone-host) and stage into /redwood/share/hakios-metal-cache:
 python3 harvest_mac13_shaders.py pull \
-    --ssh-host 10.11.0.2 --user root --proxy-jump gunwest \
+    --ssh-host 10.11.0.2 --user root --proxy-jump phone-host \
     --remote-dir /private/var/db/hakios-metal-cache \
     --out-dir /tmp/mac13_f43_harvest \
     --stage-root /path/to/mac13_f43_stage_root \

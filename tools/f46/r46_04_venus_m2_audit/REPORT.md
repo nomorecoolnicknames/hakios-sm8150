@@ -2,13 +2,13 @@
 
 - **Target:** POCO X3 Pro (`vayu`, SM8150-AC), Venus VPU5 (`WRAPPER_HW_VERSION = 0x5010002f`), firmware `"14:VIDEO.IR.1.2-00065-PROD-4"`
 - **Live artifacts inspected (read-only):**
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`15,707` lines, `1,138,167 B`, `Dec 21 13:22`)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27_f44c_m1/i27_f44c_m1_5140.log` (`875,916 B`)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/i27_f44c_m2/i27_f44c_m2_5140.log` (`921,391 B`)
-  - `gunwest:/home/gun/vayu-claude/part4/f45-probe/probe_i27_f45.py`, `probe_i27_f45_hw_encode.py`, `probe_i27_f44c_venus.py`
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27-f45-run/i27_f45_5140.log` (`15,707` lines, `1,138,167 B`, `Dec 21 13:22`)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27_f44c_m1/i27_f44c_m1_5140.log` (`875,916 B`)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/i27_f44c_m2/i27_f44c_m2_5140.log` (`921,391 B`)
+  - `phone-host:/work/phone/vayu-claude/part4/f45-probe/probe_i27_f45.py`, `probe_i27_f45_hw_encode.py`, `probe_i27_f44c_venus.py`
 - **Kernel sources inspected (read-only local copies in `ref/`):**
-  - `macbuild:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (`4,585` lines, `Dec 21 13:10`)
-  - `macbuild:~/hakios-build/vayu-shared/bsd/sys/vayu_venus_{hfi,hfi_ext,ioctl,pwr}.h`
+  - `mac-host:~/hakios-build/vayu-shared/bsd/dev/vayu_venus.c` (`4,585` lines, `Dec 21 13:10`)
+  - `mac-host:~/hakios-build/vayu-shared/bsd/sys/vayu_venus_{hfi,hfi_ext,ioctl,pwr}.h`
 - **Upstream reference inspected (read-only copies in `ref/`):**
   - Xiaomi `vayu-r-oss`: `drivers/media/platform/msm/vidc/{venus_hfi.c,venus_hfi.h,vidc_hfi.h,vidc_hfi_helper.h,vidc_hfi_io.h,hfi_packetization.c,hfi_response_handler.c,msm_vidc_platform.c,msm_venc.c}` & `arch/arm64/boot/dts/qcom/sm8150-vidc.dtsi`
   - Mainline Linux `v6.6`: `drivers/media/platform/qcom/venus/{hfi_cmds.h,hfi_cmds.c,hfi_msgs.h,helper.h,hfi_venus.c}`
@@ -29,7 +29,7 @@
    - `session = 0xbeef` → firmware parsed **`SYS_PING`'s `client_data` cookie (`0xbeef`) as a `session_id`**!
    - Production SM8150 VPU5 firmware `"14:VIDEO.IR.1.2-00065-PROD-4"` **does NOT support `HFI_CMD_SYS_PING (0x00210002)`** (and `vayu-r-oss` `venus_hfi_core_init()` **never** calls `venus_hfi_core_ping()`).
 
-2. **Exact root-cause analysis of `SESSION_OPEN[0] Input/output error (state=2)` on `i27-f45` (`11cc4e72`):**
+2. **Exact root-cause analysis of `SESSION_OPEN[0] Input/output error (state=2)` on `i27-f45` (`<serial>`):**
    - **Important log-capture finding:** `i27_f45_5140.log` was produced by `probe_i27_f45.py`, **not** `probe_i27_f45_hw_encode.py` (which has **no `5140` drain thread** and left `i27-f45-hwenc/` empty). In `i27_f45_5140.log`, `exec venus_vt_ctl` ran three times (`pid 296` `--probe`, `pid 297` `1280x720`, `pid 298` `540x1200`), yet **ZERO** `vayu-venus: 2:` lines were printed between lines `14300` and `15707` (even though `vayu-wifi:` and `vayu-cell:` kernel `printf`s ARE live on the exact same lines `14280–14315`).
    - **Complete branch proof of `vt_session_open_locked()` (`vayu_venus.c:3673–3818`):** There are only **four** `return EIO` statements in `vt_session_open_locked()`, and only **two** of them also transition `g_vt_state` to **`VAYU_VENUS_STATE_FAULT` (`2`)** (`vayu_venus_ioctl.h:33`):
      | Branch | Location | Sets `state=2`? | Prints `vayu-venus: 2:`? | Exact Trigger |
@@ -55,7 +55,7 @@
 
 ---
 
-## 2. What IS Proven Working on `11cc4e72` (Verified in All 3 Live Logs)
+## 2. What IS Proven Working on `<serial>` (Verified in All 3 Live Logs)
 
 | Subsystem | Observed Live Value (`i27_f45_5140.log`) | Match vs `vayu-r-oss` | Status |
 | --- | --- | --- | --- |

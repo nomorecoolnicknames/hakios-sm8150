@@ -2,14 +2,14 @@
 
 ## 1. Deliverables
 
-All deliverables live exclusively inside `/home/vlad/brawl2/meizu-pro7-wave4/p7w4_04_pro7_sb_init/`:
+All deliverables live exclusively inside `/work/port/meizu-pro7-wave4/p7w4_04_pro7_sb_init/`:
 
 | File | Description |
 | --- | --- |
-| [pro7_sb_init_logic.h](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_04_pro7_sb_init/pro7_sb_init_logic.h) | Pure freestanding C11 logic (zero heap, zero libc dependencies): `kern.bootargs` parser, 5-stage inference, conditional `/redwood/etc/inject.conf` filter (`sysctl kern.exec_inject`), `pro7_launchd_calm` `disabled.plist` auditor & safe fallback generator, `osmesa_ext=1` symlink planner, core PRO 7 daemon planner, and ordered pre-`launchd` bootstrap/fallback planner. |
-| [pro7_sb_init.c](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_04_pro7_sb_init/pro7_sb_init.c) | Native iOS 16.5 ARMv8.0-A PID-1 executable (`/redwood/sbin/pro7_sb_init`) executing the ordered bootstrap sequence, spawning PRO 7 daemons, running bounded `pro7_panfrost_sb_prewarm`, handing off via `execve("/sbin/launchd")`, and hosting the PID-1 rescue watchdog + `--dry-run` simulation mode (zero host root mutations). |
-| [test_p7w4_04_sb_init.c](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_04_pro7_sb_init/test_p7w4_04_sb_init.c) | Host C11 ASan/UBSan test suite (`253` assertions across all 5 boot stages, strict `vayu_ruca_scoped=2` guard, conditional `inject.conf` rules, `osmesa_ext=1` symlink plans, `mediaremoted` calm audit, daemon gating, and rescue fallbacks). |
-| [REPORT.md](file:///home/vlad/brawl2/meizu-pro7-wave4/p7w4_04_pro7_sb_init/REPORT.md) | This report: boot sequence diagram, gating matrix, fallback guarantees, and verification numbers. |
+| [pro7_sb_init_logic.h](pro7_sb_init_logic.h) | Pure freestanding C11 logic (zero heap, zero libc dependencies): `kern.bootargs` parser, 5-stage inference, conditional `/redwood/etc/inject.conf` filter (`sysctl kern.exec_inject`), `pro7_launchd_calm` `disabled.plist` auditor & safe fallback generator, `osmesa_ext=1` symlink planner, core PRO 7 daemon planner, and ordered pre-`launchd` bootstrap/fallback planner. |
+| [pro7_sb_init.c](pro7_sb_init.c) | Native iOS 16.5 ARMv8.0-A PID-1 executable (`/redwood/sbin/pro7_sb_init`) executing the ordered bootstrap sequence, spawning PRO 7 daemons, running bounded `pro7_panfrost_sb_prewarm`, handing off via `execve("/sbin/launchd")`, and hosting the PID-1 rescue watchdog + `--dry-run` simulation mode (zero host root mutations). |
+| [test_p7w4_04_sb_init.c](test_p7w4_04_sb_init.c) | Host C11 ASan/UBSan test suite (`253` assertions across all 5 boot stages, strict `vayu_ruca_scoped=2` guard, conditional `inject.conf` rules, `osmesa_ext=1` symlink plans, `mediaremoted` calm audit, daemon gating, and rescue fallbacks). |
+| [REPORT.md](REPORT.md) | This report: boot sequence diagram, gating matrix, fallback guarantees, and verification numbers. |
 
 ---
 
@@ -82,7 +82,7 @@ flowchart TD
 
 ---
 
-## 5. Verification Results (`build` VM Ephemeral `mktemp -d /mnt/rb3/hakios-spill/p7w4_04.XXXXXX`)
+## 5. Verification Results (`build` VM Ephemeral `mktemp -d /work/spill/p7w4_04.XXXXXX`)
 
 All build/test artifacts ran inside an ephemeral temporary directory with `trap "rm -rf $TD" EXIT`. Zero binaries remain in the workspace and zero live trees were mutated.
 

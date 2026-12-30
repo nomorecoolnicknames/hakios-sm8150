@@ -7,10 +7,10 @@
  *
  * Ground-truth reconciliation (MZ01):
  *   - Stock decompiled DTBs: pro7s-stock-boot-dtb.dts, mx6-stock-boot-dtb.dts
- *   - Live captures on n8n: pro7s-stock-20261130/{iomem,interrupts,gpt-table,
+ *   - Live captures on lab-host: pro7s-stock-20261130/{iomem,interrupts,gpt-table,
  *     twrp-dmesg,k2-console-ramoops}, pro7s-k618-live-test-v2-20261221/pstore/,
  *     meizu_mx6_m95/captures/m95-boot-b13-20260807/dmesg-first-b13.txt
- *   - Vendor kernel headers on n8n: pro7s-kernel-4.4-base & meizu_mx6_m95
+ *   - Vendor kernel headers on lab-host: pro7s-kernel-4.4-base & meizu_mx6_m95
  *     (fs/pstore/ram.c, pmic_wrap/pwrap_hal*.h, video/dispsys/ddp_reg*.h)
  *   - Stock boot.img headers and scatter/GPT tables
  *

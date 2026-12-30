@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 apply_f44_04_mac_core_kernel.py -- Brace-checked, 2-pass idempotent kernel patcher for
-build:/mnt/rb3/hakios-spill/mac-f12/tree/ (Round F44-04: macOS 13.4 Core Kernel Fixes).
+build:/work/spill/mac-f12/tree/ (Round F44-04: macOS 13.4 Core Kernel Fixes).
 
 Targets 4 files (ALL behavior changes strictly opt-in behind boot-args, default 0 / legacy):
   1. bsd/dev/vayu_cpufreq.c

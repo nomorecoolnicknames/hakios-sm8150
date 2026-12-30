@@ -8,7 +8,7 @@ ships, and a verifier for the *path* the job takes into launchd -- not just the 
 
 What changed between f32 and f33
 --------------------------------
-1. THE COPY never happened. On 11cc4e72 (f32d) the job was patched inside
+1. THE COPY never happened. On <serial> (f32d) the job was patched inside
    /private/bootstrap/xpc/launchd.plist, and nbdboot only copies that file over
    /System/Library/xpc/launchd.plist when
 
@@ -148,7 +148,7 @@ SYSTEM_MANIFEST = "/System/Library/xpc/launchd.plist"
 BOOTSTRAP_DIR = "/private/bootstrap/xpc"
 BOOTSTRAP_MANIFEST = BOOTSTRAP_DIR + "/launchd.plist"
 BOOTSTRAP_BASE = BOOTSTRAP_DIR + "/launchd.plist.base"
-#: the kernel boot-arg without which none of the above is ever copied (11cc4e72, f32d)
+#: the kernel boot-arg without which none of the above is ever copied (<serial>, f32d)
 OSLOGCACHE_ARG = "nbdroot_oslogcache"
 OSLOGCACHE_FRAGMENT = "%s=1" % OSLOGCACHE_ARG
 

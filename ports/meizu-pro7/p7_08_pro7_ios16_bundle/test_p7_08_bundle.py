@@ -282,16 +282,16 @@ class TestPackagerGatesAndEndToEnd(unittest.TestCase):
             self.assertEqual(manifest["emmc_partition"], "xnusys")
 
     def test_real_vm_f45_stage_dry_run_pack(self):
-        """Real dry-run pack against build:/mnt/rb3/hakios-spill/f45-work/i16-ul-stage when run on build VM."""
-        f45_stage = Path("/mnt/rb3/hakios-spill/f45-work/i16-ul-stage")
+        """Real dry-run pack against build:/work/spill/f45-work/i16-ul-stage when run on build VM."""
+        f45_stage = Path("/work/spill/f45-work/i16-ul-stage")
         if not f45_stage.is_dir():
             self.skipTest("f45-work/i16-ul-stage not present on this host (run on build VM)")
         mk = p7.find_mkapfs()
         self.assertIsNotNone(mk, "mkapfs.py must be present on build VM")
-        kernel = Path("/mnt/rb3/hakios-spill/meizu-artifacts/mach.development.meizu_armv80")
-        osmesa = Path("/mnt/forge/vlad/hakios/vayu-dev/userland/obj/libOSMesa.8.dylib")
-        metal = Path("/mnt/forge/vlad/hakios/vayu-dev/userland/obj/HakiosMetal")
-        hello = Path("/mnt/rb3/hakios-spill/meizu-artifacts/hello")
+        kernel = Path("/work/spill/meizu-artifacts/mach.development.meizu_armv80")
+        osmesa = Path("/work/hakios/vayu-dev/userland/obj/libOSMesa.8.dylib")
+        metal = Path("/work/hakios/vayu-dev/userland/obj/HakiosMetal")
+        hello = Path("/work/spill/meizu-artifacts/hello")
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "pro7_f45_out"
             rc, rep = p7.pack_pro7_bundle(

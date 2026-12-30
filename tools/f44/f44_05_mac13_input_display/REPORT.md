@@ -1,7 +1,7 @@
 # F44-05 — macOS 13.4 Touchpad, Display EDID/HiDPI, WLED Brightness Slider & Hardware Button Chords
 
-**Target kernel tree:** `build:/mnt/rb3/hakios-spill/mac-f12/tree/` (live tree verified read-only via `--check`, **unmodified**; 2-pass idempotency verified on temp copies).  
-**Input research:** [`R44_05_mac13_input_display_wled.md`](file:///home/vlad/brawl2/f44-work/research/R44_05_mac13_input_display_wled.md).  
+**Target kernel tree:** `build:/work/spill/mac-f12/tree/` (live tree verified read-only via `--check`, **unmodified**; 2-pass idempotency verified on temp copies).  
+**Input research:** [`R44_05_mac13_input_display_wled.md`](../research/R44_05_mac13_input_display_wled.md).  
 **Constraints verified:** ZERO Codex, ZERO DualSense, ZERO secrets, ZERO floats in kernel code, strictly opt-in behind default-off (`0`) boot-args.
 
 ---
@@ -10,10 +10,10 @@
 
 | File | Purpose |
 |---|---|
-| [`vayu_mac13_input_disp_f44_logic.h`](file:///home/vlad/brawl2/f44-work/f44_05_mac13_input_display/vayu_mac13_input_disp_f44_logic.h) | Pure C11 freestanding (zero floats, zero libc/stdio, C/C++ safe) logic for EDID/HiDPI `2×` mode + `scale-resolutions` encoding, WLED slider conversion/readback + 15% chord stepping (`128..3600`), trackpad helpers, and hardware button chord FSM. |
-| [`apply_f44_05_mac_input_disp.py`](file:///home/vlad/brawl2/f44-work/f44_05_mac13_input_display/apply_f44_05_mac_input_disp.py) | Idempotent 2-pass verified + lexical C/C++ brace/paren-checked patcher targeting `mac-f12/tree` (`--check` dry-run supported). |
-| [`test_f44_05.c`](file:///home/vlad/brawl2/f44-work/f44_05_mac13_input_display/test_f44_05.c) | C11 ASan+UBSan host test suite covering all display/HiDPI, WLED slider, trackpad, and hardware button chord logic (plus direct `-DF44_TEST_PATCHED_TRACKPAD` verification of patched `vayu_mac_trackpad.h`). |
-| [`REPORT.md`](file:///home/vlad/brawl2/f44-work/f44_05_mac13_input_display/REPORT.md) | This implementation & verification report. |
+| [`vayu_mac13_input_disp_f44_logic.h`](vayu_mac13_input_disp_f44_logic.h) | Pure C11 freestanding (zero floats, zero libc/stdio, C/C++ safe) logic for EDID/HiDPI `2×` mode + `scale-resolutions` encoding, WLED slider conversion/readback + 15% chord stepping (`128..3600`), trackpad helpers, and hardware button chord FSM. |
+| [`apply_f44_05_mac_input_disp.py`](apply_f44_05_mac_input_disp.py) | Idempotent 2-pass verified + lexical C/C++ brace/paren-checked patcher targeting `mac-f12/tree` (`--check` dry-run supported). |
+| [`test_f44_05.c`](test_f44_05.c) | C11 ASan+UBSan host test suite covering all display/HiDPI, WLED slider, trackpad, and hardware button chord logic (plus direct `-DF44_TEST_PATCHED_TRACKPAD` verification of patched `vayu_mac_trackpad.h`). |
+| [`REPORT.md`](REPORT.md) | This implementation & verification report. |
 
 ---
 
@@ -56,9 +56,9 @@
 
 ## Verification Results
 
-All checks executed without modifying `build:/mnt/rb3/hakios-spill/mac-f12/tree/`:
+All checks executed without modifying `build:/work/spill/mac-f12/tree/`:
 
-1. **Live dry-run `--check` on `build:/mnt/rb3/hakios-spill/mac-f12/tree`:**
+1. **Live dry-run `--check` on `build:/work/spill/mac-f12/tree`:**
    - `PASS` — 8 target entries verified, all anchors uniquely matched, all C/C++ braces & parens balanced pre- and post-patch.
 2. **2-pass idempotency on temp copy of live `mac-f12/tree`:**
    - Pass 1: `changed=8` (all 6 patched files + 2 synced logic headers, brace-checked).

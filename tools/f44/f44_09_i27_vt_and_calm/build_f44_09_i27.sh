@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build_f44_09_i27.sh -- macbuild arm64e (-fno-ptrauth-returns, pac_ret=0) build script for
+# build_f44_09_i27.sh -- mac-host arm64e (-fno-ptrauth-returns, pac_ret=0) build script for
 # Round F44-09:
 #   1. libhakios-venus-vt.f44.dylib (SM8150 Venus VideoToolbox HW encoder bridge, R44-02 Gaps #1 & #6)
 #   2. vayu_launchd_merge.f44       (standalone iOS 27 pre-PID-1 launchd merger, 41 CPU-hog rules)
@@ -7,7 +7,7 @@
 # Enforces ZERO PAC-return instructions (pacibsp/paciasp/retab/retaa == 0) via otool -tV
 # on every produced arm64e Mach-O binary!
 #
-# Usage (on macbuild):
+# Usage (on mac-host):
 #   bash build_f44_09_i27.sh \
 #       [--venus-src ~/hakios-build/f41-work/n03_venus_hw_vt] \
 #       [--f44-dir   ~/hakios-build/f44-work/f44_09_i27_vt_and_calm] \
