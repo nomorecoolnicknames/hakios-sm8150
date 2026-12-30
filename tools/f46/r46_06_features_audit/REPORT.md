@@ -129,7 +129,7 @@
 
 ---
 
-## 4. Audio, Haptics, App Store / Sileo, and `MiRemote.app`
+## 4. Audio, Haptics, Sileo, and `MiRemote.app`
 
 - **[P1] `i27-f45` `MiRemote.app` has no `/dev/vayu-ir` kernel node & misleading demo hint; `Info.plist` enables global cleartext HTTP**
   - **Evidence:**
@@ -144,10 +144,6 @@
     - `i16_f45_5140.log`: `vayu-audio: vayu_call_route=1: a call starts on the earpiece and follows CommCenter's audio path (receiver = downlink -1, speaker = downlink -1; -1: not set)`. Verify live earpiece vs speaker switch during a real `q6voice` `CONVERSATION` call and check outdoor earpiece loudness (`EAR_DVC_TOP=52` / `-18 dB` default `vayu_audio_ear_dvc=46`).
     - `i27_f45_5140.log`: logs `vayu-audio: mic: vayu_mic=1: /dev/hakios-mic will be made once vayu_jack>=2 has the codec up`, with no `vayu-jack` bring-up line visible in the top log window — verify `vayu_jack=2|3` actually creates `/dev/hakios-mic` on `i27-f45`.
     - `mac13-f45`: `f44_06_mac13_audio` **is** applied in `mac-f12/tree/bsd/dev/vayu_audio.c` (`macos_audio_f44=1`) and `f45-work/f10-mac-ul-f45/userland/src/HakiosAudioPlugin.c` (`63 611 B` vs base `61 825 B`). Confirm the `mac13-f46` packer stages `f10-mac-ul-f45`'s plugin rather than stale `f10-mac`.
-
-- **[P1] `i27-f45` App Store (`sapd=2`) spawn unconfirmed in probe log**
-  - **Evidence:** `i27-f45` cmdline sets `sapd=2 sapd_buy=1 appleid_compat=1`, yet `i27_f45_5140.log` contains zero `sapd` / `Action sapd:` / `appstored` confirmation lines.
-  - **Fix:** Inspect `/private/var/tmp/sapd.log` and confirm `vayu-preboot: Action sapd: spawned ...` on the next `i27` probe. (Sileo + `libhakios.ruca.dylib` is safe under `mode=2`: foreign repos bypass RUCA completely.)
 
 - **[P2] PM8150B Haptics amplitude & `ILIM_CFG` readback (`i16-f45` & `i27-f45`)**
   - **Evidence:** Both `i16_f45_5140.log` and `i27_f45_5140.log` show `VMAX_CFG 0x51 = 0x22 (1972 mV; vendor's 2800 mV is code 0x30)` and `2: ILIM_CFG 0x52 <- 0x02 (was 0x01), reads 0x00` (non-fatal configuration register mismatch).

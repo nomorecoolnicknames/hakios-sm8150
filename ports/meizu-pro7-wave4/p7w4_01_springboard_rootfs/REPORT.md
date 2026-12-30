@@ -62,8 +62,8 @@ Inspected via `~/.claude/skills/hakios/hk sh` (read-only; zero mutations to live
    - Written to `/private/var/db/com.apple.xpc.launchd/disabled.plist` + `disabled.501.plist` and mirrored under `/redwood/etc/` for `/redwood/etc/rc.pro7` restoration onto volatile `/private/var` tmpfs.
    - **49** A53 background CPU hogs explicitly `<true/>` (disabled).
    - **67** daily-driver services (incl. `com.apple.SpringBoard`, `com.apple.backboardd`, `com.apple.mediaserverd`, `com.apple.mediaremoted`, `com.apple.bluetoothd`, `com.apple.sharingd`, `com.apple.rapportd`, `com.apple.sapd`, `com.meizu.rear-iosd`, `com.meizu.sweetd`) explicitly `<false/>` (forced enabled), preventing the upstream MediaRemote XPC spin (`220%` → `0.8%` SpringBoard CPU).
-4. **`/redwood/etc/inject.conf` (`sysctl kern.exec_inject`, 13 rules):**
-   - Includes all 11 core/PRO 7 rules (`libhakios.dylib`, `libhakios.gl.dylib`, `libhakios.sb.dylib`, `libhakios.media.dylib`, `libhakios.fairplay.dylib`, `libhakios.store.dylib`, `libhakios.bio.dylib`, `libhakios.app.dylib`, `libhakios.ruca.dylib` under `vayu_ruca_scoped=2`, `libmeizu_rear_inject.dylib`, `libpro7_a53_boost.dylib`) PLUS Wave-4 `libpro7_sb_bridge.dylib` (`SpringBoard backboardd`) and `libpro7_vcodec_vt.dylib` (`mediaserverd SpringBoard MobileSafari`). Zero `DYLD_INSERT_LIBRARIES` anywhere.
+4. **`/redwood/etc/inject.conf` (`sysctl kern.exec_inject`, 11 rules):**
+   - Includes all 9 core/PRO 7 rules (`libhakios.dylib`, `libhakios.gl.dylib`, `libhakios.sb.dylib`, `libhakios.media.dylib`, `libhakios.bio.dylib`, `libhakios.app.dylib`, `libhakios.ruca.dylib` under `vayu_ruca_scoped=2`, `libmeizu_rear_inject.dylib`, `libpro7_a53_boost.dylib`) PLUS Wave-4 `libpro7_sb_bridge.dylib` (`SpringBoard backboardd`) and `libpro7_vcodec_vt.dylib` (`mediaserverd SpringBoard MobileSafari`). Zero `DYLD_INSERT_LIBRARIES` anywhere.
 
 ---
 

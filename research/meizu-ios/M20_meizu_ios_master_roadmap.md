@@ -16,7 +16,7 @@
      - `bsd/dev/hakios.*`: **38 live files, 57,789 LOC** (~5,720 LOC generic FS/image/virtio; ~52,069 LOC QCOM/device drivers)
      - `hakios-metal` (`f10-mac/ul/hakios-metal`): **16,313 LOC** (~7,980 LOC generic frontend/AIR/plugin; ~8,330 LOC Adreno FD6xx backend)
    - **SoC-independent reusable stack (ready on Day 1 for ANY ARM64 Meizu):**
-     - XNU-8796 core + APFS + HFS+ + `Mini*` IOKit services + `i16`/`mac` userland daemons/injectors/ISP/audio/lockdown/RUCA/biometric/App Store shims.
+     - XNU-8796 core + APFS + HFS+ + `Mini*` IOKit services + `i16`/`mac` userland daemons/injectors/ISP/audio/lockdown/RUCA/biometric shims.
      - **Reuse vs `vayu`:**
        - **Meizu 16th (`m1882`, `SDM845`)**: **~85–90%** reuse (same Qualcomm architecture: `UFSHCI`, `DWC3`, `GICv3`, `PSCI`, `Adreno 630` = FD6xx, `WCN3990`, `QMI`/`IPA`/`ADSP`/`MPSS`/`RPMh`/`SPMI`!).
        - **Meizu MX6 (`MT6797`) / PRO 7 Standard (`MT6757CD`)**: **~50–55% total stack reuse** (**~95% userland reuse**, **~80% IOKit/XNU core reuse**, **~0–5% SoC driver reuse** — except `GICv3` + `PSCI` on `MT6797`!).
@@ -76,7 +76,6 @@ Of **131 files (105,335 LOC)** in `i16-f12/ul/userland/src/`, keyword scanning s
 | **NEON Software Camera ISP + HDR+ + Portrait** | `camera_isp.c` (4,545), `camera_isp.h` (499), `camera_isp_gcam.c` (1,802), `camera_hdrplus.c` (1,669), `camera_hdrplus.h` (222), `camera_portrait.c` (643), `camera_portrait.h` (61), `camera_style.c` (900), `camera_style.h` (269) | 10,610 | **~95%** | Pure ARM64 NEON Bayer→NV12 demosaic, AE/AWB, bilateral denoise, HDR+ merge, portrait bokeh! Only `camera_device.c` (4,776) & `camera_isp_pro.h` (1,110) need sensor-specific tuning (`IMX386` / `IMX380`) |
 | **CoreAudio HAL Plugin (`HakiosAudio`)** | `audio_plugin.c` (1,486) / `f10-mac` `HakiosAudioPlugin.c` (1,855) | 1,486 | **100%** | Presents `"Speaker"`, mic, routes over `/dev/hakios-audio` & `/dev/hakios-mic` — works on ANY kernel PCM driver! |
 | **Biometrics & Passcode Stack** | `vayu_biod.c` (3,112), `passcoded.m` (477), `inject_bio.c` (1,260), `f10-mac` `biometrickitd.m` (1,506) | 4,849 | **~95%** | `com.apple.biometrickitd` + `com.apple.mobile.keybagd.xpc` + lock/unlock flow; only needs sensor backend behind `/dev/vayu-fp` |
-| **App Store / Apple ID / `sapd` / Activation** | `sapd` (`ul/stage/bin/sapd`, `ul/sapd-pkg/hakios/`, `inject.sapd.conf`), `inject_store.c` (1,853), `inject_fairplay.c` (1,556), `act_check.c` (448) | 3,857+ | **100%** | FairPlay/App Store/Apple ID/`mobileactivationd` fixes already solved |
 | **Telephony / Hang Prevention Shims** | `ctshimd.m` (4,542), `apphangd.m` (2,781), `sms.c` (1,015), `vayu_smsd.m` (257), `vayu_voice_ctl.m` (486) | 9,081 | **~95%** | Prevents `MobilePhone`/`MobileSMS` hangs via native `TelephonyUtilities` XPC factories; works on top of AT+CCMNI or QMI |
 | **`HakiosMetal` Frontend (Partial Reuse)** | `HakiosMetalCA.m` (9,298), `hakios-metal/{plugin,src/{c_api,command,compute,fake_gpu,link,metallib}}.cpp` (~7,980) | ~17,278 | **~60–75%** | AIR loader, `MTLDevice`/`MTLCommandBuffer`/IOSurface plumbing reusable; **only** `compiler.cpp` (2,271), `render.cpp` (3,404), `texture.cpp` (1,335), `pm4.cpp` (86) are Adreno FD6xx-specific |
 
@@ -193,7 +192,7 @@ Because MediaTek Little Kernel (`LK`) **exits** (no resident UEFI `BootServices`
 | **M3 — Touch + Buttons + Battery + Audio** | Port `m1882` touch IC + `PM8998`/PMIC + `ADSP`/`WCD9341`/`CS35L41` | Touch, Home/gestures, charging readout, dual stereo speakers + mic | 2–3 weeks | ~70% reuse |
 | **M4 — Adreno 630 + `WCN3990` Wi-Fi/BT** | Add `0x06030001` (A630) chip constants to `vayu_adreno.c`/`hakios-metal`; port `WCN3990` boarddata/cal | 60+ fps GPU UI + WPA2 Wi-Fi + BT LE/Classic | 2–4 weeks | **~90–95% reuse!** |
 | **M5 — Cellular (`MPSS`/`QMI`/`IPA`) & Camera** | `m1882` modem PIL/rmtfs + `IMX380`/`IMX350` sensor tables into `camera_isp.c` | LTE data (`pdp_ip0`), calls/SMS, sharp rear photos via existing NEON ISP | 3–6 weeks | ~70–85% reuse |
-| **M6 — Polish (`iOS 27` + `macOS 13.4` Tri-Boot + RUCA/App Store)** | Turn on existing `inject_ruca.c`, `sapd`, `vayu_lockdown_bridge`, `i27`/`mac13` ABIs | Full parity with `vayu` `f43`! | 1–2 weeks | **100% reuse!** |
+| **M6 — Polish (`iOS 27` + `macOS 13.4` Tri-Boot + RUCA)** | Turn on existing `inject_ruca.c`, `vayu_lockdown_bridge`, `i27`/`mac13` ABIs | Full parity with `vayu` `f43`! | 1–2 weeks | **100% reuse!** |
 
 ---
 

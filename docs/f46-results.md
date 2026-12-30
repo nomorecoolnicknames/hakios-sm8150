@@ -36,7 +36,7 @@
 - **Холодный старт `11cc4e72` напрямую из прошитого `boot (sde49)` (`adb reboot`, БЕЗ `fastboot boot`):**
   - `Darwin Kernel Version 22.5.0: Wed Dec 23 05:42:30 UTC 2026`
   - **`/dev/ufs_var on /private/var (hfs, local, journaled)` — нативный RW-том (`12Gi`, `2.4Gi` занято, `9.5Gi` свободно, `25 229` inodes, `0` строк `Invalid record`, `0` откатов в RAMFS)!**
-  - Все пользовательские данные, `/private/var/db/vayu-fp-sfs` (Touch ID), `/private/var/hakios`, `sapd.real`, `Sileo`, `MiRemote.app` и **все `45` фото в `/DCIM/100APPLE`** (доступны по Apple USB `05ac:12a8` AFC, `rc=0`) вернулись на постоянное хранилище!
+  - Все пользовательские данные, `/private/var/db/vayu-fp-sfs` (Touch ID), `/private/var/hakios`, `Sileo`, `MiRemote.app` и **все `45` фото в `/DCIM/100APPLE`** (доступны по Apple USB `05ac:12a8` AFC, `rc=0`) вернулись на постоянное хранилище!
   - `vayu_hfs_clean_unmount=1: the last boot unmounted it: nothing to mark`, `VHB POST`: `inconsistent=False, journaled=True`.
   - **`RUCA_SELFTEST: 10/10 PASS`** (жёсткий RUCA v3 `F46-16`, Минцифры строго только на РФ-сервисы!).
   - **`vayu-fp: f45: enabled=1 fdt_recal=1 bio_sleep_fix=1 lift_low=2 edge_high=2 stuck_high_ms=2000 (f46-15)`**, `0` ложных `NO_MATCH`.

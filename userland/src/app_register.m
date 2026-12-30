@@ -32,14 +32,6 @@
  * bundle signed ad hoc are both installed, and one carrying a signature of another kind is
  * refused with the flags it carries printed, because this kernel has no trust anchor and will not
  * pretend to be one.
- *
- * --fairplay: what the FairPlay daemon of this image will find, printed and nothing changed. The chain an
- * activation or an App Store sign-in hangs on is four things on disk and two switches: /usr/sbin/fairplayd.H2
- * (the daemon -- unbundled, so CoreFoundation's own Info.plist lookup fails for it by design, and that is not a
- * fault of this image), the library this project injects into it (the job plist's DYLD_INSERT_LIBRARIES), the
- * two switches that library reads (vayu_fairplay_trace, vayu_fairplay_env, which reach it through the
- * environment or the boot-args) and the signature of both. The run that follows is the measurement; this only
- * says whether the measurement is possible, so that a boot is not spent on a library that was never loaded.
  */
 #import <Foundation/Foundation.h>
 #include <objc/message.h>
@@ -59,8 +51,7 @@
 
 /*
  * A boot-argument that is ours and set to a plain 1 -- read the way the rest of this userland reads them, and
- * a plain 1 only, so that vayu_app_compat=10 is not one. One reader for all of them: the kernel's switches and
- * the two the FairPlay library reads are the same kind of thing.
+ * a plain 1 only, so that vayu_app_compat=10 is not one.
  */
 static BOOL
 boot_arg_is_one(const char *name)
@@ -444,93 +435,11 @@ say_state(NSString *path, NSString *identifier)
 	    proxy != nil && held == nil ? "  <- the 'registered, bundle (no bundle URL)' trap" : "");
 }
 
-/* ---- --fairplay: whether this run's measurement is possible at all ------------------------------- */
-
-#define FAIRPLAY_DAEMON         "/usr/sbin/fairplayd.H2"
-#define FAIRPLAY_LIBRARY        "/redwood/lib/libhakios.fairplay.dylib"
-#define FAIRPLAY_JOB            "/System/Library/LaunchDaemons/com.apple.fairplayd.H2.plist"
-
-/* One path, what is there and what its signature says: the two questions that decide whether it can be run. */
-static void
-say_fairplay_path(const char *path)
-{
-	uint32_t flags = 0;
-	char detail[160] = "";
-	struct stat st;
-	int kind;
-
-	if (stat(path, &st) != 0) {
-		fprintf(stderr, "app_register: %s: NOT THERE (%s)\n", path, strerror(errno));
-		return;
-	}
-	kind = signature_kind(path, &flags, detail, sizeof(detail));
-	fprintf(stderr, "app_register: %s: %lld byte(s), %s%s%s\n", path, (long long)st.st_size,
-	    kind == SIGNATURE_ADHOC ? "ad hoc signed" : kind == SIGNATURE_ABSENT ? "no code signature" :
-	    "a signature of another kind", detail[0] != '\0' ? ", " : "", detail);
-}
-
-/*
- * The switches as the daemon will see them: its environment first (the job plist's EnvironmentVariables is the
- * copy that reaches a process of mobile's, which may be refused the boot-args), this shell's second (a
- * launchctl setenv would be), the boot-args last.
- */
-static void
-say_fairplay_switch(NSDictionary *environment, const char *name)
-{
-	id value = environment != nil ? [environment objectForKey:[NSString stringWithUTF8String:name]] : nil;
-	const char *here = getenv(name);
-
-	fprintf(stderr, "app_register: %s: job plist %s, this shell %s, boot-args %s\n", name,
-	    [value isKindOfClass:[NSString class]] ? [(NSString *)value UTF8String] : "(not set)",
-	    here != NULL ? here : "(not set)", boot_arg_is_one(name) ? "=1" : "(not 1)");
-}
-
-static void
-fairplay_report(void)
-{
-	NSDictionary *job;
-	NSDictionary *environment = nil;
-	id value;
-	unsigned services = 0;
-
-	fprintf(stderr, "app_register: --fairplay: what this image's FairPlay daemon will find; nothing is changed "
-	    "here, and the run that follows is the measurement\n");
-	say_fairplay_path(FAIRPLAY_DAEMON);
-	say_fairplay_path(FAIRPLAY_LIBRARY);
-	job = [NSDictionary dictionaryWithContentsOfFile:@FAIRPLAY_JOB];
-	if (job == nil) {
-		fprintf(stderr, "app_register: %s: cannot be read, so what launchd starts is unknown here (%s)\n",
-		    FAIRPLAY_JOB, strerror(errno));
-	} else {
-		value = [job objectForKey:@"MachServices"];
-		services = [value isKindOfClass:[NSDictionary class]] ? (unsigned)[(NSDictionary *)value count] : 0;
-		value = [job objectForKey:@"EnvironmentVariables"];
-		if ([value isKindOfClass:[NSDictionary class]]) {
-			environment = value;
-		}
-		fprintf(stderr, "app_register: %s: %u Mach service(s), RunAtLoad %s, KeepAlive %s\n", FAIRPLAY_JOB,
-		    services, [job objectForKey:@"RunAtLoad"] != nil ? "set" : "not set",
-		    [job objectForKey:@"KeepAlive"] != nil ? "set" : "NOT set");
-		value = environment != nil ? [environment objectForKey:@"DYLD_INSERT_LIBRARIES"] : nil;
-		fprintf(stderr, "app_register: DYLD_INSERT_LIBRARIES: %s%s\n",
-		    [value isKindOfClass:[NSString class]] ? [(NSString *)value UTF8String] : "(not in the job's "
-		    "environment)",
-		    [value isKindOfClass:[NSString class]] &&
-		    [(NSString *)value rangeOfString:@FAIRPLAY_LIBRARY].location != NSNotFound ?
-		    " -- the library is injected" : " -- the library is NOT injected, and nothing of this "
-		    "project's runs inside the daemon");
-	}
-	say_fairplay_switch(environment, "vayu_fairplay_trace");
-	say_fairplay_switch(environment, "vayu_fairplay_env");
-	fprintf(stderr, "app_register: --fairplay: done; the daemon itself is started by launchd (launchctl start "
-	    "com.apple.fairplayd.H2), and its console lines carry the prefix \"hakios: fairplayd:\"\n");
-}
-
 int
 main(int argc, char **argv)
 {
 	@autoreleasepool {
-		BOOL check = NO, install = NO, replace = NO, fairplay = NO;
+		BOOL check = NO, install = NO, replace = NO;
 		NSMutableArray *paths = [NSMutableArray array];
 		int index = 1, failures = 0;
 		Class workspace_class;
@@ -543,25 +452,14 @@ main(int argc, char **argv)
 				install = YES;
 			} else if (strcmp(argv[index], "--replace") == 0) {
 				replace = YES;
-			} else if (strcmp(argv[index], "--fairplay") == 0) {
-				fairplay = YES;
 			} else {
 				break;
 			}
 			index++;
 		}
-		/*
-		 * The FairPlay report stands alone: it needs no bundle, and it comes before every check that would
-		 * refuse a run for the image's sake.
-		 */
-		if (fairplay) {
-			fairplay_report();
-			return 0;
-		}
 		if (index >= argc) {
 			fprintf(stderr, "usage: app_register [--check] BUNDLE_PATH...\n"
-			    "       app_register --install [--replace] BUNDLE_PATH...  (needs vayu_app_compat=1)\n"
-			    "       app_register --fairplay  (what the FairPlay daemon will find; changes nothing)\n");
+			    "       app_register --install [--replace] BUNDLE_PATH...  (needs vayu_app_compat=1)\n");
 			return 2;
 		}
 		for (; index < argc; index++) {

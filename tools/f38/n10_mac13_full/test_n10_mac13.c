@@ -396,9 +396,9 @@ test_metal_gpu_and_neon_blur(void)
 	free(bsrc); free(bdst); free(bref); free(btmp);
 }
 
-/* ---- 6. Camera idle fix + CMIO + macOS 13.4 App Store (sapd=2) tests --------------------------- */
+/* ---- 6. Camera idle fix + CMIO tests ------------------------------------------------------ */
 static void
-test_camera_cmio_and_sapd(void)
+test_camera_cmio(void)
 {
 	/* Camera cam_fake_last_read idle fix */
 	/* Simulate src->start() taking 1250ms, then cam_fake_last_read refreshed at t=1250ms */
@@ -415,14 +415,6 @@ test_camera_cmio_and_sapd(void)
 	CHECK(vayu_cmio_enumerate_sensors("vayu_mac_f38=1", ids) == 2 && ids[0] == 1 && ids[1] == 2);
 	CHECK(vayu_cmio_enumerate_sensors("vayu_mac_f38=1 vayu_cam_uw=1", ids) == 3 && ids[2] == 3);
 	CHECK(vayu_cmio_enumerate_sensors("vayu_mac_f38=1 vayu_mac_cmio=0", ids) == 0);
-
-	/* App Store sapd=2 policy on macOS 13.4 vs iOS 16 */
-	vayu_mac_sapd_policy_t pmac = vayu_mac_sapd_policy("sapd=2", true);
-	CHECK(pmac.sapd == 1 && pmac.buy == 1 && pmac.compat == 0 && pmac.keychain == 1 && pmac.stdq == 1);
-	vayu_mac_sapd_policy_t pios = vayu_mac_sapd_policy("sapd=2", false);
-	CHECK(pios.sapd == 1 && pios.buy == 1 && pios.compat == 1 && pios.keychain == 1 && pios.stdq == 1);
-	vayu_mac_sapd_policy_t poff = vayu_mac_sapd_policy("sapd_buy=1", true);
-	CHECK(poff.sapd == 0 && poff.buy == 0);
 }
 
 int
@@ -434,7 +426,7 @@ main(void)
 	test_power_thermal();
 	test_wifi_and_bt_bridge();
 	test_metal_gpu_and_neon_blur();
-	test_camera_cmio_and_sapd();
+	test_camera_cmio();
 	printf("test_n10_mac13: %lu checks, %lu failures\n", g_checks, g_fails);
 	return g_fails == 0 ? 0 : 1;
 }

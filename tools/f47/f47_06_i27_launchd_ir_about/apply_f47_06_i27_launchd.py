@@ -752,7 +752,7 @@ def patch_launchd_merge_dir(merge_dir: Path, dry_run: bool) -> Tuple[int, int]:
 F47_PREBOOT_HELPER = r'''
 /* F47_06_PREBOOT_SAFE_SPAWNS: 100% PID-1-safe detached spawn of vayu_lsreg (and opt-in net_test)
  * after Action F stages /Applications/MiRemote.app. Runs as root inside keybagd AFTER PID 1
- * launchd is already up (exact same proven pattern as sweetd, vayu_lockdown_bridge, and sapd=2). */
+ * launchd is already up (the same pattern as sweetd and vayu_lockdown_bridge). */
 static void
 preboot_f47_spawn_detached(const char *tag, const char *bin_path, const char *arg1,
                            const char *marker_path, const char *log_path)
@@ -850,9 +850,9 @@ def patch_preboot_file(preboot_path: Path, dry_run: bool) -> Tuple[int, int]:
         )
 
     if 'F47_06_PREBOOT_SAFE_SPAWNS' not in text:
-        anchor = 'static void preboot_f38_dirs_and_sapd(const char *bootargs)'
+        anchor = 'static void preboot_f38_dirs(const char *bootargs)'
         if anchor not in text:
-            raise ValueError(f"{preboot_path.name}: missing preboot_f38_dirs_and_sapd anchor")
+            raise ValueError(f"{preboot_path.name}: missing preboot_f38_dirs anchor")
         text = text.replace(anchor, F47_PREBOOT_HELPER + "\n" + anchor, 1)
 
     if 'preboot_f47_safe_daemons(bootargs);' not in text:

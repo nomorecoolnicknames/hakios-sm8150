@@ -1,16 +1,16 @@
-# Round f38 (`n09`) — iOS 27 (`xnu12377`) Power/Thermal, App Store (arm64e), Camera/Torch/Mic & Touch ID
+# Round f38 (`n09`) — iOS 27 (`xnu12377`) Power/Thermal, Camera/Torch/Mic & Touch ID
 
 Все изменения **строго opt-in** (по умолчанию `=0` — при отсутствии boot-args поведение ядра и userland 1-в-1 идентично базе). Зонтичный флаг `vayu_i27_f38=1` включает проверенные дефолты раунда `f37b`/`f38`, при этом **любой индивидуальный флаг (`flag=0` или `flag=N`) имеет приоритет над зонтиком**.
 
 ---
 
-## Сводная таблица файлов в каталоге `n09_i27_power_store_cam_bio/`
+## Сводная таблица файлов в каталоге `n09_i27_power_cam_bio/`
 
 | Файл | Назначение |
 |---|---|
-| `vayu_i27_n09_logic.h` | Чистая C11 policy/safety-логика всех 4 модулей (без kernel/Darwin заголовков, проверяется хост-тестом) |
-| `apply_n09_i27_core.py` | Идемпотентный патч-скрипт (42 правки: 31 kernel + 11 userland), проверен на копии в `/tmp/n09_test/` |
-| `test_n09_i27.c` | C11 unit-тест (`-std=c11 -Wall -Wextra -Werror -O2`), напрямую подключающий `vayu_cpufreq_f33_logic.h`, `vayu_mescal_logic.h`, `vayu_compat_logic.h` и `vayu_i27_n09_logic.h` |
+| `vayu_i27_n09_logic.h` | Чистая C11 policy/safety-логика всех модулей (без kernel/Darwin заголовков, проверяется хост-тестом) |
+| `apply_n09_i27_core.py` | Идемпотентный патч-скрипт (31 правка ядра), проверен на копии в `/tmp/n09_test/` |
+| `test_n09_i27.c` | C11 unit-тест (`-std=c11 -Wall -Wextra -Werror -O2`), напрямую подключающий `vayu_cpufreq_f33_logic.h` и `vayu_i27_n09_logic.h` |
 | `REPORT.md` | Данный отчёт, аудит, команды сборки arm64e и стратегия интеграции |
 
 ---
@@ -35,68 +35,7 @@
 
 ---
 
-## Модуль 2: App Store + Apple ID + WeatherKit на iOS 27 (`arm64e` PAC)
-
-### Найденные проблемы при аудите `i16_sapd/` и `vayu_mescal_weather.m` под `arm64e` (iOS 27)
-1. **Критический баг усечения `kern.bootargs` (`1024 B`):**
-   - `vayu_libmescal.m` (`char bootargs[1024]`) и `vayu_sapd_wrap.c` (`char bootargs[1024]`) падают с `ENOMEM` на реальной vayu-строке (~3500–3900 B) и молча выключают `sapd` (`g_policy.sapd == 0`). Исправлено на `char bootargs[8192]` (а также `vayu_shim_support.h`: `4096 -> 8192`).
-2. **`arm64e` PAC (`ptrauth`) и ObjC swizzling:**
-   - В `vayu_mescal_weather.m` вызов `AMSPromise` через `class_getMethodImplementation(meta, make)` небезопасен на `arm64e`: если метод не найден, ObjC runtime возвращает `_objc_msgForward` (не `NULL`!), а прямой каст `IMP` без `respondsToSelector:` опасен под PAC. Заменено на `objc_lookUpClass("AMSPromise")` + `[promise_class respondsToSelector:make]` + `((id (*)(id, SEL, id))objc_msgSend)(...)`.
-   - В `vayu_libmescal.m` `objc_getClass` в `_dyld_register_func_for_add_image` заменён на `objc_lookUpClass` (безопасен внутри dyld-нотификаций без рекурсии class-load).
-   - Поскольку **SM8150 (ARMv8.2-A) не имеет аппаратного `FEAT_PAuth`**, но iOS 27 требует Mach-O `arm64e`, **обязательный пайплайн сборки для всех i27-бинарников/dylib**: `clang -target arm64e-apple-ios16.5` → `pacstrip` → `ldid -Cadhoc -S`.
-   - В `vayu_libmescal.m` / `vayu_libappleid.mm` `__DATA,__interpose` на `SecItemAdd`/`SecItemUpdate` в iOS 27 может обходиться прямыми вызовами внутри `dyld_shared_cache`, поэтому **главный рабочий слой — ObjC-хуки `ACDKeychain` и `ACDKeychainManager`** (они всегда идут через runtime-таблицу методов).
-   - `vayu_compat_logic.h` и `vayu_mescal_logic.h` уже содержат защиту `vayu_compat_downgrade_allowed()`: на iOS 27 (`major >= 17`) резолвер `externalVersionId` **никогда** не подсовывает билд от iOS 16.
-3. **Защита от конфликта с `fairplayd.H2`:**
-   - В `vayu_libmescal.m` и `vayu_mescal_weather.m` добавлен жёсткий ранний `return` для `fairplayd.H2` и `fairplaydeviceidentityd`.
-   - В `sweetinject` эти три библиотеки (`libhakios-mescal-full.dylib`, `libhakios-appleid.dylib`, `libhakios-mescal-weather.dylib`) **никогда** не инжектятся в `fairplayd.H2` (для `fairplayd.H2` при необходимости работает только свой минимальный `fairplay_serve` / `libhakios-fairplay.dylib`).
-4. **Интеграция в `vayu_preboot.c` и `pack_f36_all.py` (iOS 27 ramdisk `/private/bootstrap/`):**
-   - В `vayu_mescal_logic.h` добавлены пути `/private/bootstrap/bin/sapd.real` и `/private/bootstrap/share/sapd` в начало `fixed[]`.
-   - В `vayu_preboot.c` добавлена функция `preboot_maybe_spawn_sapd()` (opt-in за `vayu_sapd27=1` или `vayu_i27_f38=1`, только `uid==0`, атомарный маркер `/tmp/.sapd_started`, запускает `/private/bootstrap/bin/sapd serve`).
-   - В `pack_f36_all.py`: добавить в `replace_files`:
-     - `/bin/sapd` (`vayu_sapd_wrap`, `0o100755`), `/bin/sapd.real` (arm64e signer, `0o100755`), `/share/sapd/...` (`apple-assets-v2`)
-     - `/lib/libhakios-mescal-full.dylib`, `/lib/libhakios-appleid.dylib`, `/lib/libhakios-mescal-weather.dylib` (`0o100755`)
-   - Добавить в `sw_inj` (`sweetinject`, следя за бюджетом `len(cmdline) + 355 <= 3950`):
-     - `/private/bootstrap/lib/libhakios-mescal-full.dylib,appstored,itunesstored,amsaccountsd,AppStore,akd,accountsd`
-     - `/private/bootstrap/lib/libhakios-appleid.dylib,akd,accountsd,appstored,itunesstored,amsaccountsd,AppStore`
-     - `/private/bootstrap/lib/libhakios-mescal-weather.dylib,weatherd,Weather,com.apple.weatherkit.authservice`
-
-### Точные команды сборки `arm64e` (на сборочной VM)
-```bash
-export SDK="${SDK:-$THEOS/sdks/iPhoneOS16.5.sdk}"
-export CC="${XNU_CLANG:-clang}"
-export TARGET="arm64e-apple-ios16.5"
-
-# 1. vayu_sapd_wrap (256 MB jetsam wrapper -> /private/bootstrap/bin/sapd)
-"$CC" -target "$TARGET" -isysroot "$SDK" -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fno-common \
-    -o build/i27/vayu_sapd_wrap vayu_sapd_wrap.c
-pacstrip macho build/i27/vayu_sapd_wrap build/i27/vayu_sapd_wrap.p && mv build/i27/vayu_sapd_wrap.p build/i27/vayu_sapd_wrap
-ldid -Cadhoc -S build/i27/vayu_sapd_wrap
-
-# 2. libhakios-mescal-full.dylib (App Store + Mescal)
-"$CC" -target "$TARGET" -isysroot "$SDK" -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fno-common \
-    -dynamiclib -fobjc-arc -framework Foundation -framework Security -lz \
-    -install_name /private/bootstrap/lib/libhakios-mescal-full.dylib \
-    -o build/i27/libhakios-mescal-full.dylib vayu_libmescal.m
-pacstrip macho build/i27/libhakios-mescal-full.dylib build/i27/libhakios-mescal-full.dylib.p && mv build/i27/libhakios-mescal-full.dylib.p build/i27/libhakios-mescal-full.dylib
-ldid -Cadhoc -S build/i27/libhakios-mescal-full.dylib
-
-# 3. libhakios-appleid.dylib (Apple ID + Absinthe bag + FairPlay bypass)
-"$CC" -target "$TARGET" -isysroot "$SDK" -std=c++17 -O2 -Wall -Wextra -Werror \
-    -fobjc-arc -fblocks -fvisibility=hidden -fvisibility-inlines-hidden -dynamiclib \
-    -Wl,-undefined,dynamic_lookup -framework Foundation -framework Security \
-    -install_name /private/bootstrap/lib/libhakios-appleid.dylib \
-    -o build/i27/libhakios-appleid.dylib vayu_libappleid.mm
-pacstrip macho build/i27/libhakios-appleid.dylib build/i27/libhakios-appleid.dylib.p && mv build/i27/libhakios-appleid.dylib.p build/i27/libhakios-appleid.dylib
-ldid -Cadhoc -S build/i27/libhakios-appleid.dylib
-
-# 4. libhakios-mescal-weather.dylib (WeatherKit / weatherd)
-"$CC" -target "$TARGET" -isysroot "$SDK" -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fno-common \
-    -dynamiclib -fobjc-arc -framework Foundation \
-    -install_name /private/bootstrap/lib/libhakios-mescal-weather.dylib \
-    -o build/i27/libhakios-mescal-weather.dylib vayu_mescal_weather.m
-pacstrip macho build/i27/libhakios-mescal-weather.dylib build/i27/libhakios-mescal-weather.dylib.p && mv build/i27/libhakios-mescal-weather.dylib.p build/i27/libhakios-mescal-weather.dylib
-ldid -Cadhoc -S build/i27/libhakios-mescal-weather.dylib
-```
+Модуля 2 здесь нет: код для App Store, Apple ID и активации из репозитория убран и не поддерживается.
 
 ---
 
@@ -175,10 +114,6 @@ ldid -Cadhoc -S build/i27/libhakios-mescal-weather.dylib
 | `vayu_glink_idle_ms` | `0` | `10` (`25` screen-off) | Backoff опроса GLINK (до 50 ms) при `uptime>=90s` и `idle_passes>=100` |
 | `vayu_chg_sdp_cap` | `0` | `1` | Ограничение чистого USB SDP на 500 mA (PMIC пишется **только** при `vayu_chg_enable=1`) |
 | `cpu_suspend` | `0` | *(явно `2`)* | XNU PSCI CPU idle retention (не форсируется зонтиком; задавать явно `cpu_suspend=2`) |
-| `sapd` / `sapd_buy` | `0` / `0` | *(явно `2`/`1`)* | Включает `libhakios-mescal-full.dylib` и 256 MB jetsam-обёртку `vayu_sapd_wrap` |
-| `vayu_sapd27` | `0` | `1` | Запуск `/private/bootstrap/bin/sapd serve` из `vayu_preboot.c` (root, `/tmp/.sapd_started`) |
-| `appleid_compat` | `0` | *(явно `1`)* | Включает `libhakios-appleid.dylib` (keychain + Absinthe bag + FairPlay bypass) |
-| `vayu_weather_mescal` | `0` | *(явно `1`)* | Включает `libhakios-mescal-weather.dylib` для `weatherd`/`Weather`/`weatherkit` |
 | `vayu_cam_start_idle_fix` | `0` | `1` | Обновляет `cam_fake_last_read` **после** `src->start()` (устраняет 0-frame teardown) |
 | `vayu_cam_uw_fix` | `0` | `1` | Экспозиция/гейн OV8856 (`0x3500..0x3502`, `0x3508..0x3509`) + AE |
 | `vayu_cam_front_fix` | `0` | `1` | Фикс PLL/frame lengths фронтальной S5K3T2 |
@@ -197,18 +132,16 @@ ldid -Cadhoc -S build/i27/libhakios-mescal-weather.dylib
 ## Проверка
 
 1. **Патч-скрипт `apply_n09_i27_core.py` проверен на копии в `/tmp/n09_test/`:**
-   - Pass 0 (`--dry-run`): `kernel: 31 applied, 0 skipped | userland: 11 applied, 0 skipped`, exit `0`.
-   - Pass 1 (apply): `kernel: 31 applied, 0 skipped | userland: 11 applied, 0 skipped`, exit `0`, все проверки баланса скобок пройдены.
-   - Pass 2 (повторный прогон): `kernel: 0 applied, 31 skipped | userland: 0 applied, 11 skipped`, exit `0`, `sha256sum` всех 17 модифицированных файлов **побайтово идентичны** между Pass 1 и Pass 2.
+   - Pass 0 (`--dry-run`): `kernel: 31 applied, 0 skipped`, exit `0`.
+   - Pass 1 (apply): `kernel: 31 applied, 0 skipped`, exit `0`, все проверки баланса скобок пройдены.
+   - Pass 2 (повторный прогон): `kernel: 0 applied, 31 skipped`, exit `0`, `sha256sum` всех 17 модифицированных файлов **побайтово идентичны** между Pass 1 и Pass 2.
 2. **C11 unit-тест `test_n09_i27.c`:**
    - Проверен статически на отсутствие коллизий символов/макросов между всеми 4 заголовками (`0 collisions`) и строгое соответствие C11 (`_Static_assert(sizeof(struct vayu_n09_fp_info_abi) == 120u)`).
    - **Примечание о среде `vlad-work`:** на локальной машине `vlad-work` не установлен C-компилятор (`gcc`/`clang` отсутствуют, `/usr/local/bin/cc` — обёртка `claude`), а запуск сборочной VM запрещён правилами задачи. Команда для мгновенной компиляции и прогона на сборочной VM:
      ```bash
      cc -std=c11 -Wall -Wextra -Werror -O2 \
         -I/home/vlad/brawl2/f38-work/ctx/i27_ul/f33 \
-        -I/home/vlad/brawl2/f38-work/ctx/i16_sapd/f11b_store \
-        -I/home/vlad/brawl2/f38-work/ctx/i16_sapd/f11b_compat \
-        -o /home/vlad/brawl2/f38-work/neon/n09_i27_power_store_cam_bio/test_n09_i27 \
-        /home/vlad/brawl2/f38-work/neon/n09_i27_power_store_cam_bio/test_n09_i27.c \
-     && /home/vlad/brawl2/f38-work/neon/n09_i27_power_store_cam_bio/test_n09_i27
+        -o /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27 \
+        /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27.c \
+     && /home/vlad/brawl2/f38-work/neon/n09_i27_power_cam_bio/test_n09_i27
      ```

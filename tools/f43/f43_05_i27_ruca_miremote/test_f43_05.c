@@ -2,7 +2,7 @@
  * test_f43_05.c -- Host C11 ASan+UBSan verification suite for Round f43 (F43-05):
  *   1. Strict Russian-only MinCifry RUCA v2 allow/reject matrix (Mode 0, 1, 2 + policy gate)
  *   2. Seatbelt EPERM -> Mode 2 fail-strict invariant & global TrustStore forbid audit
- *   3. Exact token-boundary last-wins bootarg parser (vayu_ruca_scoped, sapd=2/0, vayu_sapd27, vayu_i27_f38)
+ *   3. Exact token-boundary last-wins bootarg parser (vayu_ruca_scoped, vayu_replay_dirs, vayu_i27_f38)
  *   4. kern.exec_inject merge (veim_merge_ruca_only + vp43_plan_ruca_exec_inject):
  *        - preserves libprefs27, libwall27, libhakios-replay, libvayu-preboot
  *        - targets ONLY MobileSafari, SafariViewService, com.apple.WebKit.Networking,
@@ -270,7 +270,7 @@ test_eperm_and_truststore_guard(void)
 }
 
 /* ------------------------------------------------------------------------- */
-/* 3. Token-Boundary Last-Wins Bootarg Parser (RUCA + sapd=2 + replay_dirs)  */
+/* 3. Token-Boundary Last-Wins Bootarg Parser (RUCA + replay_dirs)           */
 /* ------------------------------------------------------------------------- */
 static void
 test_bootarg_parsers(void)
@@ -294,56 +294,11 @@ test_bootarg_parsers(void)
     CHECK(vp43_ruca_mode("\tvayu_preboot=1\tvayu_ruca_scoped=2\n") == 2u, "tab/newline delimiters work");
     CHECK(vp43_ruca_mode("vayu_ruca_scoped=99999999999999999999") == 0u, "u32 overflow rejected");
 
-    /* sapd=2 vs sapd=0 vs vayu_sapd27=1 vs vayu_i27_f38=1 */
-    enum vp43_sapd_trigger trig = VP43_SAPD_OFF;
-
-    CHECK(!vp43_sapd_should_spawn(NULL, &trig) && trig == VP43_SAPD_OFF, "NULL -> sapd off");
-    CHECK(!vp43_sapd_should_spawn("", &trig) && trig == VP43_SAPD_OFF, "empty -> sapd off");
-    CHECK(!vp43_sapd_should_spawn("vayu_preboot=1 sweetd=1", &trig), "unrelated -> sapd off");
-
-    CHECK(vp43_sapd_should_spawn("sapd=2", &trig) && trig == VP43_SAPD_TRIGGER_SAPD2, "sapd=2 -> ON");
-    CHECK(vp43_sapd_should_spawn("vayu_sapd27=1", &trig) && trig == VP43_SAPD_TRIGGER_SAPD27, "vayu_sapd27=1 -> ON");
-    CHECK(vp43_sapd_should_spawn("vayu_i27_f38=1", &trig) && trig == VP43_SAPD_TRIGGER_F38, "vayu_i27_f38=1 -> ON");
-
-    /* Last-wins precedence tests */
-    CHECK(!vp43_sapd_should_spawn("sapd=2 sapd=0", &trig) && trig == VP43_SAPD_OFF,
-          "sapd=2 sapd=0 -> OFF (sapd=0 wins)");
-    CHECK(vp43_sapd_should_spawn("sapd=0 sapd=2", &trig) && trig == VP43_SAPD_TRIGGER_SAPD2,
-          "sapd=0 sapd=2 -> ON (sapd=2 wins)");
-    CHECK(!vp43_sapd_should_spawn("vayu_sapd27=1 sapd=0", &trig),
-          "vayu_sapd27=1 sapd=0 -> OFF (sapd=0 wins)");
-    CHECK(!vp43_sapd_should_spawn("vayu_i27_f38=1 sapd=0", &trig),
-          "vayu_i27_f38=1 sapd=0 -> OFF (sapd=0 wins)");
-    CHECK(!vp43_sapd_should_spawn("vayu_i27_f38=1 vayu_sapd27=0", &trig),
-          "vayu_i27_f38=1 vayu_sapd27=0 -> OFF");
-    CHECK(!vp43_sapd_should_spawn("sapd=2 vayu_sapd27=0", &trig),
-          "sapd=2 vayu_sapd27=0 -> OFF");
-    CHECK(!vp43_sapd_should_spawn("sapd=2 vayu_i27_f38=0", &trig),
-          "sapd=2 vayu_i27_f38=0 -> OFF");
-    CHECK(vp43_sapd_should_spawn("sapd=0 vayu_sapd27=1", &trig) && trig == VP43_SAPD_TRIGGER_SAPD27,
-          "sapd=0 vayu_sapd27=1 -> ON");
-    CHECK(vp43_sapd_should_spawn("vayu_sapd27=0 sapd=2", &trig) && trig == VP43_SAPD_TRIGGER_SAPD2,
-          "vayu_sapd27=0 sapd=2 -> ON");
-    CHECK(!vp43_sapd_should_spawn("sapd=1", &trig), "sapd=1 alone -> OFF");
-    CHECK(!vp43_sapd_should_spawn("sapd=2 sapd=1", &trig), "sapd=2 sapd=1 -> OFF");
-
-    /* Token-boundary anti-substring checks */
-    CHECK(!vp43_sapd_should_spawn("foo_sapd=2", &trig), "foo_sapd=2 rejected");
-    CHECK(!vp43_sapd_should_spawn("sapd=20", &trig), "sapd=20 rejected");
-    CHECK(!vp43_sapd_should_spawn("sapd=2a", &trig), "sapd=2a rejected");
-    CHECK(!vp43_sapd_should_spawn("my_vayu_sapd27=1", &trig), "my_vayu_sapd27=1 rejected");
-    CHECK(!vp43_sapd_should_spawn("vayu_sapd27=11", &trig), "vayu_sapd27=11 rejected");
-    CHECK(!vp43_sapd_should_spawn("x_vayu_i27_f38=1", &trig), "x_vayu_i27_f38=1 rejected");
-    CHECK(vp43_sapd_should_spawn("foo_sapd=0 sapd=2 bar_sapd=0", &trig),
-          "bogus sapd=0 neighbors do not cancel real sapd=2");
-
-    /* Long (~3.9 KB) realistic iOS 27 cmdline with sapd=2 near the tail */
+    /* Long (~3.9 KB) realistic iOS 27 cmdline with vayu_ruca_scoped=2 near the tail */
     char long_ba[4096];
     memset(long_ba, 'x', 3850);
     for (size_t i = 20; i < 3850; i += 25) long_ba[i] = ' ';
-    memcpy(long_ba + 3850, " sapd=2 vayu_ruca_scoped=2", 27);
-    CHECK(vp43_sapd_should_spawn(long_ba, &trig) && trig == VP43_SAPD_TRIGGER_SAPD2,
-          "3.9 KB cmdline sapd=2 parsed cleanly");
+    memcpy(long_ba + 3850, " vayu_ruca_scoped=2", 20);
     CHECK(vp43_ruca_mode(long_ba) == 2u, "3.9 KB cmdline vayu_ruca_scoped=2 parsed cleanly");
 
     /* replay_dirs last-wins */
@@ -513,8 +468,7 @@ static void
 test_stress_fuzz(void)
 {
     static const char *const tokens[] = {
-        "vayu_preboot=1", "sapd=2", "sapd=0", "sapd=1", "sapd=20", "foo_sapd=2",
-        "vayu_sapd27=1", "vayu_sapd27=0", "vayu_i27_f38=1", "vayu_i27_f38=0",
+        "vayu_preboot=1", "vayu_i27_f38=1", "vayu_i27_f38=0",
         "vayu_replay_dirs=1", "vayu_replay_dirs=0",
         "vayu_ruca_scoped=2", "vayu_ruca_scoped=1", "vayu_ruca_scoped=0",
         "vayu_ruca_scoped=3", "vayu_ruca_scoped=2x", "x_vayu_ruca_scoped=2",
@@ -528,7 +482,6 @@ test_stress_fuzz(void)
         size_t pos = 0;
         unsigned count = 1u + (xorshift32(&rng) % 12u);
         uint32_t expect_ruca = 0u;
-        bool expect_sapd = false;
         bool expect_rdirs = false;
 
         for (unsigned k = 0; k < count; k++) {
@@ -546,13 +499,6 @@ test_stress_fuzz(void)
                      strcmp(t, "vayu_ruca_scoped=3") == 0 ||
                      strcmp(t, "vayu_ruca_scoped=2x") == 0) expect_ruca = 0u;
 
-            if (strcmp(t, "sapd=2") == 0 || strcmp(t, "vayu_sapd27=1") == 0 ||
-                strcmp(t, "vayu_i27_f38=1") == 0) expect_sapd = true;
-            else if (strcmp(t, "sapd=0") == 0 || strcmp(t, "sapd=1") == 0 ||
-                     strcmp(t, "sapd=20") == 0 ||
-                     strcmp(t, "vayu_sapd27=0") == 0 || strcmp(t, "vayu_i27_f38=0") == 0)
-                expect_sapd = false;
-
             if (strcmp(t, "vayu_i27_f38=1") == 0 || strcmp(t, "vayu_replay_dirs=1") == 0)
                 expect_rdirs = true;
             else if (strcmp(t, "vayu_i27_f38=0") == 0 || strcmp(t, "vayu_replay_dirs=0") == 0)
@@ -561,7 +507,6 @@ test_stress_fuzz(void)
         ba[pos] = '\0';
 
         CHECK(vp43_ruca_mode(ba) == expect_ruca, "fuzz[%u] ruca mismatch for '%s'", iter, ba);
-        CHECK(vp43_sapd_should_spawn(ba, NULL) == expect_sapd, "fuzz[%u] sapd mismatch for '%s'", iter, ba);
         CHECK(vp43_replay_dirs_enabled(ba) == expect_rdirs, "fuzz[%u] rdirs mismatch for '%s'", iter, ba);
     }
 }

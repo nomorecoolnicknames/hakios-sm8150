@@ -1,12 +1,10 @@
 /*
  * test_n09_i27.c -- C11 host unit tests for iOS 27 (xnu12377, Round f38 n09)
- *                   Power/Thermal, App Store/WeatherKit (arm64e), Camera/Torch/Mic, Touch ID.
+ *                   Power/Thermal, Camera/Torch/Mic, Touch ID.
  *
  * Build & run:
  *   cc -std=c11 -Wall -Wextra -Werror -O2 \
  *      -I/home/vlad/brawl2/f38-work/ctx/i27_ul/f33 \
- *      -I/home/vlad/brawl2/f38-work/ctx/i16_sapd/f11b_store \
- *      -I/home/vlad/brawl2/f38-work/ctx/i16_sapd/f11b_compat \
  *      -o test_n09_i27 test_n09_i27.c && ./test_n09_i27
  */
 #include <stdbool.h>
@@ -17,8 +15,6 @@
 
 #include "vayu_i27_n09_logic.h"
 #include "vayu_cpufreq_f33_logic.h"
-#include "vayu_mescal_logic.h"
-#include "vayu_compat_logic.h"
 
 static unsigned g_checks;
 
@@ -207,59 +203,6 @@ test_power_glink_and_chg_sdp_cap(void)
 	CHECK(vayu_n09_chg_effective_ma(900, 0x04, true) == 900u);  /* CDP allowed */
 }
 
-/* ---- 3. App Store + Apple ID + WeatherKit (arm64e) --------------------------------------------- */
-
-static void
-test_store_appleid_weather_i27(void)
-{
-	/* Simulate realistic 3.6 KB vayu bootargs with store flags at the very tail (>1024 B!) */
-	char big_args[VAYU_N09_BOOTARGS_CAP];
-	memset(big_args, 0, sizeof(big_args));
-	size_t pos = 0;
-	for (int i = 0; i < 160; i++) {
-		int n = snprintf(big_args + pos, sizeof(big_args) - pos, "arg_%03d=1234567890 ", i);
-		CHECK(n > 0);
-		pos += (size_t)n;
-	}
-	CHECK(pos > 2500);
-	int tail = snprintf(big_args + pos, sizeof(big_args) - pos,
-	    "sapd=2 sapd_buy=1 appleid_compat=1 vayu_weather_mescal=1 vayu_i27_f38=1");
-	CHECK(tail > 0 && (size_t)tail < sizeof(big_args) - pos);
-
-	vayu_sapd_policy_t sp = vayu_sapd_policy(big_args);
-	CHECK(sp.sapd == 1 && sp.buy == 1 && sp.compat == 1 && sp.keychain == 1 && sp.stdq == 1);
-	CHECK(vayu_sapd_memlimit_mb(big_args, NULL) == VAYU_SAPD_MEMLIMIT_MB);
-	CHECK(vayu_appleid_compat_enabled_c(big_args) == 1);
-
-	/* Default off when absent */
-	vayu_sapd_policy_t sp_off = vayu_sapd_policy("vayu27=1");
-	CHECK(sp_off.sapd == 0 && sp_off.buy == 0 && sp_off.keychain == 0);
-	CHECK(vayu_sapd_memlimit_mb("vayu27=1", NULL) == 0);
-	CHECK(vayu_appleid_compat_enabled_c("vayu27=1") == 0);
-
-	/* Never inject into fairplayd.H2 or fairplaydeviceidentityd */
-	CHECK(vayu_n09_is_fairplay_daemon("fairplayd.H2"));
-	CHECK(vayu_n09_is_fairplay_daemon("fairplaydeviceidentityd"));
-	CHECK(!vayu_n09_is_fairplay_daemon("appstored"));
-	CHECK(!vayu_n09_weather_mescal_target("fairplayd.H2", true));
-	CHECK(vayu_n09_weather_mescal_target("weatherd", false));
-	CHECK(vayu_n09_weather_mescal_target("com.apple.weatherkit.authservice", false));
-	CHECK(vayu_n09_weather_mescal_target("Weather", false));
-	CHECK(!vayu_n09_weather_mescal_target("SpringBoard", false));
-
-	/* iOS 27 externalVersionId guard: NEVER downgrades iOS 27 to an iOS 16 build */
-	vayu_ext_version_candidate_t cands[] = {
-		{ 1001, "16.5" },
-		{ 1002, "27.0" },
-		{ 1003, "27.4" },
-	};
-	size_t probes = 0;
-	int pick = vayu_pick_external_version(cands, 3, vayu_os_version(27, 1, 0), 8, &probes);
-	CHECK(pick == 1); /* picks 27.0, skips 27.4 */
-	vayu_ext_version_candidate_t only_i16[] = { { 1001, "16.5" } };
-	CHECK(vayu_pick_external_version(only_i16, 1, vayu_os_version(27, 1, 0), 8, &probes) == -1);
-}
-
 /* ---- 4. Camera + Torch + Mic (i27) ------------------------------------------------------------- */
 
 static void
@@ -340,7 +283,6 @@ main(void)
 	test_power_l3_hysteresis();
 	test_power_ddr_and_f33_compat();
 	test_power_glink_and_chg_sdp_cap();
-	test_store_appleid_weather_i27();
 	test_camera_fixes();
 	test_touchid_i27();
 	printf("PASS test_n09_i27: %u assertions passed (0 failures)\n", g_checks);

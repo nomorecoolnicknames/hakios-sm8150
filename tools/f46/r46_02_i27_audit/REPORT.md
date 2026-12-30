@@ -84,7 +84,7 @@ The **single biggest shock**: **`i27_f45_lock_upright.png` is NOT a Lock Screen*
     vayu-preboot: SB MiRemote: +18s applicationIsInstalled(com.hakios.miremote)=0
     vayu-preboot: SB MiRemote: fallback regApp=0 rebuildSys=0 -> installed=0
     ```
-  - Code inspection ([`vayu_preboot.f43.c:855-863`](file:///Volumes/VladBuild/home/hakios-build/f43-work/f43_05_i27_ruca_sapd_miremote/vayu_preboot.f43.c)): `SpringBoard` runs as uid `501` (`mobile`) **without** `com.apple.lsapplicationworkspace.rebuildappdatabases` or `com.apple.private.mobileinstall.allowedSPI`, so `registerApplication:` and `_LSPrivateRebuildApplicationDatabasesForSystemApps:internal:user:` both silently return `0`!
+  - Code inspection ([`vayu_preboot.f43.c:855-863`](file:///Volumes/VladBuild/home/hakios-build/f43-work/f43_05_i27_ruca_miremote/vayu_preboot.f43.c)): `SpringBoard` runs as uid `501` (`mobile`) **without** `com.apple.lsapplicationworkspace.rebuildappdatabases` or `com.apple.private.mobileinstall.allowedSPI`, so `registerApplication:` and `_LSPrivateRebuildApplicationDatabasesForSystemApps:internal:user:` both silently return `0`!
   - Furthermore, `MiRemote.f43.i27` still has **`pac_ret=42 pac_call=61`** (and `miremote/out/MiRemote.i27.app/MiRemote` has `pac_ret=238 pac_call=92`; `vayu_irsend.i27` has `39/6`; `vayu_lsreg.i27` has `3/2`), AND `Info.plist` omits `CFBundleExecutable`/`LS` metadata compatibility check (`DTSDKName=iphoneos16.5`, `_CodeSignature` rebuilt from flat `_CodeResources`).
 - **Fix Plan:**
   1. Rebuild `MiRemote.app`, `vayu_irsend.i27`, and `vayu_lsreg.i27` with `-fno-ptrauth-returns -fno-ptrauth-calls -fno-ptrauth-intrinsics` (`pac_ret=0, pac_call=0`).

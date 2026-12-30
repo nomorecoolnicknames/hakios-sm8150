@@ -5,7 +5,7 @@
 **Охват:** все 3 ОС в Tri-Boot 2.9 — **`iOS 16.5 (i16-f38)`**, **`iOS 27 (i27-f38)`**, **`macOS 13.4 (mac13-f38)`**.  
 **Хост-тесты C11 (`-std=c11 -Wall -Wextra -Werror`):** **`14 194+` проверок PASS, `0` FAIL** (включая ASan+UBSan, bit-exact NEON==Scalar, 48–50× NEON blur).  
 **QEMU 9.2 smoke:** `i16-f38` **`2/2 PASS`**, `mac13-f38` **`2/2 PASS`**, `i27-f38` **`XNU-12377 boots cleanly`** (0 panics в коде f38; в TCG срабатывает штатный 240 us IRQ watchdog).  
-**Политика безопасности:** все новые ветки кода строго opt-in (default `=0`) за явными boot-аргументами (`vayu_f38=1`, `vayu_store_f38=1`, `vayu_airdrop_f38=1`, `vayu_i27_f38=1`, `vayu_mac_f38=1`). Секреты (Wi-Fi PSK/PMK, ключи, ICCID/IMSI, телефоны) исключены из кода, логов и репозитория.
+**Политика безопасности:** все новые ветки кода строго opt-in (default `=0`) за явными boot-аргументами (`vayu_f38=1`, `vayu_airdrop_f38=1`, `vayu_i27_f38=1`, `vayu_mac_f38=1`). Секреты (Wi-Fi PSK/PMK, ключи, ICCID/IMSI, телефоны) исключены из кода, логов и репозитория.
 
 ---
 
@@ -13,7 +13,7 @@
 
 | ОС | Образ / слот (`f38b`) | SHA-256 (readback 100% MATCH) | Раздел / LBA | Статус пробы и флеша | Ключевые подтверждённые прорывы |
 |---|---|---|---|---|---|
-| **iOS 16.5 (`i16-f38b`)** | `triboot-f38-i16-daily-flash.img` (`27 312 128 B`, `13 336 × 2K`, `20/20` Mach-O `0 FAIL`) | `5bb35c72d00aa0c5d2f74395ffdbabcce5216da6d5b21c7be70828f55fb6f7c1` | `boot` (`sde49`) | **✅ RAM PASS + ✅ FLASHED + ✅ COLD-BOOT PASS (`0` USB err)** | **Камера 4/4 фазы 12/12 кадров (`0` read err)**; **`mobileactivationd` `0` SIGSEGV** (убрана рекурсия `dlsym` внутри `__DATA,__interpose` в `vayu_libactivation.mm`, стабильный PID 97); AirDrop (`431` LaunchDaemons, `3` XML-оверлея, `sharingd` sole `nearby-idswake`, `vayu-bt adv_bridge 0xfce9 -> CC 0`, `awdl0 fe80::`); App Store (`f38-dac`, `4/4 SAP`, `sapd.real`/`akd`/`fairplayd.H2`); Calls/Hotspot/LTE (`apphangd`, `ctshimd`, `bootpd`, `vayu_lte_fix=1`); Touch ID (`vayu_biod` DER+XML ents, `lockout=0`); 120 Гц `0` late frames |
+| **iOS 16.5 (`i16-f38b`)** | `triboot-f38-i16-daily-flash.img` (`27 312 128 B`, `13 336 × 2K`, `20/20` Mach-O `0 FAIL`) | `5bb35c72d00aa0c5d2f74395ffdbabcce5216da6d5b21c7be70828f55fb6f7c1` | `boot` (`sde49`) | **✅ RAM PASS + ✅ FLASHED + ✅ COLD-BOOT PASS (`0` USB err)** | **Камера 4/4 фазы 12/12 кадров (`0` read err)**; AirDrop (`431` LaunchDaemons, `3` XML-оверлея, `sharingd` sole `nearby-idswake`, `vayu-bt adv_bridge 0xfce9 -> CC 0`, `awdl0 fe80::`); Calls/Hotspot/LTE (`apphangd`, `ctshimd`, `bootpd`, `vayu_lte_fix=1`); Touch ID (`vayu_biod` DER+XML ents, `lockout=0`); 120 Гц `0` late frames |
 | **iOS 27 (`i27-f38b`)** | `hkboot-ios27-f38-daily.slot` (`39 796 736 B`, `9 716/16 384 × 4K`) + probe `i27-f38-daily-probe.img` (`24c41d11...`) | `348e4374f0487d7888dd923b507bdf1389848161fd8b290b15de9b91fee8ef0a` | `sda34@6275072` | **✅ RAM PASS (`+123.9 s`, `0` crashes) + ✅ FLASHED** | `HakiosMetal.f38` (`44 hits / 1 miss`, `1.44 ms`, planar NV12 `'420f'`/`'420v'` RT, `pac_ret=0`); **`libhakios-replay.f38b.i27.dylib` (`pac_ret=0`): `FigServer_IsVideocodecd -> 1`, `VTCompressionSessionCreateWithOptions`, `VTSessionSetProperty/Properties`, SW `VCPHEVC` `anon-5` active LIVE (`opts=1 setProp=1 setProps=1`)**; `vayu-preboot` (CC Screen Record + `AboutSettings.bundle` + `MiRemote.app`); живой тап по `◉` -> Dynamic Island `◯ 2` -> красная запись; `vayu_l3_low=1`, `vayu_glink_idle_ms`, `vayu_usb_unplugged_ms`, `vayu_cam_start_idle_fix=1` |
 | **macOS 13.4 (`mac13-f38`)** | `hkboot-macos-f38.slot` (`59 658 240 B`, `14 565/16 383 × 4K`, ends LBA `3684581 < 3686399`) + probe `mac13-f38-probe.img` (`f059c6df...`) | `89a070abac49a54b0d98f73b773a6e2297d23b6884ab19258f2bdac3d4ce6236` | `sda35@3670016` | **✅ RAM PASS (`+88.1 s`, `0` rewinds) + ✅ FLASHED** | `vayu_l3_low=1` (`row 0`), `vayu_usb_stable=1 (SM8150 quirks, safe EP0, idle=5ms, unplugged=200ms, auto CSFTRST)`, `cpu_suspend=2`, `vayu_glink_idle_ms` с `tx_seq`, `vayu_cam_idle_fix`; `eyes shot` снят за 27 ms; **`sda35@3686399` не тронут (`dc7795f38b48f1e6...`)** |
 
@@ -31,11 +31,9 @@
      - UltraWide 0.5x (OV8856 `1632×1224`): **12/12 кадров за `0.37 с`, `0` read errors** (`25 frames made, 13 given, 13 reads`)
 2. **Pro ISP и Live Photos (`N02` — `13 094/13 094 PASS`, bit-exact NEON==Scalar, Luma PSNR `+8.61 dB`):**
    - `camera_isp_gcam.c` + `camera_style.c` вкомпилированы в `libhakios.media.dylib` и `vayu_cam_check`: iPhone/GCam CCM/AWB/NEON bilateral denoise, анти-бэндинг и S-кривая, Live Photos (`BWIrisStagingNode`, `BWAudioFormat`, PTS sync, 6-поточный `VCPHEVC`).
-3. **App Store и Apple ID (`N03` — `495/495 PASS`, `✅ LIVE`):**
-   - Исправлен буфер `kern.bootargs` (`1024 B -> 8192 B`) в `libhakios-mescal-full.dylib` (устранён `ENOMEM` на 3765-байтном cmdline).
+3. **Права системных контейнеров (`N03`):**
    - `f38-dac`: автоматическая проверка/ремонт DAC-прав (`129` контейнеров `/private/var/containers/Data/System/*`, `65` починено на первом старте, `0` осталось при повторной проверке).
-   - `f38-sapd-home`: `4/4` SAP assets (`CommerceCore`, `CommerceKit`, `CoreFP`, `CoreFP.icxs`) и `vayu_sapd_wrap` (256 MB jetsam).
-   - `f38-dedup`: дедупликация `libhakios-appleid.dylib` и снятие конфликта `libhakios.fairplay.dylib` vs `libhakios-fairplay.dylib`; синхронизированы оба имени (`-` и `.`) в ramdisk.
+   - Код для App Store, Apple ID и активации из репозитория убран и не поддерживается.
 4. **AirDrop, BLE Continuity и AWDL (`N04` — `75/75 PASS`, `✅ LIVE`):**
    - В `vayu_bt`: `vayu_bt_adv_bridge=1` транслирует Apple VSC `0xfce9`/`0xfd54` в legacy LE Adv `0x2006`/`0x2008`/`0x200a` — вживую подтверждено `vayu-bt: vsc: opcode 0xfce9 answered (CC status 0)`.
    - В `init.c`: исправлен баг `bindfs MNT_UNION` (скрывавший все 431 plist от `launchd`) — теперь все 431 plist копируются в RAM `/tmp/hakios_airdrop_ld`, поверх применяются 3 валидированных XML-оверлея (`/redwood/etc/airdrop-ld-f38/`): `rapportd` лишается дубликата `nearby-idswake` (`0`), `sharingd` получает его единолично (`1`), `mDNSResponder` получает `KeepAlive=true` + `EnablePressuredExit=false`.
@@ -72,7 +70,7 @@
   - `sda35@3670016` (`macOS 13.4 (f38)`): `89a070abac49a54b0d98f73b773a6e2297d23b6884ab19258f2bdac3d4ce6236` — **EXACT MATCH**
   - **Защита таблицы разделов macOS (`sda35@3686399`):** `dc7795f38b48f1e6b00b3a31fda854793191f58d7ea3753ac9d2d1032cd2a7c3` — **BEFORE == AFTER (НЕ ТРОНУТ)**
 - **Холодный старт прямо из флеша (`adb reboot`):**
-  - `5141 pong` + `5143 sweetd` online, `Darwin Kernel Version 22.5.0: Sun Dec 20 10:57:41 UTC 2026`, `mobileactivationd` crashes = **`0`** (стабильный PID 97), `431` LaunchDaemons, все демоны (`SpringBoard`, `vayu_biod`, `rapportd`, `sharingd`, `mDNSResponder`, `akd`, `sapd.real`, `fairplayd.H2`, `ctshimd`, `apphangd`) в работе, `vayu-usbnet: recovery: 0 rewinds, 0 suspends; the bus is on`.
+  - `5141 pong` + `5143 sweetd` online, `Darwin Kernel Version 22.5.0: Sun Dec 20 10:57:41 UTC 2026`, `mobileactivationd` crashes = **`0`** (стабильный PID 97), `431` LaunchDaemons, все демоны (`SpringBoard`, `vayu_biod`, `rapportd`, `sharingd`, `mDNSResponder`, `akd`, `fairplayd.H2`, `ctshimd`, `apphangd`) в работе, `vayu-usbnet: recovery: 0 rewinds, 0 suspends; the bus is on`.
 
 ---
 

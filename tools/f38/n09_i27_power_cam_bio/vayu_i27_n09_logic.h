@@ -1,6 +1,6 @@
 /*
  * vayu_i27_n09_logic.h -- Pure C11 policy & safety logic for iOS 27 (xnu12377, f38)
- *                         Power/Thermal, App Store/WeatherKit (arm64e), Camera/Torch/Mic, Touch ID.
+ *                         Power/Thermal, Camera/Torch/Mic, Touch ID.
  *
  * Strictly opt-in: every feature defaults to OFF (0) unless enabled via explicit boot-arg or
  * the umbrella flag `vayu_i27_f38=1` (with any explicit `flag=0` overriding the umbrella).
@@ -231,7 +231,7 @@ vayu_n09_chg_effective_ma(uint32_t max_ma, uint8_t apsd, bool sdp_cap_on)
 	return max_ma;
 }
 
-/* ---- Module 2: App Store + Apple ID + WeatherKit (arm64e PAC & process gating) ----------------- */
+/* ---- String helpers ------------------------------------------------------------------------------ */
 
 static inline bool
 vayu_n09_str_eq(const char *a, const char *b)
@@ -261,26 +261,6 @@ vayu_n09_str_contains_ci(const char *hay, const char *needle)
 		}
 	}
 	return false;
-}
-
-/* Guard against injecting Mescal / Apple ID / Weather shims into fairplayd.H2 (would deadlock/conflict). */
-static inline bool
-vayu_n09_is_fairplay_daemon(const char *prog)
-{
-	return vayu_n09_str_eq(prog, "fairplayd.H2") ||
-	       vayu_n09_str_eq(prog, "fairplaydeviceidentityd");
-}
-
-static inline bool
-vayu_n09_weather_mescal_target(const char *prog, bool allow_all)
-{
-	if (prog == NULL || vayu_n09_is_fairplay_daemon(prog)) {
-		return false;
-	}
-	if (allow_all) {
-		return true;
-	}
-	return vayu_n09_str_contains_ci(prog, "weather");
 }
 
 /* ---- Module 3: Camera + Torch + Mic (idle-after-start fix, OV8856 clamping, runtime hook match)  */

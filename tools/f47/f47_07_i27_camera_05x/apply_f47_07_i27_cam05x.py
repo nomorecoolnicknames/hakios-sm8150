@@ -3,7 +3,7 @@
 apply_f47_07_i27_cam05x.py: 2-pass idempotent, C-brace-checked patcher for Track F47-07
 (iOS 27 Camera.app [0.5x | 1x] DualWide Zoom Pill & cameracaptured FigCaptureSource Wiring).
 
-Targets (in --preboot-dir, e.g. scratch copy of f43_05_i27_ruca_sapd_miremote):
+Targets (in --preboot-dir, e.g. scratch copy of f43_05_i27_ruca_miremote):
   1. vayu_cam27_05x_f47_logic.h (installed alongside vayu_preboot.f43.c)
   2. vayu_exec_inject_merge.f43.h:
        - Adds VEIM_LIB_CAM05X ("/private/bootstrap/lib/libvayu-cam05x-i27.dylib"),

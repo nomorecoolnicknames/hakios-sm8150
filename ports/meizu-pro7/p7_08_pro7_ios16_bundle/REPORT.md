@@ -74,25 +74,16 @@ Audited by `pack_pro7_ios16_bundle.py` invoking MZ12's `build_meizu_ios16_rootfs
 | 9 | `bin/vayu_cam_check` | `arm64` | 246,091 | 170,596 | 0 | 0 | **PASS** |
 | 10 | `bin/vayu_carplay_bridge` | `arm64` | 85,776 | 16,968 | 0 | 0 | **PASS** |
 | 11 | `bin/vayu_lockdown_bridge` | `arm64` | 86,417 | 23,008 | 0 | 0 | **PASS** |
-| 12 | `bin/vayu_sapd_wrap` | `arm64` | 67,872 | 5,600 | 0 | 0 | **PASS** |
 | 13 | `bin/venus_vt_ctl` | `arm64` | 67,984 | 5,896 | 0 | 0 | **PASS** |
 | 14 | `Applications/MiRemote.app/MiRemote` | `arm64` | 253,168 | 92,400 | 0 | 0 | **PASS** |
-| 15 | `lib/libhakios-activation.dylib` | `arm64` | 89,040 | 6,464 | 0 | 0 | **PASS** |
-| 16 | `lib/libhakios-appleid.dylib` | `arm64` | 91,376 | 9,940 | 0 | 0 | **PASS** |
-| 17 | `lib/libhakios-fairplay.dylib` | `arm64` | 91,584 | 16,268 | 0 | 0 | **PASS** |
-| 18 | `lib/libhakios-mescal-full.dylib` | `arm64` | 129,136 | 44,104 | 0 | 0 | **PASS** |
-| 19 | `lib/libhakios-mescal-weather.dylib` | `arm64` | 70,272 | 4,132 | 0 | 0 | **PASS** |
 | 20 | `lib/libhakios-replay.dylib` | `arm64` | 185,312 | 71,620 | 0 | 0 | **PASS** |
-| 21 | `lib/libhakios-store.dylib` | `arm64` | 90,640 | 18,468 | 0 | 0 | **PASS** |
 | 22 | `lib/libhakios.app.dylib` | `arm64` | 169,360 | 78,244 | 0 | 0 | **PASS** |
 | 23 | `lib/libhakios.bio.dylib` | `arm64` | 91,104 | 13,900 | 0 | 0 | **PASS** |
 | 24 | `lib/libhakios.dylib` | `arm64` | 96,048 | 23,084 | 0 | **3** (`XPACLRI`) | **PASS** |
-| 25 | `lib/libhakios.fairplay.dylib` | `arm64` | 91,584 | 16,268 | 0 | 0 | **PASS** |
 | 26 | `lib/libhakios.gl.dylib` | `arm64` | 559,592 | 391,356 | 0 | **5** (`XPACLRI`) | **PASS** |
 | 27 | `lib/libhakios.media.dylib` | `arm64` | 364,146 | 248,532 | 0 | **1** (`XPACLRI`) | **PASS** |
 | 28 | `lib/libhakios.ruca.dylib` | `arm64` | 71,233 | 6,868 | 0 | 0 | **PASS** |
 | 29 | `lib/libhakios.sb.dylib` | `arm64` | 134,480 | 42,080 | 0 | 0 | **PASS** |
-| 30 | `lib/libhakios.store.dylib` | `arm64` | 90,640 | 18,468 | 0 | 0 | **PASS** |
 | 31 | `emmc_xnusys/libOSMesa.8.dylib` | `arm64` | 14,838,744 | 8,042,956 | 0 | 0 | **PASS** |
 | 32 | `emmc_xnusys/HakiosMetal` | `arm64` | 8,701,904 | 2,652,716 | 0 | 0 | **PASS** |
 | **Total** | **32 Mach-O binaries** | `arm64` | **27,619,163** | **12,273,788** | **0** | **9** (`0xD50320FF` NOP) | **ALL PASS** |

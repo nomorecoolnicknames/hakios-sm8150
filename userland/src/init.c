@@ -21,7 +21,7 @@
 #include "mini.h"
 #include "vayu_wow_gestalt.h"
 #include "vayu_i16_replay_cam_logic.h"
-#include "vayu_store_f38_logic.h" /* n03_f38_init_hdr */
+#include "vayu_inject_containers.h"
 
 #define PATTERN_SIZE    300000
 #define RB_HALT         0x08
@@ -71,7 +71,7 @@ join(const char *a, const char *b, const char *c)
 static const char *
 boot_arg(const char *name)
 {
-	static char args[8192], value[128]; /* n03_f38_bootargs_8k */
+	static char args[8192], value[128];
 	size_t len = sizeof(args) - 1, n = strlen(name);
 
 	if (sysctlbyname("kern.bootargs", args, &len, NULL, 0) != 0) {
@@ -903,9 +903,8 @@ repair_system_groups(void)
 	    seen, repaired);
 }
 
-/* n03_f38_container_dac_repair */
-static vayu_f38_store_policy_t
-init_f38_store_policy(void)
+static vayu_f38_container_policy_t
+init_f38_container_policy(void)
 {
 	static char args[VAYU_F38_BOOTARGS_BUF];
 	size_t len = sizeof(args) - 1;
@@ -914,7 +913,7 @@ init_f38_store_policy(void)
 	} else {
 		args[len < sizeof(args) ? len : sizeof(args) - 1] = 0;
 	}
-	return vayu_f38_store_policy(args);
+	return vayu_f38_container_policy(args);
 }
 
 static void
@@ -1019,7 +1018,7 @@ repair_system_data_containers_f38(void)
 		"/private/var/containers/Shared",
 		"/private/var/containers/Shared/SystemGroup",
 	};
-	vayu_f38_store_policy_t pol = init_f38_store_policy();
+	vayu_f38_container_policy_t pol = init_f38_container_policy();
 	int seen = 0, repaired = 0;
 
 	if (!pol.container_dac_fix) {
@@ -1844,262 +1843,6 @@ start_in_background(const char *program, char *const args[], char *const envp[],
 }
 
 /*
- * A library an injected program will be able to open. The name given to kern.exec_inject is the one
- * the *program* resolves, and this program's own view of the volume can differ from it: when this
- * init is not the root itself its image is mounted elsewhere (in_image()). So both are looked at,
- * and only a regular file counts -- a directory or a dangling link would make dyld fail the start of
- * the program the group names, which is worse than not inserting the library at all.
- */
-static int
-injected_file_there(const char *runtime_path)
-{
-    struct stat st;
-
-    if (stat(runtime_path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG) {
-        return 1;
-    }
-    if (strncmp(runtime_path, "/redwood/", 9) == 0 &&
-        stat(in_image(runtime_path + 8), &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG) {
-        return 1;
-    }
-    return 0;
-}
-
-/*
- * One "LIBRARY NAME NAME ..." group appended to CONF (groups are separated by ";", which is what
- * kern.exec_inject splits on: bsd/kern/kern_exec.c, exec_inject_env). LENGTH is the length CONF has
- * now; the new length, or -1 when the group does not fit -- nothing is written then, because a half
- * group handed to the kernel names a program that does not exist and inserts nothing at all, with no
- * word about it. NAMES is the space-separated list the group carries.
- */
-static long
-inject_group(char *conf, long length, size_t size, const char *library, const char *names)
-{
-	size_t liblen = strlen(library), namelen = strlen(names);
-	long used = (long)liblen + 1 + (long)namelen;
-
-	if (length > 0) {
-		used += 1;
-	}
-	if (length + used + 1 > (long)size) {
-		return -1;
-	}
-	if (length > 0) {
-		conf[length++] = ';';
-	}
-	memcpy(conf + length, library, liblen);
-	length += (long)liblen;
-	conf[length++] = ' ';
-	memcpy(conf + length, names, namelen);
-	length += (long)namelen;
-	conf[length] = 0;
-	return length;
-}
-
-/*
- * Does CONF already carry a group for LIBRARY? (A group may only be named once: two groups of the
- * same library both match a program, and dyld is then handed the same file twice.)
- */
-static int
-inject_group_present(const char *conf, const char *library)
-{
-	size_t len = strlen(library);
-	const char *p = conf;
-
-	while (*p != 0) {
-		while (*p == ';' || *p == ' ') {
-			p++;
-		}
-		if (strncmp(p, library, len) == 0 && (p[len] == ' ' || p[len] == ';' || p[len] == 0)) {
-			return 1;
-		}
-		while (*p != 0 && *p != ';') {
-			p++;
-		}
-	}
-	return 0;
-}
-
-/* The first of CANDIDATES that is a file a program can open, or NULL. */
-static const char *
-injected_first_there(const char *const *candidates, int count)
-{
-	int i;
-
-	for (i = 0; i < count; i++) {
-		if (injected_file_there(candidates[i])) {
-			return candidates[i];
-		}
-	}
-	return NULL;
-}
-
-/*
- * The programs the signer's shim goes into when the boot names none of its own: the daemons that
- * sign an application's receipt, the App Store's own process, the widget that fetches a paid app's
- * data, the games daemon, and the activation daemon (a purchase that cannot be activated is a
- * purchase that does not install).
- */
-#define MESCAL_PROGRAMS "appstored itunesstored amsaccountsd akd accountsd AppStore WeatherWidget " \
-	"gamed mobileactivationd"
-
-/*
- * The App Store's full Mescal shim, when the boot asks for the purchase path.
- *
- * etc/inject.sapd.conf names the libraries of the signer, and the image's build writes the *base*
- * Mescal shim into it: the one that answers a signature and nothing else. The purchase path (STDRDL
- * -> volumeStoreDownloadProduct, the 5002 retries, STDQ, the externalVersionId resolver, the akpu/ACL
- * keychain downgrade) is the second library, libhakios-mescal-full.dylib, and which of the two goes
- * into the daemons that sign is this program's decision, not the image's: it is the only place that
- * knows what the boot asked for and what the phone actually has.
- *
- * sapd=2 (or sapd_buy=1) -> the full shim, from the persistent volume first: it is built outside the
- * image and placed in /private/var/hakios/lib, which survives a reflash of the boot image. When it is
- * not there the image's own copy is used, and when neither is, the base shim -- a phone that signed
- * before this change keeps signing -- and the line says which of the three happened.
- *
- * The programs are the ones the file itself named for the Mescal shim (NAMES, NULL when it named
- * none): a daemon list longer than the nine below belongs to the image, not here.
- *
- * At sapd=0/1 nothing happens at all: the file's own list stands exactly as it was.
- */
-static void
-inject_mescal_full(char *conf, long *length, size_t size, const char *names)
-{
-	static const char *const full_paths[] = {
-		"/private/var/hakios/lib/libhakios-mescal-full.dylib",
-		"/redwood/lib/libhakios-mescal-full.dylib",
-	};
-	static const char *const base_paths[] = {
-		"/private/var/hakios/lib/libhakios-mescal.dylib",
-		"/redwood/lib/libhakios-mescal.dylib",
-	};
-	int sapd = boot_number("sapd", 0);
-	int buy = boot_number("sapd_buy", 0);
-	const char *library;
-	long at;
-
-	if (sapd < 2 && buy == 0) {
-		return;
-	}
-	library = injected_first_there(full_paths, (int)(sizeof(full_paths) / sizeof(full_paths[0])));
-	if (library == NULL) {
-		library = injected_first_there(base_paths, (int)(sizeof(base_paths) / sizeof(base_paths[0])));
-	}
-	if (library == NULL) {
-		printf("init: sapd=%d sapd_buy=%d, but neither libhakios-mescal-full.dylib nor "
-		    "libhakios-mescal.dylib is in the image or on the persistent volume: nothing is "
-		    "inserted for the store\n", sapd, buy);
-		return;
-	}
-	at = inject_group(conf, *length, size, library, names != NULL ? names : MESCAL_PROGRAMS);
-	if (at < 0) {
-		printf("init: the Mescal group does not fit with etc/inject.conf: not inserted\n");
-		return;
-	}
-	*length = at;
-	printf("init: the store's shim is %s (sapd=%d sapd_buy=%d)\n", library, sapd, buy);
-}
-
-/*
- * appleid_compat=1 (default 0): the Apple ID and activation compatibility libraries, when the image
- * has them. out/compat of the f11 port builds them; they answer for a different thing than the
- * signer's list does (a keychain write with no enclave, the bag key, the MobileGestalt fuse
- * answers), and both libraries refuse every call unless that same argument is on, so a boot without
- * it is exactly the boot before this code.
- *
- * libhakios-activation.dylib interposes MGCopyAnswer by address, and so does libhakios-mad.dylib,
- * which etc/inject.sapd.conf injects into the same daemon: when the latter is already named for
- * mobileactivationd, the activation library is not added on top of it ("inject one of the two, not
- * both", its README).
- */
-static void
-inject_appleid_compat(char *conf, long *length, size_t size)
-{
-	static const char *const appleid_paths[] = {
-		"/private/var/hakios/lib/libhakios-appleid.dylib",
-		"/redwood/lib/libhakios-appleid.dylib",
-	};
-	static const char *const activation_paths[] = {
-		"/private/var/hakios/lib/libhakios-activation.dylib",
-		"/redwood/lib/libhakios-activation.dylib",
-	};
-	const char *library;
-	long at;
-
-	/* n03_f38_appleid_dedup */
-	vayu_f38_store_policy_t f38 = init_f38_store_policy();
-	int compat_on = boot_number("appleid_compat", 0) != 0 ||
-	    (f38.dedup && boot_arg("appleid_compat") == NULL);
-	if (!compat_on) {
-		return;
-	}
-	library = injected_first_there(appleid_paths, (int)(sizeof(appleid_paths) / sizeof(appleid_paths[0])));
-	if (library != NULL) {
-		if (f38.dedup && (inject_group_present(conf, "/redwood/lib/libhakios-appleid.dylib") ||
-		    inject_group_present(conf, "/private/var/hakios/lib/libhakios-appleid.dylib"))) {
-			printf("init: f38-dedup: %s already present in inject table (skipping duplicate)\n", library);
-		} else {
-			at = inject_group(conf, *length, size, library, "akd accountsd appstored itunesstored "
-			    "amsaccountsd AppStore");
-			if (at < 0) {
-				printf("init: the Apple ID group does not fit with etc/inject.conf: not inserted\n");
-			} else {
-				*length = at;
-				printf("init: the Apple ID compatibility library is %s\n", library);
-			}
-		}
-	} else {
-		printf("init: appleid_compat=1, but there is no libhakios-appleid.dylib to insert\n");
-	}
-	library = injected_first_there(activation_paths,
-	    (int)(sizeof(activation_paths) / sizeof(activation_paths[0])));
-	if (library == NULL) {
-		printf("init: appleid_compat=1, but there is no libhakios-activation.dylib to insert\n");
-		return;
-	}
-	if (f38.dedup ? (vayu_inject_group_targets_prog(conf, "/redwood/lib/libhakios-mad.dylib", "mobileactivationd") ||
-	    vayu_inject_group_targets_prog(conf, "/private/var/hakios/lib/libhakios-mad.dylib", "mobileactivationd")) :
-	    (inject_group_present(conf, "/redwood/lib/libhakios-mad.dylib") ||
-	    inject_group_present(conf, "/private/var/hakios/lib/libhakios-mad.dylib"))) {
-		printf("init: %s not inserted into mobileactivationd: libhakios-mad.dylib is already "
-		    "there and interposes the same call\n", library);
-		return;
-	}
-	at = inject_group(conf, *length, size, library, "mobileactivationd");
-	if (at < 0) {
-		printf("init: the activation group does not fit with etc/inject.conf: not inserted\n");
-	} else {
-		*length = at;
-		printf("init: the activation compatibility library is %s\n", library);
-	}
-}
-
-/*
- * A line of etc/inject.sapd.conf that names the Mescal shim, whichever of the two it is: those lines
- * are dropped from the file's list because inject_mescal_full() above is what decides which of the
- * two goes into the daemons, and because a library named in two groups reaches dyld twice.
- */
-static int
-sapd_line_is_mescal(const char *line, long length)
-{
-	static const char *const prefixes[] = {
-		"/redwood/lib/libhakios-mescal",
-		"/private/var/hakios/lib/libhakios-mescal",
-	};
-	unsigned k;
-
-	for (k = 0; k < sizeof(prefixes) / sizeof(prefixes[0]); k++) {
-		size_t len = strlen(prefixes[k]);
-
-		if ((size_t)length >= len && strncmp(line, prefixes[k], len) == 0) {
-			return 1;
-		}
-	}
-	return 0;
-}
-
-/*
  * etc/inject.conf is one line, "LIBRARY NAME NAME ...": the kernel starts the programs with
  * these file names with the library inserted (sysctl kern.exec_inject, see libhakios).
  */
@@ -2132,104 +1875,6 @@ configure_inject(void)
 			conf[i] = ';';
 		}
 	}
-	/*
-	 * sapd=1 (default 0): and the libraries that speak to the on-device signer (etc/inject.sapd.conf, written by
-	 * build.sh: libhakios-mescal, libhakios-store, libhakios-fairplay, libhakios-mad). Appended here rather than
-	 * put in etc/inject.conf at build time, so that a phone booted without sapd=1 asks its daemons for nothing
-	 * of it -- the injection is what makes an application sign through it.
-	 *
-	 * The file's Mescal lines are dropped on the way in: which of the two Mescal shims the daemons get is
-	 * decided below (inject_mescal_full), on what the boot asked for and what the phone actually has, and a
-	 * library named in two groups would reach dyld twice.
-	 */
-	if (boot_number("sapd", 0) != 0) {
-		char extra[2048], wanted[2048], mescal[1024];
-		long m = (long)read_whole(in_image("/etc/inject.sapd.conf"), extra, sizeof(extra));
-		int have_mescal = 0;
-
-		mescal[0] = 0;
-		if (m > 0) {
-			long at = n, k = 0, start = 0;
-
-			for (long i = 0; i <= m; i++) {
-				long first, len;
-
-				if (i < m && extra[i] != '\n') {
-					continue;
-				}
-				first = start;
-				len = i - start;
-				start = i + 1;
-				while (len > 0 && (extra[first] == ' ' || extra[first] == '\t')) {
-					first++;
-					len--;
-				}
-				while (len > 0 && (extra[first + len - 1] == ' ' || extra[first + len - 1] == '\t' ||
-				    extra[first + len - 1] == '\r')) {
-					len--;
-				}
-				if (len == 0) {
-					continue;
-				}
-				if (sapd_line_is_mescal(extra + first, len)) {
-					/* its programs are kept, its library is inject_mescal_full()'s */
-					long space = 0;
-
-					if (!have_mescal) {
-						while (space < len && extra[first + space] != ' ') {
-							space++;
-						}
-						while (space < len && extra[first + space] == ' ') {
-							space++;
-						}
-						if (space < len && len - space < (long)sizeof(mescal)) {
-							memcpy(mescal, extra + first + space, (size_t)(len - space));
-							mescal[len - space] = 0;
-							have_mescal = 1;
-						}
-					}
-					continue;
-				}
-				if (k + len + 1 >= (long)sizeof(wanted)) {
-					printf("init: etc/inject.sapd.conf does not fit in %ld bytes: the rest of "
-					    "it is not used\n", (long)sizeof(wanted) - 1);
-					break;
-				}
-				memcpy(wanted + k, extra + first, (size_t)len);
-				k += len;
-				wanted[k++] = '\n';
-			}
-			while (k > 0 && wanted[k - 1] == '\n') {
-				k--;
-			}
-			for (long i = 0; i < k; i++) {
-				if (wanted[i] == '\n') {
-					wanted[i] = ';';
-				}
-			}
-			wanted[k] = 0;
-			if (k > 0 && at > 0 && at + 1 + k < (long)sizeof(conf)) {
-				conf[at++] = ';';
-				memcpy(conf + at, wanted, (size_t)k);
-				at += k;
-				conf[at] = 0;
-				n = at;
-				printf("init: library insertion for sapd: %s\n", wanted);
-			} else if (k > 0) {
-				printf("init: etc/inject.sapd.conf does not fit with etc/inject.conf: not inserted\n");
-			}
-		} else {
-			printf("init: sapd=1, but there is no etc/inject.sapd.conf: nothing is inserted for it\n");
-		}
-		/* the shim that can buy (sapd=2, or sapd_buy=1) */
-		inject_mescal_full(conf, &n, sizeof(conf), have_mescal ? mescal : NULL);
-	}
-	/*
-	 * appleid_compat=1 answers for the Apple ID and not for the signer, so it has its own argument and
-	 * its own place: a boot that wants the keychain's writes to work without an enclave asks for it
-	 * whether or not it also runs the signer.
-	 */
-	inject_appleid_compat(conf, &n, sizeof(conf));
 	/* F42_09_INIT_RUCA_MODE_LOG: log exact vayu_ruca_scoped mode (1=RU-TLD, 2=strict RU services) */
 	{
 		long ruca_mode = boot_number("vayu_ruca_scoped", 0);
@@ -2267,40 +1912,14 @@ configure_inject(void)
 			printf("init: vayu_replay_enc/vayu_f39 set, but libhakios-replay.dylib not found\n");
 		}
 	}
-	/* n03_f38_configure_inject_dedup */
-	{
-		vayu_f38_store_policy_t f38 = init_f38_store_policy();
-		if (f38.dedup) {
-			int sapd_on = boot_number("sapd", 0) != 0;
-			int fp_diag = boot_number("vayu_fairplay_trace", 0) != 0 ||
-			    boot_number("vayu_fairplay_env", 0) != 0;
-			int have_sapd_fp = inject_group_present(conf, "/redwood/lib/libhakios-fairplay.dylib") ||
-			    inject_group_present(conf, "/private/var/hakios/lib/libhakios-fairplay.dylib");
-			if (sapd_on && have_sapd_fp && !fp_diag) {
-				if (vayu_inject_strip_library(conf, "/redwood/lib/libhakios.fairplay.dylib") > 0) {
-					printf("init: f38-dedup: stripped conflicting /redwood/lib/libhakios.fairplay.dylib\n");
-				}
-				(void)vayu_inject_replace_targets(conf, sizeof(conf),
-				    "/redwood/lib/libhakios-fairplay.dylib", "fairplayd.H2");
-				(void)vayu_inject_replace_targets(conf, sizeof(conf),
-				    "/private/var/hakios/lib/libhakios-fairplay.dylib", "fairplayd.H2");
-			}
-			{
-				int dropped = vayu_inject_dedup_groups(conf);
-				if (dropped > 0) {
-					printf("init: f38-dedup: removed %d duplicate inject group(s)\n", dropped);
-				}
-			}
-			(void)vayu_inject_ensure_prog_in_group(conf, sizeof(conf),
-			    "/redwood/lib/libhakios-mescal-full.dylib", "weatherd");
-			(void)vayu_inject_ensure_prog_in_group(conf, sizeof(conf),
-			    "/private/var/hakios/lib/libhakios-mescal-full.dylib", "weatherd");
-			(void)vayu_inject_ensure_prog_in_group(conf, sizeof(conf),
-			    "/redwood/lib/libhakios-mescal-full.dylib", "mobileactivationd");
-			(void)vayu_inject_ensure_prog_in_group(conf, sizeof(conf),
-			    "/private/var/hakios/lib/libhakios-mescal-full.dylib", "mobileactivationd");
-			n = (long)strlen(conf);
+	/* vayu_inject_dedup=1: a library named in two groups would reach dyld twice */
+	if (init_f38_container_policy().dedup) {
+		int dropped = vayu_inject_dedup_groups(conf);
+
+		if (dropped > 0) {
+			printf("init: removed %d duplicate inject group(s)\n", dropped);
 		}
+		n = (long)strlen(conf);
 	}
 	if (sysctlbyname("kern.exec_inject", NULL, NULL, conf, (size_t)n + 1) == 0) {
 		printf("init: library insertion: %s\n", conf);
@@ -2545,121 +2164,6 @@ jb_prep_start(void)
 			seconds = 300;
 		}
 		start_in_background("/var/jb/bin/sh", args, envp, seconds, NULL);
-	}
-}
-
-/*
- * sapd=1 (default 0): the on-device SAP/Mescal signer, /hakios/bin/sapd -- the arm64 build of ipatool's SAP
- * engine (tools/sapd) and the four CoreFP files it signs with, /hakios/share/sapd/apple-assets-v2. build.sh puts
- * both there when it is given F11_SAPD and F11_COMPONENTS; with them in the image and the four libraries of
- * etc/inject.sapd.conf inserted (configure_inject above), an application's request is signed on the phone and
- * the App Store's pages load with no computer in the middle.
- *
- * It is started behind the boot, sapd_delay=SECS (20) after it (the phone's own Wi-Fi is up about then and sapd
- * talks to Apple for its SAP setup), its output into /private/var/log/sapd.log.
- */
-static void
-sapd_start(void)
-{
-	const char *bin = in_image("/bin/sapd");
-	const char *share = in_image("/share/sapd");
-	const char *assets = in_image("/share/sapd/apple-assets-v2");
-	char home_env[256];
-	struct stat st;
-	int seconds;
-
-	if (boot_number("sapd", 0) == 0) {
-		return;
-	}
-	printf("\n-- the on-device signer (sapd=%d) --\n", boot_number("sapd", 0));
-	if (stat(bin, &st) != 0 || (st.st_mode & S_IFMT) != S_IFREG) {
-		bin = "/hakios/bin/sapd";
-		share = "/hakios/share/sapd";
-		assets = "/hakios/share/sapd/apple-assets-v2";
-	}
-	if (stat(bin, &st) != 0 || (st.st_mode & S_IFMT) != S_IFREG) {
-		bin = "/private/var/hakios/bin/sapd";
-		share = "/private/var/hakios/share/sapd";
-		assets = "/private/var/hakios/share/sapd/apple-assets-v2";
-	}
-	if (stat(bin, &st) != 0 || (st.st_mode & S_IFMT) != S_IFREG) {
-		printf("  %s: %s (F11_SAPD at build time puts it there)\n", bin, strerror(errno));
-		return;
-	}
-	if (stat(assets, &st) != 0) {
-		printf("  %s: %s (the four CoreFP files, F11_SAPD too)\n", assets, strerror(errno));
-	}
-	/* n03_f38_sapd_home_fix */
-	static char sapd_home_env[256];
-	vayu_f38_store_policy_t f38 = init_f38_store_policy();
-	const char *use_home = share;
-	if (f38.sapd_home_fix) {
-		static const char *const dirs[] = {
-			"/private/var/sapd-home",
-			"/private/var/sapd-home/Library",
-			"/private/var/sapd-home/Library/Caches",
-			"/private/var/sapd-home/Library/Caches/ipatool",
-			"/private/var/sapd-home/Library/Caches/ipatool/sap",
-			"/private/var/sapd-home/Library/Caches/ipatool/sap/apple-assets-v2",
-		};
-		static const char *const files[] = { "CommerceCore", "CommerceKit", "CoreFP", "CoreFP.icxs" };
-		unsigned linked = 0;
-		for (unsigned i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
-			(void)mkdir(dirs[i], 0755);
-		}
-		for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
-			const char *dst = join(dirs[5], "/", files[i]);
-			char dst_copy[512];
-			const char *src1;
-			if (strlen(dst) >= sizeof(dst_copy)) continue;
-			strcpy(dst_copy, dst);
-			if (stat(dst_copy, &st) == 0) { linked++; continue; }
-			src1 = join(assets, "/", files[i]);
-			if (stat(src1, &st) == 0 && symlink(src1, dst_copy) == 0) {
-				linked++;
-			} else {
-				const char *src2 = join(share, "/", files[i]);
-				if (stat(src2, &st) == 0 && symlink(src2, dst_copy) == 0) {
-					linked++;
-				}
-			}
-		}
-		use_home = "/private/var/sapd-home";
-		printf("  f38-sapd-home: %u/4 SAP assets linked in %s/Library/Caches/ipatool/sap/apple-assets-v2\n",
-		    linked, use_home);
-	}
-	{
-		size_t slen = strlen(use_home);
-		if (5 + slen >= sizeof(home_env)) { slen = sizeof(home_env) - 6; }
-		memcpy(home_env, "HOME=", 5);
-		memcpy(home_env + 5, use_home, slen);
-		home_env[5 + slen] = 0;
-		if (10 + slen < sizeof(sapd_home_env)) {
-			memcpy(sapd_home_env, "SAPD_HOME=", 10);
-			memcpy(sapd_home_env + 10, use_home, slen);
-			sapd_home_env[10 + slen] = 0;
-		}
-	}
-	{
-		char *args[] = { (char *)bin, NULL };
-		char *envp[5];
-		int ei = 0;
-		envp[ei++] = home_env;
-		if (f38.sapd_home_fix) {
-			envp[ei++] = sapd_home_env;
-			envp[ei++] = "VAYU_SAPD_MEMLIMIT_MB=256";
-		}
-		envp[ei++] = "PATH=/private/var/hakios/bin:/redwood/bin:/hakios/bin:/usr/bin:/bin";
-		envp[ei] = NULL;
-
-		seconds = boot_number("sapd_delay", 20);
-		if (seconds < 0) {
-			seconds = 0;
-		}
-		if (seconds > 300) {
-			seconds = 300;
-		}
-		start_in_background(bin, args, envp, seconds, "/private/var/log/sapd.log");
 	}
 }
 
@@ -3857,8 +3361,8 @@ main(int argc, char **argv, char **envp)
 	airdrop_daemons_prepare();
 	configure_vnodes();
 	/*
-	 * The two children the run may want behind it (jb_prep=1, sapd=1: each off unless asked for), started
-	 * before this process becomes launchd: neither is waited for, and both survive the exec.
+	 * The child the run may want behind it (jb_prep=1, off unless asked for), started
+	 * before this process becomes launchd: it is not waited for, and it survives the exec.
 	 */
 	/* Native MobileGestalt cache update BEFORE launchd starts (gated on vayu_cell_mg=1 / vayu_bio_mg=1) */
 	{
@@ -3994,7 +3498,6 @@ main(int argc, char **argv, char **envp)
 	}
 	icons_fix();
 	jb_prep_start();
-	sapd_start();
 	run_rc(in_image("/etc/rc"));
 	printf("\n=== init: done ===\n");
 	reboot(RB_HALT);

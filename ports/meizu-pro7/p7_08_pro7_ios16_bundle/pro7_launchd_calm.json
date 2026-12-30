@@ -343,10 +343,6 @@
     "libhakios.gl.dylib",
     "libhakios.app.dylib",
     "libhakios.bio.dylib",
-    "libhakios.fairplay.dylib",
-    "libhakios.store.dylib",
-    "libhakios-activation.dylib",
-    "libhakios-appleid.dylib",
     "libOSMesa.8.dylib"
   ],
   "undisable_labels": [
@@ -537,21 +533,6 @@
       "library": "/redwood/lib/libhakios.media.dylib",
       "targets": [
         "mediaserverd"
-      ]
-    },
-    {
-      "library": "/redwood/lib/libhakios.fairplay.dylib",
-      "targets": [
-        "fairplayd.H2",
-        "mobileactivationd"
-      ]
-    },
-    {
-      "library": "/redwood/lib/libhakios.store.dylib",
-      "targets": [
-        "appstored",
-        "itunesstored",
-        "AppStore"
       ]
     },
     {

@@ -71,7 +71,7 @@
   - `apple_usb_sync_tool.f42.py` (без `sudo`!): `--list /` → `rc=0` (**12 элементов**), `--list /DCIM/100APPLE` → `rc=0` (**45 файлов**).
   - `/redwood/bin/ruca_selftest` → **`rc=0` (`RUCA_SELFTEST: 10/10 PASS`)**.
   - `/private/preboot/jb-rw/Applications/MiRemote.app/MiRemote` → **`253 168 B`** (`MiRemote.f41`).
-  - Все 16 демонов (`SpringBoard`, `sapd.real`, `vayu_lockdown_bridge`, `apphangd`, `passcoded`, `bluetoothd`, `ctshimd`, `vayu_biod`, `sweetd`, `mediaserverd`, `sharingd`, `mDNSResponder`, `mobileactivationd`, `rapportd`, `fairplayd.H2`) в строю (`0` краш-петель).
+  - Все 15 демонов (`SpringBoard`, `vayu_lockdown_bridge`, `apphangd`, `passcoded`, `bluetoothd`, `ctshimd`, `vayu_biod`, `sweetd`, `mediaserverd`, `sharingd`, `mDNSResponder`, `mobileactivationd`, `rapportd`, `fairplayd.H2`) в строю (`0` краш-петель).
   - Холодный скриншот экрана проверен глазами: [`i16_f42_coldboot.jpg`](file:///home/vlad/brawl2/f42-work/shots/i16_f42_coldboot.jpg).
 
 ---

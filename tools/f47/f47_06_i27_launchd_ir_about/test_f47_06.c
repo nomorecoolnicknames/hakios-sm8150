@@ -67,8 +67,8 @@ test_bootarg_parser(void)
 	CHECK(vf47_bootarg_get_int("vayu_ir=1", "vayu_ir", &v) && v == 1);
 	CHECK(vf47_bootarg_get_int("foo=1\tvayu_ir=0x2a\nbar=2", "vayu_ir", &v) && v == 42);
 	/* Last-wins semantics */
-	CHECK(vf47_bootarg_get_int("sapd=2 vayu_i27_f38=1 sapd=0", "sapd", &v) && v == 0);
-	CHECK(vf47_bootarg_get_int("sapd=0 sapd=2", "sapd", &v) && v == 2);
+	CHECK(vf47_bootarg_get_int("vayu_ir=2 vayu_i27_f38=1 vayu_ir=0", "vayu_ir", &v) && v == 0);
+	CHECK(vf47_bootarg_get_int("vayu_ir=0 vayu_ir=2", "vayu_ir", &v) && v == 2);
 	CHECK(vf47_bootarg_get_int("x=-5", "x", &v) && v == -5);
 	CHECK(vf47_bootarg_get_int("x=+7", "x", &v) && v == 7);
 }
@@ -78,7 +78,7 @@ test_pid1_safe_launchd_merge_policy(void)
 {
 	/* Exact live i27-f46 daily cmdline snippet: MUST NOT auto-inject cell daemons or lsreg into PID 1! */
 	const char *daily_i27 =
-	    "xnu=12377 vayu_i27_f38=1 nbdroot_launchd_merge=1 sapd=2 vayu_preboot=1 "
+	    "xnu=12377 vayu_i27_f38=1 nbdroot_launchd_merge=1 vayu_preboot=1 "
 	    "vayu_prefs27=1 vayu_cell27=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 "
 	    "vayu_i27_f43=1 vayu_cell27_data=1 vayu_cell27_outdoor=1";
 
@@ -108,25 +108,12 @@ test_pid1_safe_launchd_merge_policy(void)
 static void
 test_preboot_spawn_policy(void)
 {
-	/* Daily i27 with vayu_preboot=1 + vayu_ir=1 + sapd=2 -> spawns sapd + lsreg, NOT net_test */
+	/* Daily i27 with vayu_preboot=1 + vayu_ir=1 -> spawns lsreg, NOT net_test */
 	struct vf47_preboot_spawn_policy s = vf47_resolve_preboot_spawns(
-	    "vayu_preboot=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 sapd=2 vayu_cell27=1");
+	    "vayu_preboot=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 vayu_cell27=1");
 	CHECK(s.preboot_enabled);
 	CHECK(s.spawn_lsreg);
 	CHECK(!s.spawn_net_test);
-	CHECK(s.spawn_sapd);
-	CHECK(s.sapd_trigger == VF47_SAPD_BY_SAPD2);
-
-	/* sapd=0 overrides vayu_i27_f38=1 and earlier sapd=2 */
-	s = vf47_resolve_preboot_spawns("vayu_preboot=1 vayu_i27_f38=1 sapd=2 sapd=0");
-	CHECK(!s.spawn_sapd);
-	CHECK(s.sapd_trigger == VF47_SAPD_OFF);
-
-	/* vayu_sapd27=1 and vayu_i27_f38=1 fallbacks */
-	s = vf47_resolve_preboot_spawns("vayu_preboot=1 vayu_sapd27=1");
-	CHECK(s.spawn_sapd && s.sapd_trigger == VF47_SAPD_BY_VAYU_SAPD27);
-	s = vf47_resolve_preboot_spawns("vayu_preboot=1 vayu_i27_f38=1");
-	CHECK(s.spawn_sapd && s.sapd_trigger == VF47_SAPD_BY_I27_F38);
 
 	/* Explicit vayu_lsreg27=0 disables preboot lsreg even if vayu_ir=1 */
 	s = vf47_resolve_preboot_spawns("vayu_preboot=1 vayu_ir=1 vayu_lsreg27=0");
@@ -303,7 +290,7 @@ test_deterministic_fuzz(void)
 			"nbdroot_launchd_merge=1", "vayu_cell27=1", "vayu_i27_f43=1",
 			"vayu_cell27_data=1", "vayu_cell27_outdoor=1", "vayu_preboot=1",
 			"vayu_ir_clk=1", "vayu_ir_pins=1", "vayu_ir=1", "vayu_ir27=0",
-			"vayu_ir27=1", "sapd=2", "sapd=0", "vayu_prefs27=1",
+			"vayu_ir27=1", "vayu_prefs27=1",
 			"vayu_f47_cell_daemons=0", "vayu_f47_lsreg_launchd=0",
 			"vayu_lsreg27=1", "vayu_lsreg27=0", "vayu_f47_preboot_net_test=1",
 		};

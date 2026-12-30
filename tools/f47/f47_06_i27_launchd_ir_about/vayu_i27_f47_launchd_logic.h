@@ -1,7 +1,7 @@
 /*
  * vayu_i27_f47_launchd_logic.h -- Pure freestanding C11 logic for Track F47-06:
  * iOS 27 PID-1-Safe Daemon & MiRemote Registration, /dev/vayu-ir, Settings->About,
- * sapd=2, and LaunchDaemon MachServices / CodeSign / Zero-PAC Invariants.
+ * and LaunchDaemon MachServices / CodeSign / Zero-PAC Invariants.
  *
  * Target: POCO X3 Pro (vayu, SM8150 / Kryo 485 — NO ARMv8.3 PAC hardware),
  *         HakiOS iOS 27 (XNU-12377, iPhoneOS27.2.sdk).
@@ -19,7 +19,7 @@
  *       1. Never auto-inject brand-new com.hakios.* jobs into PID 1's
  *          /System/Library/xpc/launchd.plist under vayu_cell27=1. Spawn
  *          vayu_lsreg and net_test safely from vayu-preboot (just like sweetd,
- *          vayu_lockdown_bridge, and sapd=2) so PID 1 launchd can NEVER abort.
+ *          and vayu_lockdown_bridge) so PID 1 launchd can NEVER abort.
  *       2. Gate opt-in launchd.plist cell daemon registration (ctshimd/apphangd)
  *          strictly behind explicit vayu_f47_cell_daemons=1 (default OFF).
  *       3. Neutralize conflicting stock daemons (CommCenter, callservicesd) by
@@ -60,7 +60,6 @@
 #define VF47_BIN_NET_TEST              "/private/bootstrap/bin/net_test"
 #define VF47_BIN_CTSHIMD               "/private/bootstrap/bin/ctshimd"
 #define VF47_BIN_APPHANGD              "/private/bootstrap/bin/apphangd"
-#define VF47_BIN_SAPD                  "/private/bootstrap/bin/sapd"
 
 #define VF47_KEY_LSREG27               "/System/Library/LaunchDaemons/com.hakios.lsreg27.plist"
 #define VF47_KEY_NET_TEST              "/System/Library/LaunchDaemons/com.hakios.net_test.plist"
@@ -81,8 +80,6 @@
 #define VF47_PREBOOT_LSREG_LOG         "/private/var/tmp/vayu-lsreg27.log"
 #define VF47_PREBOOT_NETTEST_MARKER    "/tmp/.vayu_net_test27.spawned"
 #define VF47_PREBOOT_NETTEST_LOG       "/private/var/tmp/vayu-net-test27.log"
-#define VF47_PREBOOT_SAPD_MARKER       "/tmp/.vayu_sapd27.spawned"
-#define VF47_PREBOOT_SAPD_LOG          "/private/var/tmp/sapd.log"
 
 #define VF47_MIREMOTE_BUNDLE_ID        "com.hakios.miremote"
 #define VF47_MIREMOTE_BUNDLE_VER       29U
@@ -370,29 +367,18 @@ vf47_resolve_launchd_merge_policy(const char *bootargs)
 }
 
 /* =========================================================================
- * 2. PID-1-SAFE vayu-preboot Detached Spawner Policy (lsreg, net_test, sapd)
+ * 2. PID-1-SAFE vayu-preboot Detached Spawner Policy (lsreg, net_test)
  * ========================================================================= */
-
-enum vf47_sapd_trigger {
-	VF47_SAPD_OFF = 0,
-	VF47_SAPD_BY_SAPD2 = 1,
-	VF47_SAPD_BY_VAYU_SAPD27 = 2,
-	VF47_SAPD_BY_I27_F38 = 3,
-};
 
 struct vf47_preboot_spawn_policy {
 	bool preboot_enabled;          /* vayu_preboot=1 */
 	bool spawn_lsreg;              /* detached /private/bootstrap/bin/vayu_lsreg --daemon */
 	bool spawn_net_test;           /* detached /private/bootstrap/bin/net_test cell-net */
-	bool spawn_sapd;               /* detached /private/bootstrap/bin/sapd serve */
-	enum vf47_sapd_trigger sapd_trigger;
 };
 
 /*
  * Resolves what vayu-preboot (running as uid 0 inside keybagd AFTER PID 1
  * launchd is already up!) should spawn safely:
- *   - spawn_sapd: matches live verified i27_f46_final_5140.log:2430 behavior
- *     (sapd=2, or vayu_sapd27=1, or vayu_i27_f38=1; explicit sapd=0 wins).
  *   - spawn_lsreg: enabled when vayu_preboot=1 AND (vayu_ir=1 || vayu_ir27=1 ||
  *     vayu_lsreg27=1 || vayu_i27_f47=1), UNLESS vayu_lsreg27=0 OR
  *     vayu_f47_preboot_lsreg=0 OR vayu_f47_lsreg_launchd=1 (no double spawn).
@@ -404,8 +390,6 @@ static inline struct vf47_preboot_spawn_policy
 vf47_resolve_preboot_spawns(const char *bootargs)
 {
 	struct vf47_preboot_spawn_policy s;
-	int64_t sapd_val = 0;
-	bool has_sapd = false;
 	bool ir_any = false;
 	bool lsreg_in_launchd = false;
 	bool cell_in_launchd = false;
@@ -413,29 +397,9 @@ vf47_resolve_preboot_spawns(const char *bootargs)
 	s.preboot_enabled = vf47_bootarg_nonzero(bootargs, "vayu_preboot");
 	s.spawn_lsreg = false;
 	s.spawn_net_test = false;
-	s.spawn_sapd = false;
-	s.sapd_trigger = VF47_SAPD_OFF;
 
 	if (bootargs == NULL) {
 		return s;
-	}
-
-	/* sapd=2 path (verified in i27_f46_final_5140.log:2430) */
-	has_sapd = vf47_bootarg_get_int(bootargs, "sapd", &sapd_val);
-	if (has_sapd) {
-		if (sapd_val == 2) {
-			s.spawn_sapd = true;
-			s.sapd_trigger = VF47_SAPD_BY_SAPD2;
-		} else {
-			s.spawn_sapd = false;
-			s.sapd_trigger = VF47_SAPD_OFF;
-		}
-	} else if (vf47_bootarg_nonzero(bootargs, "vayu_sapd27")) {
-		s.spawn_sapd = true;
-		s.sapd_trigger = VF47_SAPD_BY_VAYU_SAPD27;
-	} else if (vf47_bootarg_nonzero(bootargs, "vayu_i27_f38")) {
-		s.spawn_sapd = true;
-		s.sapd_trigger = VF47_SAPD_BY_I27_F38;
 	}
 
 	if (!s.preboot_enabled) {

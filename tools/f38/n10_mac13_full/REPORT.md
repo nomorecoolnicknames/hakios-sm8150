@@ -48,9 +48,8 @@ All deliverables live under `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/`. E
   - `vayu_fps_fix2=1` (ported to `mac13_k/vayu_nvt.c` + `vayu_vsync.c`) aligns 240 Hz Novatek touch reads onto the hardware INTF1 120 Hz grid (`frame / 8` = 1.04 ms phase offset), eliminating touch-vs-scanout beat jitter.
   - `hakios.input.c` delivers touch coordinates through `vayu_hid_post()` (cropped accurately under `fb_fit=1` via `hakios_display_crop[6]`) to `VayuHID`, and `HAKIOS_KEY_DOWN`/`UP` directly to `VayuHIDKeyboard` (`macos_app_compat=1`). Recommended cmdline pair: `fb_120=1 fb_120_idle=1 vayu_fps_fix2=1 touch_hz=240 fb_threads=4 fb_queue=3 metal_ubwc_rt=1`.
 
-### E. Native Camera (CoreMediaIO / `VDCAssistant`) & App Store (`sapd=2`)
+### E. Native Camera (CoreMediaIO / `VDCAssistant`)
 - **Camera:** `vayu_cam_idle_fix=1` fixes `/dev/hakios-camera` streaming; `vayu_mac_cmio_bridge.c` provides the opt-in (`vayu_mac_cmio=1`) CoreMediaIO DAL plugin (`/Library/CoreMediaIO/Plug-Ins/DAL/HakiosCamera.plugin`) publishing all 3 vayu sensors (IMX582 Rear, S5K3T2 Front, OV8856 Ultrawide) directly to macOS `AVFoundation` / `VDCAssistant` / Photo Booth / FaceTime / Safari WebRTC without requiring signed System Extension entitlements.
-- **App Store (`sapd=2`):** Patched `i16_sapd/f11b_store/build-store.sh` to emit native `arm64-apple-macos13.4` slices (`out/macos13/vayu_sapd_wrap` + `libhakios-mescal-full.dylib`), patched `vayu_mescal_logic.h` so `TARGET_OS_OSX` defaults `sapd_compat=0` (preventing iOS-16 `externalVersionId` downgrades on macOS 13.4 apps), and wired `com.hakios.sapd` + `DYLD_INSERT_LIBRARIES=/redwood/lib/libhakios-mescal-full.dylib` for `appstored`, `storeaccountd`, `akd`, and `amsaccountsd` in `mkjobs-macos.py` (`aqua-f38`).
 
 ---
 
@@ -83,8 +82,7 @@ All deliverables live under `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/`. E
 | `vayu_fps_fix2=1` | `0` | `1` | Lock Novatek 240 Hz touch polling onto hardware INTF1 120 Hz grid |
 | `vayu_cam_idle_fix=1` | `0` | `1` | Fix `cam_fake_last_read` timeout killing camera sessions during sensor bring-up |
 | `vayu_mac_cmio=1` | `0` | `1` | Publish vayu cameras via macOS CoreMediaIO DAL plugin |
-| `sapd=2` | `0` | *(cmdline)* | Enable on-device SAP signer + `libhakios-mescal-full.dylib` (macOS slice) |
-| `macos_profile=aqua-f38` | `aqua` | *(cmdline)* | Opt-in launchd profile with `bluetoothd` (`libbt_mac_kc.dylib`), `sharingd`, `VDCAssistant`, `sapd` |
+| `macos_profile=aqua-f38` | `aqua` | *(cmdline)* | Opt-in launchd profile with `bluetoothd` (`libbt_mac_kc.dylib`), `sharingd`, `VDCAssistant` |
 
 ---
 
@@ -93,11 +91,10 @@ All deliverables live under `/home/vlad/brawl2/f38-work/neon/n10_mac13_full/`. E
 1. **Patcher idempotency & syntax check on `/tmp/n10_test/`:**
    - Pass 1 applied cleanly across all 24 patched files + 5 newly installed files (zero brace mismatches, zero touches to `ctx/` or `sda35@3686399`).
    - Pass 2 skipped 100% of edits and SHA-256 checksums across `/tmp/n10_test` matched Pass 1 **byte-for-byte** (`diff -u` exit 0).
-   - `python3 -m py_compile /tmp/n10_test/mac13_ul/mkjobs-macos.py` and `bash -n /tmp/n10_test/sapd/build-store.sh` passed.
-   - Upstream `test_mescal_logic.c` compiled against patched `vayu_mescal_logic.h`: **269 checks, 0 failed**.
+   - `python3 -m py_compile /tmp/n10_test/mac13_ul/mkjobs-macos.py` passed.
 2. **Host C11 unit test (`test_n10_mac13.c`):**
    - Compiled cleanly on native `aarch64` with `gcc 16.2.0 -std=c11 -Wall -Wextra -Werror -O2`.
-   - Result: **201 checks, 0 failures** (covering umbrella/override/PMIC safety, USB VBUS/recovery, GLINK/DDR 90 s warmup, L3 500 ms hysteresis, touch boost 19.2 MHz fix, SDP 500 mA cap, Wi-Fi TX dead-link, live `0xfce9` AirDrop hex vectors + RX CC hiding, `vayu_gpu_fair` + selective flush, bit-exact NEON vs scalar blur + 10.7×/32× benchmark, camera `cam_fake_last_read` + CMIO enumeration + macOS `sapd=2` policy).
+   - Result at the time: **201 checks, 0 failures** (covering umbrella/override/PMIC safety, USB VBUS/recovery, GLINK/DDR 90 s warmup, L3 500 ms hysteresis, touch boost 19.2 MHz fix, SDP 500 mA cap, Wi-Fi TX dead-link, live `0xfce9` AirDrop hex vectors + RX CC hiding, `vayu_gpu_fair` + selective flush, bit-exact NEON vs scalar blur + 10.7×/32× benchmark, camera `cam_fake_last_read` + CMIO enumeration).
 
 ---
 

@@ -492,19 +492,16 @@ static void preboot_action_e(const char *bootargs)
 }
 
 
-/* f38: opt-in ReplayKit + DCIM/100APPLE dirs (0755, 501:501) and sapd root launcher */
-static void preboot_f38_dirs_and_sapd(void) {
+/* f38: opt-in ReplayKit + DCIM/100APPLE dirs (0755, 501:501) */
+static void preboot_f38_dirs(void) {
     char ba[4096]; size_t bl = sizeof(ba) - 1;
-    int f38 = 0, rdirs = 0, sapd27 = 0;
+    int f38 = 0, rdirs = 0;
     if (sysctlbyname("kern.bootargs", ba, &bl, NULL, 0) == 0) {
         ba[bl] = 0;
         if (strstr(ba, "vayu_i27_f38=1")) f38 = 1;
         rdirs = f38;
         if (strstr(ba, "vayu_replay_dirs=1")) rdirs = 1;
         if (strstr(ba, "vayu_replay_dirs=0")) rdirs = 0;
-        sapd27 = f38;
-        if (strstr(ba, "vayu_sapd27=1")) sapd27 = 1;
-        if (strstr(ba, "vayu_sapd27=0")) sapd27 = 0;
     }
     if (rdirs) {
         const char *dirs[] = {
@@ -518,18 +515,6 @@ static void preboot_f38_dirs_and_sapd(void) {
             (void)mkdir(dirs[i], 0755);
             (void)chown(dirs[i], 501, 501);
             (void)chmod(dirs[i], 0755);
-        }
-    }
-    if (sapd27 && geteuid() == 0 && access("/private/bootstrap/bin/sapd", X_OK) == 0) {
-        int fd = open("/tmp/.vayu_sapd27_started", O_CREAT | O_EXCL | O_WRONLY, 0644);
-        if (fd >= 0) {
-            close(fd);
-            pid_t pid = fork();
-            if (pid == 0) {
-                char *argv[] = { (char *)"/private/bootstrap/bin/sapd", (char *)"serve", NULL };
-                execv(argv[0], argv);
-                _exit(127);
-            }
         }
     }
 }
@@ -624,7 +609,7 @@ static void preboot_stage(const char *bootargs)
     preboot_action_d_f39(bootargs); /* M05_F39_CALL_D_F39 */
     preboot_action_e(bootargs);
 
-    preboot_f38_dirs_and_sapd();
+    preboot_f38_dirs();
     /* F42_09_PREBOOT_RUCA_GUARD: audit zero unscoped RUCA profiles & wire opt-in vayu_ruca_scoped=2 */
     {
         const char *ruca_p = strstr(bootargs, "vayu_ruca_scoped=");

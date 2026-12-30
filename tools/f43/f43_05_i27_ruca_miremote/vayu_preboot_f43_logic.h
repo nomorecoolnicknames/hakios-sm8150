@@ -1,14 +1,13 @@
 /*
- * vayu_preboot_f43_logic.h -- Pure C11 freestanding boot-arg, RUCA exec_inject,
- * and sapd=2 decision logic for vayu_preboot.f43.c (Round f43, F43-05).
+ * vayu_preboot_f43_logic.h -- Pure C11 freestanding boot-arg, and RUCA exec_inject
+ * decision logic for vayu_preboot.f43.c (Round f43, F43-05).
  *
  * Guarantees:
  *   - Freestanding C11 (<stdbool.h>, <stddef.h>, <stdint.h> only; zero malloc/libc).
  *   - Exact whitespace token-boundary last-wins boot-arg parser:
- *       * never matches substring prefixes/suffixes (e.g. "foo_sapd=2", "sapd=20",
- *         "my_vayu_ruca_scoped=2", "vayu_ruca_scoped=21")
- *       * later token always wins ("sapd=2 sapd=0" -> OFF; "sapd=0 sapd=2" -> ON;
- *         "vayu_i27_f38=1 sapd=0" -> OFF; "vayu_ruca_scoped=2 vayu_ruca_scoped=0" -> OFF)
+ *       * never matches substring prefixes/suffixes (e.g. "my_vayu_ruca_scoped=2",
+ *         "vayu_ruca_scoped=21")
+ *       * later token always wins ("vayu_ruca_scoped=2 vayu_ruca_scoped=0" -> OFF)
  *   - Strictly opt-in RUCA kern.exec_inject merge ONLY for vayu_ruca_scoped=1 or 2,
  *     only when libhakios.ruca.dylib is present on disk, respecting 4095 B cap,
  *     preserving existing libprefs27 / libwall27 / libhakios-replay / libvayu-preboot,
@@ -27,20 +26,9 @@
 
 #include "vayu_exec_inject_merge.f43.h"
 
-#define VP43_SAPD_BIN_PATH      "/private/bootstrap/bin/sapd"
-#define VP43_SAPD_MARKER_PATH   "/tmp/.vayu_sapd27_started"
-#define VP43_SAPD_LOG_PATH      "/private/var/tmp/sapd.log"
-
 #define VP43_RUCA_MODE_OFF       0u
 #define VP43_RUCA_MODE_RU_TLD    1u
 #define VP43_RUCA_MODE_STRICT_RU 2u
-
-enum vp43_sapd_trigger {
-    VP43_SAPD_OFF            = 0,
-    VP43_SAPD_TRIGGER_SAPD2  = 1, /* sapd=2 */
-    VP43_SAPD_TRIGGER_SAPD27 = 2, /* vayu_sapd27=1 */
-    VP43_SAPD_TRIGGER_F38    = 3  /* vayu_i27_f38=1 */
-};
 
 enum vp43_ruca_plan_rc {
     VP43_RUCA_MERGED       =  1, /* merged string changed and ready for sysctlbyname write */
@@ -242,85 +230,6 @@ vp43_replay_dirs_enabled(const char *bootargs)
         }
     }
     return enabled;
-}
-
-/*
- * Exact token-boundary last-wins decision for preboot `sapd serve` launcher:
- *   - Enables on `sapd=2` OR `vayu_sapd27=1` OR `vayu_i27_f38=1`
- *   - Disables if `sapd=0` (or non-2 `sapd=<n>`) OR `vayu_sapd27=0` OR `vayu_i27_f38=0`
- *     appears later on the command line!
- *   - Malformed / substring tokens (e.g. `foo_sapd=2`, `sapd=20`, `sapd=2x`,
- *     `my_vayu_sapd27=1`) are strictly ignored.
- */
-static inline bool
-vp43_sapd_should_spawn(const char *bootargs, enum vp43_sapd_trigger *trigger_out)
-{
-    const char *p;
-    bool enabled = false;
-    enum vp43_sapd_trigger trig = VP43_SAPD_OFF;
-
-    if (trigger_out != NULL) *trigger_out = VP43_SAPD_OFF;
-    if (bootargs == NULL) return false;
-
-    p = bootargs;
-    while (*p != '\0') {
-        while (vp43_is_ws(*p)) p++;
-        if (*p == '\0') break;
-        const char *tok = p;
-        while (*p != '\0' && !vp43_is_ws(*p)) p++;
-        size_t tlen = (size_t)(p - tok);
-
-        const char *vp = NULL;
-        size_t vlen = 0u;
-        uint32_t v = 0u;
-
-        if (vp43_token_match_kv(tok, tlen, "sapd", &vp, &vlen)) {
-            if (vp43_parse_u32_slice(vp, vlen, &v)) {
-                if (v == 2u) {
-                    enabled = true;
-                    trig = VP43_SAPD_TRIGGER_SAPD2;
-                } else {
-                    /* sapd=0 (or sapd=1 etc.) disables preboot sapd=2 if appearing later */
-                    enabled = false;
-                    trig = VP43_SAPD_OFF;
-                }
-            }
-        } else if (vp43_token_match_kv(tok, tlen, "vayu_sapd27", &vp, &vlen)) {
-            if (vp43_parse_u32_slice(vp, vlen, &v)) {
-                if (v == 1u) {
-                    enabled = true;
-                    trig = VP43_SAPD_TRIGGER_SAPD27;
-                } else {
-                    enabled = false;
-                    trig = VP43_SAPD_OFF;
-                }
-            }
-        } else if (vp43_token_match_kv(tok, tlen, "vayu_i27_f38", &vp, &vlen)) {
-            if (vp43_parse_u32_slice(vp, vlen, &v)) {
-                if (v == 1u) {
-                    enabled = true;
-                    trig = VP43_SAPD_TRIGGER_F38;
-                } else {
-                    enabled = false;
-                    trig = VP43_SAPD_OFF;
-                }
-            }
-        }
-    }
-
-    if (trigger_out != NULL) *trigger_out = trig;
-    return enabled;
-}
-
-static inline const char *
-vp43_sapd_trigger_str(enum vp43_sapd_trigger trig)
-{
-    switch (trig) {
-    case VP43_SAPD_TRIGGER_SAPD2:  return "sapd=2";
-    case VP43_SAPD_TRIGGER_SAPD27: return "vayu_sapd27=1";
-    case VP43_SAPD_TRIGGER_F38:    return "vayu_i27_f38=1";
-    default:                       return "off";
-    }
 }
 
 /*

@@ -44,7 +44,7 @@
    - `RUCA_SELFTEST: 10/10 PASS` (Минцифры строго на РФ-сервисы), `AFC /` (`9` кат.) + `/DCIM/100APPLE` (`29` файлов `rc=0`), `vayu-ipa-data` (`filter_accept=1 vendor_acks=1 flt_lift=1 filter_failed=0`), сеть `250-02` зарегистрирована.
    - *Честный остаток i16:* в UI `Camera.app` кнопка зума всё ещё рисует `2×` вместо двухкнопочной пилюли `[0.5x | 1x]` (хотя `FigCaptureSynchronizedStreamsGroup (Wide + UltraWide)` в `mediaserverd` создаётся, а сами оба сенсора `1x` и `0.5x` работают аппаратно).
 
-### B. iOS 27 (`i27-f43b`) — Прорыв: все 3 реальные камеры со вспышкой PM8150L, `sapd=2`, строгий RUCA v2, `pdp_ip0`, `SweetKeyStore` Touch ID, Venus TZ
+### B. iOS 27 (`i27-f43b`) — Прорыв: все 3 реальные камеры со вспышкой PM8150L, строгий RUCA v2, `pdp_ip0`, `SweetKeyStore` Touch ID, Venus TZ
 1. **Впервые на iOS 27 сняты реальные чёткие цветные фото со вспышкой PM8150L со ВСЕХ 3 физических камер (`F43-03` + `vayu_cam_pins=1`):**
    - `vayu-torch`: `/dev/hakios-torch` `level 3`, авто-ретрай LED1 `125 mA`, проверен чистый `OFF` (`readback=0/1000`).
    - Основная 1x IMX582 (`1920×1080`, вспышка `700/1000`): `R=25.06 G=44.65 B=18.99`, **`sharpness=47.47`** — [`i27b_wide0.jpg`](file:///home/vlad/brawl2/f43-work/shots/i27b/i27b_wide0.jpg).
@@ -56,7 +56,6 @@
    - Перенос `UC_REGION_ADDR = 0x25800000` убрал ошибку прошивки `arg0 0x4` (`UC region invalid`); теперь ждёт дальнейшего анализа ответа `VIDC_CTRL_INIT` (`arg0 0`, чистый teardown без паник).
 3. **Паритет сервисов iOS 27 (`F43-04..F43-08`):**
    - **Строгий RUCA v2 (`F43-05`):** `vayu-preboot` инжектит `libhakios.ruca.dylib` в `kern.exec_inject` (`mode=2-strict-RU`, только 6 целевых процессов, `trustd`/`securityd` не тронуты; в финальный слот `i27-f43b` добавлены `/etc/certs/ru-selftest/nspk_{1,2}.der`).
-   - **`sapd=2`:** `vayu-preboot: Action sapd: spawned /private/bootstrap/bin/sapd serve (pid=15)`!
    - **Сотовая связь (`F43-06`):** `vayu_i27_f43=1` + `vayu_cell27_data=1` (зонтик сэкономил 343 Б cmdline), `pdp_ip0` (`IFT_CELLULAR, raw IPv4`) поднят, `UIM`/`NAS`/`DMS` live, фикс `flt_lift` в `vayu_ipa_data.c`.
    - **Touch ID (`F43-07`):** `SWEET AKS: AppleKeyStore registered (vayu_bio27=1 kHK* enabled)`.
    - **`HakiosMetal.f43` (`F43-08`):** zero-WC-read shadow diff + `ldnp`, `pac_ret=0`, 917 стадий кэша, чистый рабочий стол ([`i27b_settings.jpg`](file:///home/vlad/brawl2/f43-work/shots/i27b/i27b_settings.jpg)).

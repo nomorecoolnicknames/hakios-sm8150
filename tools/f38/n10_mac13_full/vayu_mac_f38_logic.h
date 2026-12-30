@@ -105,10 +105,9 @@ typedef struct {
 	uint32_t gpu_sel_flush;         /* vayu_gpu_sel_flush=1 */
 	uint32_t metal_neon_blur;       /* vayu_metal_neon_blur=1 */
 	uint32_t fps_fix2;              /* vayu_fps_fix2=1 */
-	/* Camera + App Store */
+	/* Camera */
 	uint32_t cam_idle_fix;          /* vayu_cam_idle_fix=1 */
 	uint32_t mac_cmio;              /* vayu_mac_cmio=1 */
-	uint32_t sapd;                  /* sapd=2 */
 } vayu_mac_f38_cfg;
 
 static inline void
@@ -181,7 +180,6 @@ vayu_mac_f38_resolve(const char *bootargs, vayu_mac_f38_cfg *cfg)
 	if (vayu_f38_parse_u32(bootargs, "vayu_fps_fix2", &v)) cfg->fps_fix2 = v != 0 ? 1u : 0u;
 	if (vayu_f38_parse_u32(bootargs, "vayu_cam_idle_fix", &v)) cfg->cam_idle_fix = v != 0 ? 1u : 0u;
 	if (vayu_f38_parse_u32(bootargs, "vayu_mac_cmio", &v)) cfg->mac_cmio = v != 0 ? 1u : 0u;
-	if (vayu_f38_parse_u32(bootargs, "sapd", &v)) cfg->sapd = v;
 }
 
 /* ---- 1. USB self-heal (f37b) ------------------------------------------------------------------ */
@@ -358,43 +356,6 @@ vayu_mac_cam_idle_expired(uint64_t now_ms, uint64_t last_read_ms, uint64_t idle_
 	}
 	/* Legacy unchecked subtraction */
 	return (now_ms - last_read_ms) > idle_limit_ms;
-}
-
-/* ---- 5. macOS 13.4 App Store (sapd=2) compat policy ------------------------------------------- */
-
-typedef struct {
-	int sapd;
-	int buy;
-	int compat;     /* On macOS 13.4: 0 by default so iOS externalVersionId resolver never triggers */
-	int keychain;
-	int stdq;
-} vayu_mac_sapd_policy_t;
-
-static inline vayu_mac_sapd_policy_t
-vayu_mac_sapd_policy(const char *bootargs, bool is_macos)
-{
-	vayu_mac_sapd_policy_t pol;
-	uint32_t v = 0;
-
-	memset(&pol, 0, sizeof(pol));
-	if (!vayu_f38_parse_u32(bootargs, "sapd", &v) || v == 0) {
-		return pol;
-	}
-	pol.sapd = 1;
-	pol.buy = (v >= 2) ? 1 : 0;
-	if (vayu_f38_parse_u32(bootargs, "sapd_buy", &v)) {
-		pol.buy = v != 0 ? 1 : 0;
-	}
-	if (pol.buy) {
-		/* macOS 13.4 apps must NOT use iOS-16 externalVersionId downgrades unless explicitly forced */
-		pol.compat = is_macos ? 0 : 1;
-		pol.keychain = 1;
-		pol.stdq = 1;
-		if (vayu_f38_parse_u32(bootargs, "sapd_compat", &v)) pol.compat = v != 0 ? 1 : 0;
-		if (vayu_f38_parse_u32(bootargs, "sapd_keychain", &v)) pol.keychain = v != 0 ? 1 : 0;
-		if (vayu_f38_parse_u32(bootargs, "sapd_stdq", &v)) pol.stdq = v != 0 ? 1 : 0;
-	}
-	return pol;
 }
 
 #endif /* _VAYU_MAC_F38_LOGIC_H_ */

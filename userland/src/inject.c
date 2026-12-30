@@ -46,7 +46,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
-#include "vayu_store_f38_logic.h" /* n03_f38_inject_hdr */
+#include "vayu_inject_containers.h"
 #include <signal.h>
 #include <sys/ucontext.h>
 #include <unistd.h>
@@ -1133,7 +1133,7 @@ personas_are_supported(__unused id self, __unused SEL selector)
 	return NO;
 }
 
-/* n03_f38_cm_dac */
+/* vayu_container_dac_fix=1: containermanagerd leaves the shared containers usable by mobile */
 static int g_f38_cm_dac_fix;
 
 static int
@@ -1199,7 +1199,7 @@ container_manager_fixes(void)
 	memset(bargs, 0, sizeof(bargs));
 	if (sysctlbyname("kern.bootargs", bargs, &bsz, NULL, 0) == 0) {
 		bargs[bsz < sizeof(bargs) ? bsz : sizeof(bargs) - 1] = 0;
-		if (vayu_f38_store_policy(bargs).container_dac_fix) {
+		if (vayu_f38_container_policy(bargs).container_dac_fix) {
 			g_f38_cm_dac_fix = 1;
 			say("hakios: container manager: f38 runtime DAC fix enabled (vayu_container_dac_fix=1)\n");
 		}

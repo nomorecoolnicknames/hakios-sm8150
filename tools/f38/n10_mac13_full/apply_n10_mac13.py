@@ -1700,10 +1700,10 @@ def patch_metal_120hz(kdir, gpu_fair_src, metal_file, check_only):
 
 
 # ================================================================================================
-# 5. Camera (cam_fake_last_read fix) + CMIO + App Store (sapd=2 macOS slice)
+# 5. Camera (cam_fake_last_read fix) + CMIO
 # ================================================================================================
-def patch_camera_and_sapd(kdir, sapd_dir, check_only):
-    print("[5/6] Camera cam_fake_last_read fix + App Store sapd macOS slice ...")
+def patch_camera(kdir, check_only):
+    print("[5/6] Camera cam_fake_last_read fix ...")
     p_cam = resolve_kpath(kdir, "bsd/dev", "vayu_camera.c")
     patch_file(p_cam, [
         ("cam_idle_fix_flag",
@@ -1757,48 +1757,6 @@ def patch_camera_and_sapd(kdir, sapd_dir, check_only):
          "\tcam_fake_dev_made = major >= 0 &&"),
     ], check_only)
 
-    if sapd_dir and os.path.isdir(sapd_dir):
-        p_ml = os.path.join(sapd_dir, "vayu_mescal_logic.h")
-        if os.path.exists(p_ml):
-            patch_file(p_ml, [
-                ("sapd_macos_compat_guard",
-                 "#if defined(TARGET_OS_OSX) && TARGET_OS_OSX",
-                 "\tp.compat = vayu_boot_arg_long(bootargs, \"sapd_compat\", &x) ? (x != 0) : (p.buy != 0);",
-                 "#if defined(TARGET_OS_OSX) && TARGET_OS_OSX\n"
-                 "\t/* f38: on macOS 13.4 never force iOS-16 externalVersionId downgrades unless sapd_compat=1 */\n"
-                 "\tp.compat = vayu_boot_arg_long(bootargs, \"sapd_compat\", &x) ? (x != 0) : 0;\n"
-                 "#else\n"
-                 "\tp.compat = vayu_boot_arg_long(bootargs, \"sapd_compat\", &x) ? (x != 0) : (p.buy != 0);\n"
-                 "#endif"),
-            ], check_only)
-
-        p_bs = os.path.join(sapd_dir, "build-store.sh")
-        if os.path.exists(p_bs):
-            patch_file(p_bs, [
-                ("sapd_build_macos13_slice",
-                 "build_macos13()",
-                 "\tbuild_arch arm64 i16\n\tbuild_arch arm64e i27",
-                 "\tbuild_arch arm64 i16\n"
-                 "\tbuild_arch arm64e i27\n"
-                 "\tbuild_macos13() {\n"
-                 "\t\t[ -n \"${MACOS_SDK:-}\" ] && [ -d \"$MACOS_SDK\" ] || return 0\n"
-                 "\t\tlocal dir=\"$OUT/macos13\"\n"
-                 "\t\tmkdir -p \"$dir\"\n"
-                 "\t\tlog \"macos13: wrapper (arm64-apple-macos13.4)\"\n"
-                 "\t\t\"$cc\" -target arm64-apple-macos13.4 -isysroot \"$MACOS_SDK\" \\\n"
-                 "\t\t\t-O2 -Wall -Wextra -Werror -Wno-unused-parameter -fno-common \\\n"
-                 "\t\t\t-o \"$dir/vayu_sapd_wrap\" \"$SRC_WRAP\"\n"
-                 "\t\tlog \"macos13: libhakios-mescal-full.dylib (arm64-apple-macos13.4)\"\n"
-                 "\t\t\"$cc\" -target arm64-apple-macos13.4 -isysroot \"$MACOS_SDK\" \\\n"
-                 "\t\t\t-O2 -Wall -Wextra -Werror -Wno-unused-parameter -fno-common \\\n"
-                 "\t\t\t-dynamiclib -fobjc-arc -framework Foundation -framework Security -lz \\\n"
-                 "\t\t\t-install_name \"/redwood/lib/libhakios-mescal-full.dylib\" \\\n"
-                 "\t\t\t\"${link_flags[@]}\" -o \"$dir/libhakios-mescal-full.dylib\" \"$SRC_MESCAL\"\n"
-                 "\t\tif [ -n \"${LDID:-}\" ]; then \"$LDID\" -S \"$dir/vayu_sapd_wrap\"; \"$LDID\" -S \"$dir/libhakios-mescal-full.dylib\"; fi\n"
-                 "\t}\n"
-                 "\tbuild_macos13"),
-            ], check_only, check_braces=False)
-
 
 # ================================================================================================
 # 6. macOS 13.4 userland profile (mkjobs-macos.py): opt-in `aqua-f38` profile
@@ -1824,45 +1782,23 @@ def patch_mac13_userland(uldir, check_only):
          "        job.setdefault('EnvironmentVariables', {}).update(env)\n"
          "        console(job)\n"
          "    return edit\n\n\n"
-         "def mescal_f38(prefix):\n"
-         "    def edit(job):\n"
-         "        job.setdefault('EnvironmentVariables', {})['DYLD_INSERT_LIBRARIES'] = (\n"
-         "            f'{prefix}/lib/libhakios-mescal-full.dylib'\n"
-         "        )\n"
-         "    return edit\n\n\n"
          "def vnc(job):"),
         ("mkjobs_f38_jobs",
          "'bluetoothd-f38':",
          "        'screensharing-agent': (AGENTS, 'com.apple.screensharing.agent.plist', None),\n    }",
          "        'screensharing-agent': (AGENTS, 'com.apple.screensharing.agent.plist', None),\n"
-         "        # f38 opt-in flagship macOS 13.4 daemons/agents (AirDrop, Camera CMIO, App Store sapd)\n"
+         "        # f38 opt-in flagship macOS 13.4 daemons/agents (AirDrop, Camera CMIO)\n"
          "        'bluetoothd-f38': (DAEMONS, 'com.apple.bluetoothd.plist', bt_f38(prefix)),\n"
          "        'mDNSResponder-f38': (DAEMONS, 'com.apple.mDNSResponder.plist', None),\n"
          "        'VDCAssistant-f38': (DAEMONS, 'com.apple.cmio.VDCAssistant.plist', None),\n"
-         "        'sapd-f38': (DAEMONS, None, None),\n"
-         "        'sharingd-f38': (AGENTS, 'com.apple.sharingd.plist', None),\n"
-         "        'appstored-f38': (AGENTS, 'com.apple.appstored.plist', mescal_f38(prefix)),\n"
-         "        'storeaccountd-f38': (AGENTS, 'com.apple.storeaccountd.plist', mescal_f38(prefix)),\n"
-         "        'akd-f38': (AGENTS, 'com.apple.akd.plist', mescal_f38(prefix)),\n"
-         "        'amsaccountsd-f38': (AGENTS, 'com.apple.amsaccountsd.plist', mescal_f38(prefix)),\n    }"),
+         "        'sharingd-f38': (AGENTS, 'com.apple.sharingd.plist', None),\n    }"),
         ("mkjobs_f38_profile",
          "'aqua-f38':",
          "    'aqua': BASE + AQUA_DAEMONS + ['WindowServer'] + AQUA_AGENTS,\n}",
          "    'aqua': BASE + AQUA_DAEMONS + ['WindowServer'] + AQUA_AGENTS,\n"
          "    'aqua-f38': BASE + AQUA_DAEMONS + ['WindowServer', 'bluetoothd-f38', 'mDNSResponder-f38',\n"
-         "                                       'VDCAssistant-f38', 'sapd-f38'] +\n"
-         "                AQUA_AGENTS + ['sharingd-f38', 'appstored-f38', 'storeaccountd-f38',\n"
-         "                               'akd-f38', 'amsaccountsd-f38'],\n}"),
-        ("mkjobs_f38_our_job",
-         "if name == 'sapd-f38':",
-         "    if name == 'hakiologin':",
-         "    if name == 'sapd-f38':\n"
-         "        return {'Label': 'com.hakios.sapd', 'ProgramArguments': [f'{prefix}/bin/sapd'],\n"
-         "                'RunAtLoad': True, 'KeepAlive': True, 'UserName': 'root',\n"
-         "                'ProcessType': 'Background', 'JetsamProperties': {'JetsamMemoryLimit': 256},\n"
-         "                'StandardOutPath': '/private/var/log/sapd.log',\n"
-         "                'StandardErrorPath': '/private/var/log/sapd.log'}\n"
-         "    if name == 'hakiologin':"),
+         "                                       'VDCAssistant-f38'] +\n"
+         "                AQUA_AGENTS + ['sharingd-f38'],\n}"),
     ], check_only, check_braces=False)
 
 
@@ -1871,14 +1807,13 @@ def main():
     ap.add_argument("--kdir", required=True, help="Target mac13_k directory or XNU tree root (NEVER ctx/ directly!)")
     ap.add_argument("--uldir", default=None, help="Optional target mac13_ul directory")
     ap.add_argument("--metal", default=None, help="Optional target HakiosMetalCA.m path")
-    ap.add_argument("--sapd", default=None, help="Optional target i16_sapd/f11b_store directory")
     ap.add_argument("--awdl-src", default=DEFAULT_AWDL_SRC, help="Source dir containing vayu_wifi_awdl.c/.h")
     ap.add_argument("--gpu-fair-src", default=DEFAULT_GPU_FAIR_SRC, help="Source path to vayu_gpu_fair.h")
     ap.add_argument("--check", action="store_true", help="Dry-run verification without modifying files")
     args = ap.parse_args()
 
     # Safety guardrail: refuse to patch read-only ctx/ directory!
-    for p in (args.kdir, args.uldir, args.metal, args.sapd):
+    for p in (args.kdir, args.uldir, args.metal):
         if p and "/f38-work/ctx" in os.path.abspath(p):
             sys.exit(f"REFUSED: {p} is inside read-only ctx/!")
 
@@ -1886,7 +1821,7 @@ def main():
     patch_power_thermal(args.kdir, args.check)
     patch_wifi_bt(args.kdir, args.awdl_src, args.check)
     patch_metal_120hz(args.kdir, args.gpu_fair_src, args.metal, args.check)
-    patch_camera_and_sapd(args.kdir, args.sapd, args.check)
+    patch_camera(args.kdir, args.check)
     patch_mac13_userland(args.uldir, args.check)
     print("\n[DONE] apply_n10_mac13.py completed cleanly!")
 

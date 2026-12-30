@@ -43,7 +43,7 @@ CLANG="$(xcrun --sdk iphoneos --find clang)"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
 SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version)"
 HAKIOS_BUILD="${HAKIOS_BUILD:-$HOME/hakios-build}"
-PREBOOT_DIR="${PREBOOT_DIR:-$HAKIOS_BUILD/f43-work/f43_05_i27_ruca_sapd_miremote}"
+PREBOOT_DIR="${PREBOOT_DIR:-$HAKIOS_BUILD/f43-work/f43_05_i27_ruca_miremote}"
 PREBOOT_INC="${PREBOOT_INC:-$HAKIOS_BUILD/preboot_f36}"
 BT39_INC="${BT39_INC:-$HAKIOS_BUILD/f39-work/m05_i27_about_bt}"
 

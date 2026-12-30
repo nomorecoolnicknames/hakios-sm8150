@@ -1,26 +1,15 @@
 /*
- * vayu_store_f38_logic.h -- pure-C11 shared logic for HakiOS iOS 16.5 App Store,
- * FairPlay, Mescal, Apple ID, sapd, and System Container DAC fixes (round f38).
+ * vayu_inject_containers.h -- pure-C11 helpers shared by init.c and inject.c: the kern.exec_inject
+ * table (duplicate groups, one more program in a group) and the owners and modes of the shared
+ * system containers.
  *
- * Self-contained (<stddef.h>, <stdint.h>, <stdlib.h>, <string.h> only): no Darwin,
- * Objective-C, or kernel headers, so it compiles identically in init.c (libmini),
- * inject.c, inject_fairplay.c, inject_store.c, vayu_libmescal.m, vayu_sapd_wrap.c,
- * vayu_shim_support.h, vayu_mescal_weather.m, and the C11 host unit test.
- *
- * ALL new f38 behaviors are strictly opt-in behind default-off (=0) boot-args:
- *   vayu_store_f38=1            master umbrella enabling all f38 store fixes below
- *   vayu_store_dedup=0|1        deduplicate kern.exec_inject (appleid/fairplay/mad/mescal)
+ * Self-contained (<stddef.h>, <stdint.h>, <string.h> only), so it compiles identically with
+ * libmini, with the iOS SDK and on a host. Both behaviours are off by default:
+ *   vayu_inject_dedup=0|1       drop a library named twice in kern.exec_inject
  *   vayu_container_dac_fix=0|1  repair /private/var/containers/Data/System & Shared DAC
- *   vayu_sapd_home_fix=0|1      stage sapd-home/Library/Caches/ipatool/sap + 256MB + 8KB args
- *   vayu_mescal_f38=0|1         8KB bootargs + AMSMescal class hooks + WeatherKit compat
- *   vayu_fairplay_serve=0|1     clean per-port fast-fail MIG + OOL mach_msg_destroy + XPC
- *   vayu_store_native_cookies=0|1 preserve AMS cookies & nil FairPlay device type in store shim
- *
- * Individual flags override the umbrella (e.g. vayu_store_f38=1 vayu_fairplay_serve=0
- * disables only FairPlay serve mode for single-variable A/B runs).
  */
-#ifndef VAYU_STORE_F38_LOGIC_H
-#define VAYU_STORE_F38_LOGIC_H
+#ifndef VAYU_INJECT_CONTAINERS_H
+#define VAYU_INJECT_CONTAINERS_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -189,54 +178,18 @@ vayu_f38_flag(const char *bootargs, const char *name, int fallback)
 }
 
 typedef struct {
-	int umbrella;
 	int dedup;
 	int container_dac_fix;
-	int sapd_home_fix;
-	int mescal_f38;
-	int fairplay_serve;
-	int native_cookies;
-} vayu_f38_store_policy_t;
+} vayu_f38_container_policy_t;
 
-static inline vayu_f38_store_policy_t
-vayu_f38_store_policy(const char *bootargs)
+static inline vayu_f38_container_policy_t
+vayu_f38_container_policy(const char *bootargs)
 {
-	vayu_f38_store_policy_t p;
-	int u = vayu_f38_flag(bootargs, "vayu_store_f38", 0);
+	vayu_f38_container_policy_t p;
 
-	p.umbrella = u;
-	p.dedup = vayu_f38_flag(bootargs, "vayu_store_dedup", u);
-	p.container_dac_fix = vayu_f38_flag(bootargs, "vayu_container_dac_fix", u);
-	p.sapd_home_fix = vayu_f38_flag(bootargs, "vayu_sapd_home_fix", u);
-	p.mescal_f38 = vayu_f38_flag(bootargs, "vayu_mescal_f38", u);
-	p.fairplay_serve = vayu_f38_flag(bootargs, "vayu_fairplay_serve", u);
-	p.native_cookies = vayu_f38_flag(bootargs, "vayu_store_native_cookies", u);
+	p.dedup = vayu_f38_flag(bootargs, "vayu_inject_dedup", 0);
+	p.container_dac_fix = vayu_f38_flag(bootargs, "vayu_container_dac_fix", 0);
 	return p;
-}
-
-/*
- * Strict opt-in gate for the >1024-byte kern.bootargs fix in libhakios-mescal-full.dylib and
- * vayu_sapd_wrap:
- *   - Short bootargs (< 1024 bytes): unchanged (existing sapd=1/2 behavior + existing host tests).
- *   - Long bootargs (>= 1024 bytes, which previously failed sysctlbyname with ENOMEM on iOS 16.5):
- *     accepted ONLY when vayu_store_f38=1 or flag_name=1 (vayu_mescal_f38 / vayu_sapd_home_fix).
- */
-static inline int
-vayu_f38_allow_long_bootargs(const char *bootargs, size_t raw_len, const char *flag_name)
-{
-	if (bootargs == NULL) {
-		return 0;
-	}
-	if (raw_len < 1024u) {
-		return 1;
-	}
-	if (vayu_f38_flag(bootargs, "vayu_store_f38", 0)) {
-		if (flag_name != NULL && vayu_f38_boot_arg_long(bootargs, flag_name, NULL)) {
-			return vayu_f38_flag(bootargs, flag_name, 0);
-		}
-		return 1;
-	}
-	return flag_name != NULL ? vayu_f38_flag(bootargs, flag_name, 0) : 0;
 }
 
 /* ---- kern.exec_inject table manipulation (pure C, in-place / fixed buffer) ------------------- */
@@ -302,67 +255,6 @@ vayu_inject_group_targets_prog(const char *conf, const char *library, const char
 		}
 	}
 	return 0;
-}
-
-/*
- * Remove every ";"-delimited group in CONF whose library path equals LIBRARY (in-place).
- * Returns the number of groups removed. Never leaves leading, trailing, or double semicolons.
- */
-static inline int
-vayu_inject_strip_library(char *conf, const char *library)
-{
-	size_t lib_len;
-	const char *p;
-	char *out;
-	int removed = 0;
-
-	if (conf == NULL || library == NULL || library[0] == '\0') {
-		return 0;
-	}
-	lib_len = strlen(library);
-	p = conf;
-	out = conf;
-
-	while (*p != '\0') {
-		const char *gstart, *gend, *tok;
-		size_t glen;
-
-		while (*p == ';' || vayu_f38_is_space(*p)) {
-			p++;
-		}
-		if (*p == '\0') {
-			break;
-		}
-		gstart = p;
-		while (*p != '\0' && *p != ';') {
-			p++;
-		}
-		gend = p;
-		while (gend > gstart && vayu_f38_is_space(gend[-1])) {
-			gend--;
-		}
-		tok = gstart;
-		while (tok < gend && !vayu_f38_is_space(*tok)) {
-			tok++;
-		}
-		if ((size_t)(tok - gstart) == lib_len && memcmp(gstart, library, lib_len) == 0) {
-			removed++;
-			continue;
-		}
-		glen = (size_t)(gend - gstart);
-		if (glen == 0u) {
-			continue;
-		}
-		if (out > conf) {
-			*out++ = ';';
-		}
-		if (out != gstart) {
-			vayu_f38_memmove(out, gstart, glen);
-		}
-		out += glen;
-	}
-	*out = '\0';
-	return removed;
 }
 
 /*
@@ -505,60 +397,6 @@ vayu_inject_ensure_prog_in_group(char *conf, size_t cap, const char *library, co
 	return 0;
 }
 
-/*
- * Replace the target list of LIBRARY's first group in CONF with NEW_TARGETS.
- * Returns 1 if replaced, 0 if LIBRARY not found, -1 if it would not fit in CAP.
- */
-static inline int
-vayu_inject_replace_targets(char *conf, size_t cap, const char *library, const char *new_targets)
-{
-	size_t lib_len, new_tlen, total_len;
-	char *p;
-
-	if (conf == NULL || cap == 0u || library == NULL || new_targets == NULL ||
-	    library[0] == '\0' || new_targets[0] == '\0') {
-		return 0;
-	}
-	lib_len = strlen(library);
-	new_tlen = strlen(new_targets);
-	total_len = strlen(conf);
-
-	p = conf;
-	while (*p != '\0') {
-		char *gstart, *gend, *tok;
-
-		while (*p == ';' || vayu_f38_is_space(*p)) {
-			p++;
-		}
-		if (*p == '\0') {
-			break;
-		}
-		gstart = p;
-		while (*p != '\0' && *p != ';') {
-			p++;
-		}
-		gend = p;
-		tok = gstart;
-		while (tok < gend && !vayu_f38_is_space(*tok)) {
-			tok++;
-		}
-		if ((size_t)(tok - gstart) == lib_len && memcmp(gstart, library, lib_len) == 0) {
-			size_t old_glen = (size_t)(gend - gstart);
-			size_t new_glen = lib_len + 1u + new_tlen;
-			size_t tail_len = strlen(gend);
-
-			if (total_len - old_glen + new_glen + 1u > cap) {
-				return -1;
-			}
-			vayu_f38_memmove(gstart + new_glen, gend, tail_len + 1u);
-			gstart[lib_len] = ' ';
-			memcpy(gstart + lib_len + 1u, new_targets, new_tlen);
-			return 1;
-		}
-	}
-	return 0;
-}
-
 /* ---- System / SystemGroup container DAC classification & repair policy ----------------------- */
 
 typedef enum {
@@ -662,7 +500,7 @@ vayu_container_path_kind(const char *path)
 
 /*
  * True for root (0) or nobody (-2 / 65534 / 4294967294): owners left by containermanagerd_system
- * or template archives that deny uid=501 (akd, amsaccountsd, appstored, itunesstored) under plain
+ * or template archives that deny uid=501 (the daemons that run as mobile) under plain
  * POSIX DAC. False for dedicated non-root system daemon UIDs (e.g. _iconservices=276, _nsurlsessiond=242).
  */
 static inline int
@@ -723,133 +561,8 @@ vayu_container_desired_dac(vayu_container_path_kind_t kind, uint32_t cur_uid, ui
 	return (u != cur_uid || g != cur_gid || m != (cur_mode & 07777u)) ? 1 : 0;
 }
 
-/* ---- FairPlay serve-mode policy & MIG helpers ------------------------------------------------ */
-
-typedef enum {
-	VAYU_FP_MODE_INERT = 0,               /* not fairplayd, or watch-only, or f38 serve off */
-	VAYU_FP_MODE_SERVE_NOW,               /* no kernel FairPlay driver (or force_stub): fast-fail MIG */
-	VAYU_FP_MODE_PASSTHROUGH_FALLBACK     /* kernel bridge present: let real fairplayd run, 15s exit net */
-} vayu_fp_mode_t;
-
-static inline vayu_fp_mode_t
-vayu_fairplay_decide_mode(const char *progname, int f38_serve_enabled, int has_kernel_bridge,
-    int force_stub, int watch_only)
-{
-	if (progname == NULL || strncmp(progname, "fairplayd", 9) != 0) {
-		return VAYU_FP_MODE_INERT;
-	}
-	if (!f38_serve_enabled || watch_only) {
-		return VAYU_FP_MODE_INERT;
-	}
-	if (force_stub || !has_kernel_bridge) {
-		return VAYU_FP_MODE_SERVE_NOW;
-	}
-	return VAYU_FP_MODE_PASSTHROUGH_FALLBACK;
-}
-
-static inline int
-vayu_fairplay_mig_reply_id(int req_id)
-{
-	return req_id + 100;
-}
-
-/* 0x80000000U == MACH_MSGH_BITS_COMPLEX */
-static inline int
-vayu_fairplay_mig_has_ool(uint32_t msgh_bits)
-{
-	return (msgh_bits & 0x80000000u) != 0u ? 1 : 0;
-}
-
-static inline const char *
-vayu_fairplay_mig_describe(int req_id)
-{
-	switch (req_id) {
-	case 1200: return "fp_session_or_devicetype_ool";
-	case 1202: return "fp_context_ool";
-	case 1203: return "fp_versioned_query";
-	default:   return "fp_other";
-	}
-}
-
-/* ---- WeatherKit / Mescal compatibility helpers ----------------------------------------------- */
-
-static inline int
-vayu_weather_is_target_prog(const char *name, int all_flag)
-{
-	size_t i, len;
-
-	if (all_flag) {
-		return 1;
-	}
-	if (name == NULL) {
-		return 0;
-	}
-	len = strlen(name);
-	if (len < 7u) {
-		return 0;
-	}
-	for (i = 0u; i + 7u <= len; i++) {
-		static const char w[] = "weather";
-		size_t k;
-		int match = 1;
-
-		for (k = 0u; k < 7u; k++) {
-			char c = name[i + k];
-			if (c >= 'A' && c <= 'Z') {
-				c = (char)(c - 'A' + 'a');
-			}
-			if (c != w[k]) {
-				match = 0;
-				break;
-			}
-		}
-		if (match) {
-			return 1;
-		}
-	}
-	return 0;
-}
-
-/*
- * Decide whether vayu_mescal_weather.m should install its +[AMSMescal ...] hooks.
- * If libhakios-mescal-full.dylib is already handling +[AMSMescal ...] (via vayu_mescal_f38=1 /
- * vayu_store_f38=1) in the same process, vayu_mescal_weather yields to prevent double-signing
- * and 52-second stacked timeouts on sapd 503.
- */
-static inline int
-vayu_weather_should_hook(const char *bootargs, const char *progname, int mescal_full_class_hooked)
-{
-	int weather_on = vayu_f38_flag(bootargs, "vayu_weather_mescal", 0);
-	int all_on = vayu_f38_flag(bootargs, "vayu_weather_mescal_all", 0);
-
-	if (!weather_on) {
-		return 0;
-	}
-	if (!vayu_weather_is_target_prog(progname, all_on)) {
-		return 0;
-	}
-	if (mescal_full_class_hooked) {
-		return 0;
-	}
-	return 1;
-}
-
-/* ---- sapd asset cache layout helpers --------------------------------------------------------- */
-
-#define VAYU_SAPD_CACHE_REL "Library/Caches/ipatool/sap/apple-assets-v2"
-#define VAYU_SAPD_LEGACY_REL "apple-assets-v2"
-
-static inline int
-vayu_sapd_is_asset_file(const char *name)
-{
-	return vayu_f38_str_eq(name, "CommerceCore") ||
-	       vayu_f38_str_eq(name, "CommerceKit") ||
-	       vayu_f38_str_eq(name, "CoreFP") ||
-	       vayu_f38_str_eq(name, "CoreFP.icxs");
-}
-
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* VAYU_STORE_F38_LOGIC_H */
+#endif /* VAYU_INJECT_CONTAINERS_H */

@@ -53,7 +53,7 @@
 ### Блок 3 — Падения `mDNSResponder` (`vayu_sharingd_fix=1` + `vayu_awdl_tx=1`)
 
 **Причины (`airdrop_bt_log.txt:28-40, 58-62, 495-497`):**
-1. **Смерть через 5.4 с после старта (`03:01:24 -> 03:01:30`):** `mkjobs.py` удаляет `KeepAlive` из системных LaunchDaemons (`inject_fairplay.c:29`), оставляя `EnablePressuredExit=true` и `EnableTransactions=true`. При завершении первой транзакции / idle `launchd` штатно гасит `mDNSResponder`, что рвёт все клиентские сессии `wifid` и очищает Bonjour-регистрации `_airdrop._tcp`.
+1. **Смерть через 5.4 с после старта (`03:01:24 -> 03:01:30`):** `mkjobs.py` удаляет `KeepAlive` из системных LaunchDaemons, оставляя `EnablePressuredExit=true` и `EnableTransactions=true`. При завершении первой транзакции / idle `launchd` штатно гасит `mDNSResponder`, что рвёт все клиентские сессии `wifid` и очищает Bonjour-регистрации `_airdrop._tcp`.
 2. **Повторный вылет ровно в момент `awdl0: attached` (`03:03:00`, строки 496–497):** в `vayu_wifi_awdl.c` созданный `awdl0` не выставлял `IFEF_AWDL`, не подключал `PF_INET6` (`fe80::` отсутствовал — особенно на фоне `vayu_ipv4_only=1`!) и не обрабатывал `SIOCGIFMEDIA32`/`SIOCGIFMEDIA64`/`SIOCGIFDEVMTU` (падал в `hakios_apple80211_ioctl` с `EOPNOTSUPP`).
 
 **Нативное решение:**

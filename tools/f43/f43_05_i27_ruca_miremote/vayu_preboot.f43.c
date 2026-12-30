@@ -17,9 +17,8 @@
  *               com.apple.replaykit.controlcenter.screencapture (idempotent XML merge, 0644, 501:501)
  *   - Action D / D-f39: bluetoothd un-disable + runtime permissions
  *   - Action E: ReplayKit dir, AboutSettings.bundle, wallpaper handling
- *   - Action f38/f43 sapd + dirs: exact token-boundary last-wins parser accepting sapd=2 OR
- *               vayu_sapd27=1 OR vayu_i27_f38=1 (sapd=0 wins if later!), redirecting sapd
- *               stdout/stderr to /private/var/tmp/sapd.log and logging PID or exact errno
+ *   - Action f38/f43 dirs: ReplayKit and DCIM directories, with an exact token-boundary
+ *               last-wins parser of vayu_replay_dirs and vayu_i27_f38
  *   - Action RUCA (F43-05): strictly opt-in veim_merge_ruca_only() into kern.exec_inject ONLY
  *               when vayu_ruca_scoped=2 (or 1) with token-boundary last-wins parsing, strictly
  *               limited to MobileSafari/SafariViewService/WebKit.Networking/nsurlsessiond/Sileo/
@@ -505,17 +504,12 @@ static void preboot_action_e(const char *bootargs)
 }
 
 /*
- * F43-05: Opt-in ReplayKit + DCIM/100APPLE dirs (0755, 501:501) and sapd root launcher.
- * Uses exact token-boundary last-wins parsing on the full 8 KB bootargs buffer:
- *   - accepts sapd=2 OR vayu_sapd27=1 OR vayu_i27_f38=1 (sapd=0 wins if later!)
- *   - redirects sapd stdout/stderr to /private/var/tmp/sapd.log
- *   - logs spawned PID or exact errno via preboot_log()
+ * F43-05: Opt-in ReplayKit + DCIM/100APPLE dirs (0755, 501:501).
+ * Uses exact token-boundary last-wins parsing on the full 8 KB bootargs buffer.
  */
-static void preboot_f38_dirs_and_sapd(const char *bootargs)
+static void preboot_f38_dirs(const char *bootargs)
 {
     bool rdirs = vp43_replay_dirs_enabled(bootargs);
-    enum vp43_sapd_trigger sapd_trig = VP43_SAPD_OFF;
-    bool sapd_on = vp43_sapd_should_spawn(bootargs, &sapd_trig);
 
     if (rdirs) {
         const char *dirs[] = {
@@ -532,71 +526,6 @@ static void preboot_f38_dirs_and_sapd(const char *bootargs)
         }
         preboot_log("Action f38-dirs: ensured ReplayKit + DCIM/100APPLE (0755, 501:501)");
     }
-
-    if (!sapd_on) {
-        return;
-    }
-    if (geteuid() != 0) {
-        preboot_log("Action sapd: enabled (%s) but uid=%u (not root); skipping",
-                    vp43_sapd_trigger_str(sapd_trig), (unsigned)geteuid());
-        return;
-    }
-    if (access(VP43_SAPD_BIN_PATH, X_OK) != 0) {
-        int err = errno;
-        preboot_log("Action sapd: enabled (%s) but %s not executable (errno=%d: %s)",
-                    vp43_sapd_trigger_str(sapd_trig), VP43_SAPD_BIN_PATH, err, strerror(err));
-        return;
-    }
-
-    int mfd = open(VP43_SAPD_MARKER_PATH, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0644);
-    if (mfd < 0) {
-        int err = errno;
-        if (err == EEXIST) {
-            preboot_log("Action sapd: already started (%s exists)", VP43_SAPD_MARKER_PATH);
-        } else {
-            preboot_log("Action sapd: cannot create marker %s (errno=%d: %s)",
-                        VP43_SAPD_MARKER_PATH, err, strerror(err));
-        }
-        return;
-    }
-
-    pid_t pid = fork();
-    if (pid < 0) {
-        int err = errno;
-        close(mfd);
-        (void)unlink(VP43_SAPD_MARKER_PATH);
-        preboot_log("Action sapd: fork failed (errno=%d: %s)", err, strerror(err));
-        return;
-    }
-    if (pid == 0) {
-        (void)setsid();
-        int devnull = open("/dev/null", O_RDWR);
-        if (devnull >= 0) {
-            (void)dup2(devnull, STDIN_FILENO);
-        }
-        (void)mkdir("/private/var/tmp", 01777);
-        int lfd = open(VP43_SAPD_LOG_PATH, O_CREAT | O_WRONLY | O_APPEND | O_CLOEXEC, 0644);
-        if (lfd >= 0) {
-            (void)dup2(lfd, STDOUT_FILENO);
-            (void)dup2(lfd, STDERR_FILENO);
-            if (lfd > 2) close(lfd);
-        } else if (devnull >= 0) {
-            (void)dup2(devnull, STDOUT_FILENO);
-            (void)dup2(devnull, STDERR_FILENO);
-        }
-        if (devnull > 2) close(devnull);
-
-        char *argv[] = { (char *)VP43_SAPD_BIN_PATH, (char *)"serve", NULL };
-        execv(argv[0], argv);
-        _exit(127);
-    }
-
-    char pidbuf[32];
-    int pn = snprintf(pidbuf, sizeof(pidbuf), "%ld\n", (long)pid);
-    if (pn > 0) (void)!write(mfd, pidbuf, (size_t)pn);
-    close(mfd);
-    preboot_log("Action sapd: spawned %s serve (pid=%ld, trigger=%s, log=%s)",
-                VP43_SAPD_BIN_PATH, (long)pid, vp43_sapd_trigger_str(sapd_trig), VP43_SAPD_LOG_PATH);
 }
 
 /*
@@ -773,7 +702,7 @@ static void preboot_stage(const char *bootargs)
     preboot_action_d_f39(bootargs); /* M05_F39_CALL_D_F39 */
     preboot_action_e(bootargs);
 
-    preboot_f38_dirs_and_sapd(bootargs);
+    preboot_f38_dirs(bootargs);
     preboot_f43_ruca_exec_inject(bootargs); /* F43_05_PREBOOT_RUCA_EXEC_INJECT */
 
     /* Action F (f36 daily): stage MiRemote.app ("Mi Пульт" v2.9.0 / f41+f43 arm64e) into

@@ -279,7 +279,8 @@ test_apphang_xpc_class_scan_and_ranking(void)
 static void
 test_i16_cmdline_en2_and_budget(void)
 {
-	/* Exact live flashed i16-f43b/f44 payload cmdline (3539 B) + vayu_en2_isolate=1 (+19 B = 3558 B) */
+	/* Exact live flashed i16-f43b/f44 payload cmdline (3539 B) + vayu_en2_isolate=1 (+19 B),
+	 * without the four arguments of the removed App Store code (3506 B) */
 	static const char kLiveF45Cmdline[] =
 	    "ufs=2 root_apfs=ufs_darwin ufs_write=1 var_store=1 bootcpu=7 cpus=8 vtimer_intid=19 "
 	    "vayu_fp_f15=2 touchscreen=1 nvt_qup=1 gpu=1 vayu_gpu=1 vayu_cmd_db=0x85f20000 battery=1 "
@@ -298,7 +299,7 @@ test_i16_cmdline_en2_and_budget(void)
 	    "vayu_fp_gf_real=1 vayu_thermal_hot=80 vayu_cell_apn=internet vayu_bb=1 fw_part=1 "
 	    "vayu_modem_fw_wait=60 vayu_modem_keep=1 vayu_cam_uw=1 vayu_cam_uw_pin=1 cam_uw_dev=1 "
 	    "vayu_bt_vsc_dup=16 vayu_haptic=3 torch=3 torch_ma=125 var_fsck=1 vayu_hfs_clean_unmount=1 "
-	    "jb_prep=1 persona_lax=1 sapd=2 sapd_buy=1 appleid_compat=1 vayu_ui_f15=1 gnss_xtra=1 "
+	    "jb_prep=1 persona_lax=1 vayu_ui_f15=1 gnss_xtra=1 "
 	    "ufs_var_native=1 var_apfs=1 vayu_chg_enable=1 vayu_wifi_var_persist=1 vayu_ipa=1 "
 	    "vayu_ipa_qmi=4 vayu_ipa_seq=3 vayu_ipa_post_auth_ms=8000 vayu_ipa_data=1 vayu_wds=1 "
 	    "vayu_ipv4_only=1 vayu_ipa_qmi_vendor_acks=1 vayu_cell_start_retry=1 "
@@ -316,7 +317,7 @@ test_i16_cmdline_en2_and_budget(void)
 	    "vayu_cam_05x=1 vayu_usb_recover=1 vayu_ir_clk=1 vayu_ir_pins=1 vayu_ir=1 vayu_replay_enc=1 "
 	    "vayu_fbstream=1 vayu_memfloor=128 vayu_gpu_fair_ms=30 t120_link=2 fb_threads=4 "
 	    "fb_120_idle=1 cpu_suspend=2 vayu_usb_stable=1 vayu_chg_sdp_cap=1 boot_menu=1 "
-	    "boot_menu_efi=1 boot_menu_multi=1 boot_menu29=1 vayu_store_f38=1 vayu_cam_05x_harden=1 "
+	    "boot_menu_efi=1 boot_menu_multi=1 boot_menu29=1 vayu_cam_05x_harden=1 "
 	    "vayu_gcam_hdrplus=1 vayu_replay_local_mux=2 vayu_replay_dcim_mirror=1 vayu_replay_fb_feed=1 "
 	    "vayu_sdp_below=10 vayu_f37=1 vayu_f38=1 vayu_f39_hw=1 vayu_f41_conn=1 vayu_bt_airpods=1 "
 	    "vayu_usb_mux=1 vayu_usb_apple_vid=1 vayu_lockdown_f39=1 vayu_fb_cap_sid=1 "
@@ -326,10 +327,10 @@ test_i16_cmdline_en2_and_budget(void)
 	    "vayu_torch_fix=2 vayu_cam_torch_sync=1 vayu_en2_isolate=1";
 
 	struct vayu_f45_cmdline_audit a = vayu_f45_cmdline_audit_eval(kLiveF45Cmdline);
-	CHECK(a.raw_len == 3558U);
-	CHECK(a.total_with_suffix == 3913U);
-	CHECK(a.pack_margin == 37);
-	CHECK(a.xnu_margin == 182);
+	CHECK(a.raw_len == 3506U);
+	CHECK(a.total_with_suffix == 3861U);
+	CHECK(a.pack_margin == 89);
+	CHECK(a.xnu_margin == 234);
 	CHECK(a.within_pack_cap);
 	CHECK(a.within_xnu_cap);
 	CHECK(a.has_en2_isolate);

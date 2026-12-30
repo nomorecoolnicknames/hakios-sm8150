@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-apply_n09_i27_core.py -- Idempotent Round f38 (n09) patcher for iOS 27 (xnu12377 + arm64e userland).
+apply_n09_i27_core.py -- Idempotent Round f38 (n09) patcher for iOS 27 (xnu12377).
 
 Modules (all strictly opt-in, default OFF = 0, umbrella `vayu_i27_f38=1`, individual flags override):
   1. Power / Thermal (f37b port to i27_k, compatible with vayu_cpufreq_f33_logic.h):
@@ -8,13 +8,10 @@ Modules (all strictly opt-in, default OFF = 0, umbrella `vayu_i27_f38=1`, indivi
        (guarded by uptime >= 90s, idle_passes >= 100, !vayu_camera_is_streaming(), !cf33 override)
      - vayu_pas.h + vayu_pas.c: vayu_glink_idle_ms (10ms on / 25ms off after 90s + 100 idle passes)
      - vayu_battery.c: vayu_chg_sdp_cap=1 (caps pure USB 2.0 SDP at 500 mA under vayu_chg_enable=1)
-  2. App Store + Apple ID + WeatherKit (arm64e PAC + 8192 B bootargs + i27 bootstrap paths):
-     - vayu_libmescal.m, vayu_sapd_wrap.c, vayu_mescal_logic.h, vayu_shim_support.h,
-       vayu_mescal_weather.m, vayu_preboot.c
-  3. Camera + Torch + Mic:
+  2. Camera + Torch + Mic:
      - vayu_camera.h + vayu_camera.c: cam_fake_last_read refresh after src->start(),
        vayu_camera_is_streaming() export, vayu_cam_uw_fix=1 (OV8856), vayu_cam_imx582_ghold=1
-  4. Touch ID (f37b port):
+  3. Touch ID (f37b port):
      - vayu_fp.h + vayu_fp.c + vayu_buttons.c: vayu_fp_btn_guard=2, vayu_fp_auth_settle=2,
        vayu_fp_qual_retry=1, vayu_fp_auth_owner=1, side power button suppression during Touch ID
      - MiniAppleBiometric.cpp: vayu_fp_biometrickit VAYU_FP_INFO ABI bridge for libhakios.bio.dylib
@@ -859,237 +856,16 @@ def patch_kernel(kroot, dry_run=False, aks_path=None):
     return (total_applied, total_skipped)
 
 
-def patch_userland(uroot, dry_run=False):
-    total_applied = 0
-    total_skipped = 0
-
-    def run(candidates, edits):
-        nonlocal total_applied, total_skipped
-        p = resolve_file(uroot, candidates)
-        if p is None:
-            print(f"  [INFO] userland file not present under {uroot}: {candidates[0]}")
-            return
-        a, s = apply_edits(p, edits, dry_run=dry_run)
-        total_applied += a
-        total_skipped += s
-
-    print("== Module 2: App Store + Apple ID + WeatherKit + Preboot (arm64e userland) ==")
-    # 2a. vayu_libmescal.m (8192 B bootargs + fairplayd.H2 guard + objc_lookUpClass)
-    run(["f11b_store/vayu_libmescal.m", "vayu_libmescal.m"], [
-        ("mescal_bootargs_8192_and_fairplay_guard",
-         "/* n09-i27: mescal_arm64e_bootargs */",
-         "\tchar bootargs[1024];\n"
-         "\tvayu_read_bootargs(bootargs, sizeof(bootargs));\n"
-         "\tg_policy = vayu_sapd_policy(bootargs);",
-         "\t/* n09-i27: mescal_arm64e_bootargs */\n"
-         "\tif (strcmp(g_prog, \"fairplayd.H2\") == 0 || strcmp(g_prog, \"fairplaydeviceidentityd\") == 0) {\n"
-         "\t\treturn;\n"
-         "\t}\n"
-         "\tchar bootargs[8192];\n"
-         "\tvayu_read_bootargs(bootargs, sizeof(bootargs));\n"
-         "\tg_policy = vayu_sapd_policy(bootargs);"),
-
-        ("mescal_lookup_class_safe",
-         "/* n09-i27: mescal_lookup_class */",
-         "static IMP\nvayu_hook_method(const char *class_name, const char *selector, IMP replacement)\n{\n"
-         "\tClass cls = objc_getClass(class_name);\n"
-         "\tif (cls == Nil) {\n"
-         "\t\treturn NULL;\n"
-         "\t}\n"
-         "\tMethod m = class_getInstanceMethod(cls, sel_registerName(selector));\n"
-         "\tif (m == NULL) {\n"
-         "\t\treturn NULL;\n"
-         "\t}\n"
-         "\treturn method_setImplementation(m, replacement);\n"
-         "}\n\n"
-         "static IMP\nvayu_hook_class_method(const char *class_name, const char *selector, IMP replacement)\n{\n"
-         "\tClass cls = objc_getClass(class_name);",
-         "/* n09-i27: mescal_lookup_class */\n"
-         "static IMP\nvayu_hook_method(const char *class_name, const char *selector, IMP replacement)\n{\n"
-         "\tClass cls = objc_lookUpClass(class_name);\n"
-         "\tif (cls == Nil) {\n"
-         "\t\treturn NULL;\n"
-         "\t}\n"
-         "\tMethod m = class_getInstanceMethod(cls, sel_registerName(selector));\n"
-         "\tif (m == NULL) {\n"
-         "\t\treturn NULL;\n"
-         "\t}\n"
-         "\treturn method_setImplementation(m, replacement);\n"
-         "}\n\n"
-         "static IMP\nvayu_hook_class_method(const char *class_name, const char *selector, IMP replacement)\n{\n"
-         "\tClass cls = objc_lookUpClass(class_name);"),
-    ])
-
-    # 2b. vayu_sapd_wrap.c (8192 B bootargs)
-    run(["f11b_store/vayu_sapd_wrap.c", "vayu_sapd_wrap.c"], [
-        ("sapd_wrap_bootargs_8192",
-         "/* n09-i27: sapd_wrap_8192 */",
-         "\tchar bootargs[1024];\n"
-         "\tvayu_bootargs(bootargs, sizeof(bootargs));",
-         "\t/* n09-i27: sapd_wrap_8192 */\n"
-         "\tchar bootargs[8192];\n"
-         "\tvayu_bootargs(bootargs, sizeof(bootargs));"),
-    ])
-
-    # 2c. vayu_mescal_logic.h (/private/bootstrap/bin/sapd.real + /private/bootstrap/share/sapd)
-    run(["f11b_store/vayu_mescal_logic.h", "vayu_mescal_logic.h"], [
-        ("mescal_logic_i27_bootstrap_real",
-         "/* n09-i27: bootstrap_sapd_real */",
-         "\tstatic const char *fixed[] = {\n"
-         "\t\t\"/redwood/bin/sapd.real\",\n"
-         "\t\t\"/hakios/bin/sapd.real\",\n"
-         "\t\t\"/var/local/sapd/sapd-ios.real\",\n"
-         "\t};",
-         "\t/* n09-i27: bootstrap_sapd_real */\n"
-         "\tstatic const char *fixed[] = {\n"
-         "\t\t\"/private/bootstrap/bin/sapd.real\",\n"
-         "\t\t\"/redwood/bin/sapd.real\",\n"
-         "\t\t\"/hakios/bin/sapd.real\",\n"
-         "\t\t\"/var/local/sapd/sapd-ios.real\",\n"
-         "\t};"),
-
-        ("mescal_logic_i27_bootstrap_home",
-         "/* n09-i27: bootstrap_sapd_home */",
-         "\tstatic const char *fixed[] = {\n"
-         "\t\t\"/redwood/share/sapd\",\n"
-         "\t\t\"/hakios/share/sapd\",\n"
-         "\t\t\"/private/var/sapd-home\",\n"
-         "\t\t\"/var/local/sapd/sapd-home\",\n"
-         "\t};",
-         "\t/* n09-i27: bootstrap_sapd_home */\n"
-         "\tstatic const char *fixed[] = {\n"
-         "\t\t\"/private/bootstrap/share/sapd\",\n"
-         "\t\t\"/redwood/share/sapd\",\n"
-         "\t\t\"/hakios/share/sapd\",\n"
-         "\t\t\"/private/var/sapd-home\",\n"
-         "\t\t\"/var/local/sapd/sapd-home\",\n"
-         "\t};"),
-    ])
-
-    # 2d. vayu_shim_support.h (8192 B bootargs)
-    run(["f11b_compat/vayu_shim_support.h", "vayu_shim_support.h"], [
-        ("shim_support_bootargs_8192",
-         "/* n09-i27: shim_8192 */",
-         "\tchar bootargs[4096];\n"
-         "\tsize_t size = sizeof(bootargs) - 1;",
-         "\t/* n09-i27: shim_8192 */\n"
-         "\tchar bootargs[8192];\n"
-         "\tsize_t size = sizeof(bootargs) - 1;"),
-    ])
-
-    # 2e. vayu_mescal_weather.m (arm64e PAC-safe AMSPromise call + fairplayd.H2 guard + objc_lookUpClass)
-    run(["vayu_mescal_weather.m"], [
-        ("weather_pac_safe_promise",
-         "/* n09-i27: weather_pac_promise */",
-         "\tClass promise_class = objc_getClass(\"AMSPromise\");\n"
-         "\tSEL make = sel_registerName(\"promiseWithResult:\");\n"
-         "\t/*\n"
-         "\t * (AMSPromise is nobody's declared class here: it is soft, looked up and sent to through its own\n"
-         "\t * IMP, so that this library loads -- and does nothing -- in a process without it.)\n"
-         "\t */\n"
-         "\tIMP make_imp = promise_class != Nil ? class_getMethodImplementation(object_getClass((id)promise_class), make) : NULL;\n\n"
-         "\tif (signature.length > 0 && make_imp != NULL) {\n"
-         "\t\tid promise = ((id (*)(id, SEL, id))make_imp)((id)promise_class, make, signature);",
-         "\t/* n09-i27: weather_pac_promise */ /* PAC-safe objc_msgSend + respondsToSelector check */\n"
-         "\tClass promise_class = objc_lookUpClass(\"AMSPromise\");\n"
-         "\tSEL make = sel_registerName(\"promiseWithResult:\");\n\n"
-         "\tif (signature.length > 0 && promise_class != Nil && [promise_class respondsToSelector:make]) {\n"
-         "\t\tid promise = ((id (*)(id, SEL, id))objc_msgSend)((id)promise_class, make, signature);"),
-
-        ("weather_fairplay_guard",
-         "/* n09-i27: weather_fairplay_guard */",
-         "\tif (!boot_arg(\"vayu_weather_mescal\")) {\n"
-         "\t\treturn;                 /* (default 0: nothing of this is on) */\n"
-         "\t}",
-         "\t/* n09-i27: weather_fairplay_guard */\n"
-         "\tif (name != NULL && (strcmp(name, \"fairplayd.H2\") == 0 || strcmp(name, \"fairplaydeviceidentityd\") == 0)) {\n"
-         "\t\treturn;\n"
-         "\t}\n"
-         "\tif (!boot_arg(\"vayu_weather_mescal\")) {\n"
-         "\t\treturn;                 /* (default 0: nothing of this is on) */\n"
-         "\t}"),
-    ])
-
-    # 2f. vayu_preboot.c (optional root spawner for /private/bootstrap/bin/sapd behind vayu_sapd27=1)
-    run(["f33/vayu_preboot.c", "vayu_preboot.c"], [
-        ("preboot_sapd_defines",
-         "/* n09-i27: preboot_sapd */",
-         "#define SWEETD_MARKER_PATH  \"/tmp/.sweetd_started\"\n"
-         "#define SWEETD_BIN_PATH     \"/private/bootstrap/bin/sweetd\"",
-         "#define SWEETD_MARKER_PATH  \"/tmp/.sweetd_started\"\n"
-         "#define SWEETD_BIN_PATH     \"/private/bootstrap/bin/sweetd\"\n"
-         "/* n09-i27: preboot_sapd */\n"
-         "#define SAPD_MARKER_PATH    \"/tmp/.sapd_started\"\n"
-         "#define SAPD_BIN_PATH       \"/private/bootstrap/bin/sapd\""),
-
-        ("preboot_spawn_sapd_fn",
-         "/* n09-i27: preboot_maybe_spawn_sapd */",
-         "static void preboot_mkdir_chmod(const char *path, mode_t mode)",
-         "/* n09-i27: preboot_maybe_spawn_sapd */\n"
-         "static void preboot_maybe_spawn_sapd(const char *bootargs)\n"
-         "{\n"
-         "    if (!vmc_bootarg_on(bootargs, \"vayu_sapd27\") && !vmc_bootarg_on(bootargs, \"vayu_i27_f38\")) return;\n"
-         "    if (geteuid() != 0) return;\n"
-         "    int mfd = open(SAPD_MARKER_PATH, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);\n"
-         "    if (mfd < 0) return;\n"
-         "    if (access(SAPD_BIN_PATH, X_OK) != 0) {\n"
-         "        close(mfd);\n"
-         "        unlink(SAPD_MARKER_PATH);\n"
-         "        return;\n"
-         "    }\n"
-         "    pid_t pid = fork();\n"
-         "    if (pid < 0) {\n"
-         "        close(mfd);\n"
-         "        unlink(SAPD_MARKER_PATH);\n"
-         "        return;\n"
-         "    }\n"
-         "    if (pid == 0) {\n"
-         "        (void)setsid();\n"
-         "        int devnull = open(\"/dev/null\", O_RDWR);\n"
-         "        if (devnull >= 0) {\n"
-         "            (void)dup2(devnull, STDIN_FILENO);\n"
-         "            (void)dup2(devnull, STDOUT_FILENO);\n"
-         "            (void)dup2(devnull, STDERR_FILENO);\n"
-         "            if (devnull > 2) close(devnull);\n"
-         "        }\n"
-         "        execl(SAPD_BIN_PATH, \"sapd\", \"serve\", (char *)NULL);\n"
-         "        _exit(127);\n"
-         "    }\n"
-         "    char pidbuf[32];\n"
-         "    int pn = snprintf(pidbuf, sizeof(pidbuf), \"%ld\\n\", (long)pid);\n"
-         "    if (pn > 0) (void)!write(mfd, pidbuf, (size_t)pn);\n"
-         "    close(mfd);\n"
-         "    preboot_log(\"vayu_sapd27: spawned %s (pid %ld)\", SAPD_BIN_PATH, (long)pid);\n"
-         "}\n\n"
-         "static void preboot_mkdir_chmod(const char *path, mode_t mode)"),
-
-        ("preboot_call_spawn_sapd",
-         "/* n09-i27: call_spawn_sapd */",
-         "    preboot_maybe_spawn_sweetd(args);\n"
-         "    preboot_stage(args);",
-         "    preboot_maybe_spawn_sweetd(args);\n"
-         "    preboot_maybe_spawn_sapd(args); /* n09-i27: call_spawn_sapd */\n"
-         "    preboot_stage(args);"),
-    ])
-
-    return (total_applied, total_skipped)
-
-
 def main():
-    ap = argparse.ArgumentParser(description="Idempotent n09 iOS 27 Power/Store/Cam/TouchID patcher")
+    ap = argparse.ArgumentParser(description="Idempotent n09 iOS 27 Power/Cam/TouchID patcher")
     ap.add_argument("--root", required=True, help="Path to i27 kernel tree or flat i27_k directory")
     ap.add_argument("--aks-file", default=None, help="Optional explicit path to MiniAppleKeyStore.cpp")
-    ap.add_argument("--ul-root", default=None, help="Optional path to userland sources directory")
     ap.add_argument("--dry-run", action="store_true", help="Verify anchors without writing files")
     args = ap.parse_args()
 
     ka, ks = patch_kernel(args.root, dry_run=args.dry_run, aks_path=args.aks_file)
-    ua, us = (0, 0)
-    if args.ul_root:
-        ua, us = patch_userland(args.ul_root, dry_run=args.dry_run)
-
     mode = "DRY-RUN" if args.dry_run else "APPLIED"
-    print(f"\n[DONE {mode}] kernel: {ka} applied, {ks} skipped | userland: {ua} applied, {us} skipped")
+    print(f"\n[DONE {mode}] kernel: {ka} applied, {ks} skipped")
 
 
 if __name__ == "__main__":
